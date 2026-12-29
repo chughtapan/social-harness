@@ -176,7 +176,7 @@ export class Evaluator {
     issue,
     previousDecision,
     previousExplanation,
-  }: Explanation): Promise<"explained" | "missing" | "uncertain"> {
+  }: Explanation) {
     const state: Record<string, JsonValue> = {
       goal,
       humanTask,
