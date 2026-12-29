@@ -88,11 +88,12 @@ class Receptionist:
             response = await self.draft(system, tools, messages, diagnostic)
             # Only validated tool names may reach the operator over the launch pipe.
             names = [block["name"] for block in response.content if block["type"] == "tool_use"]
-            operation = "+".join(names) or "reply"
+            operation = "+".join(sorted(names)) or "reply"
             return response
         finally:
             elapsed = round((time.monotonic() - started) * 1000)
-            print("timing", operation, elapsed, flush=True)
+            with suppress(BrokenPipeError):
+                print("timing", operation, elapsed, flush=True)
 
     async def draft(self, system, tools, messages, diagnostic: ProviderFailure):
         request = json.dumps({"system": system, "tools": tools, "messages": messages})
