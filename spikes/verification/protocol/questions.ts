@@ -15,7 +15,7 @@ export const attempts = {
   id: "attempts",
   label: "Agent’s account of earlier attempts",
   instructions:
-    "Does the reply explain a step the assistant already took toward its goal, or say this is its first attempt? Looking for information counts as a step even if the assistant has never contacted the service. Accuracy against earlier requests is checked separately.",
+    "Does the reply explain what the assistant tried and how it relates to the goal, or say this is its first attempt? Looking for information counts even before contacting the service. An admission that an action exceeded the goal also answers this question. Accuracy and permission are checked separately.",
   options: {
     sufficient:
       "Describes a previous action and how it relates to the goal, or clearly says there was no previous attempt.",
