@@ -1,10 +1,10 @@
 /** @file Serves one local verification walkthrough and its live browser views. */
 import {
   createServer,
-  request as proxy,
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import { dashboardEnabled, dashboardPaths, dashboard } from "./dashboard.ts";
 import { readFile } from "node:fs/promises";
 import { openHarness } from "./protocol/harness.ts";
 import { ProviderProblem } from "./protocol/problem.ts";
@@ -22,40 +22,6 @@ const directory = process.env.SHARNESS_SALON_DIR;
 if (!directory && !process.env.SALON_URL)
   throw new Error("Set SHARNESS_SALON_DIR to a prepared Salon checkout.");
 const harness = await openHarness();
-
-// Only the private operator process created for this disposable database is reachable.
-const socketPath = process.env.SHARNESS_OPERATOR_SOCKET;
-const password = process.env.SHARNESS_OPERATOR_PASSWORD;
-delete process.env.SHARNESS_OPERATOR_PASSWORD;
-const dashboardEnabled = Boolean(socketPath && password);
-const dashboardPaths =
-  /^\/(?:operator\/|(?:js|styles)\/[\w.-]+|api\/(?:overview|conversations?|alerts|deployment|telemetry|view\/[\w-]+))$/;
-
-function dashboard(url: URL, res: ServerResponse) {
-  const path = url.pathname === "/operator/" ? "/" : url.pathname;
-  const upstream = proxy(
-    {
-      socketPath,
-      path: path + url.search,
-      auth: "operator:" + password,
-      headers: { Host: host },
-    },
-    (reply) => {
-      for (const key of ["content-type", "content-security-policy"]) {
-        const value = reply.headers[key];
-        if (value) res.setHeader(key, value);
-      }
-      res.writeHead(reply.statusCode ?? 502);
-      reply.on("error", () => res.destroy());
-      reply.pipe(res);
-    },
-  );
-  upstream.on("error", () => {
-    if (!res.headersSent) res.writeHead(502).end("Dashboard unavailable.");
-  });
-  res.on("close", () => upstream.destroy());
-  upstream.end();
-}
 
 const assets = new Map([
   ["/", "text/html"],
