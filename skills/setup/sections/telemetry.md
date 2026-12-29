@@ -1,8 +1,9 @@
 # Show events in the operator's telemetry system
 
-Use the operator's telemetry system. Add the Grafana below only when they have
-none, or when theirs cannot query PostgreSQL: the messages and their results
-are in the database, not in the traces. Tell the operator which you did.
+Keep the operator’s telemetry system. Connect the [operator portal](#operator-portal)
+when requested. Otherwise add [Grafana](#grafana) only if the operator has
+no system or theirs cannot query PostgreSQL. Tell the operator which
+dashboard you connected.
 
 ## Traces
 
@@ -13,6 +14,45 @@ variables. Point it at the operator's collector. `OTEL_SERVICE_NAME` defaults to
 
 A trace times each `send` and each firewall `check`. It does not carry the
 message, its sender or the result: those are in the events.
+
+## Operator portal
+
+Run one portal per deployment. Use `OPERATOR_NAME` to distinguish deployments.
+Set `OPERATOR_MODE` to the verified mode (`shadow` or `full-enforcement`).
+Set `OPERATOR_DATABASE_URL` to a connection URL for a reader with only
+`SELECT` on `events` and, if present, `sharness_revisions` (deployment files
+and history). Generate separate secrets for `OPERATOR_PASSWORD` and
+`OPERATOR_OTLP_KEY`.
+
+For local access, run this from [deploy/operator](../../../deploy/operator).
+
+```sh
+uv run --locked --no-dev uvicorn dashboard:app --host 127.0.0.1 --port 7438 --no-access-log
+```
+
+For containers, build the [image](../../../deploy/operator/Dockerfile)
+from `deploy/operator`. Keep port 7438 private. List the portal’s hostnames
+in `OPERATOR_HOSTS` with commas and no spaces.
+
+If `sharness` overrides `OTEL_SERVICE_NAME`, match it on the portal.
+Send this deployment’s [traces and metrics](#traces) over uncompressed
+OTLP/HTTP protobuf.
+
+- **Collector.** Forward a copy with `Authorization: Bearer <OPERATOR_OTLP_KEY>`.
+- **Direct.** On `sharness`, set `OTEL_EXPORTER_OTLP_ENDPOINT` to the portal’s
+  base URL and `OTEL_EXPORTER_OTLP_HEADERS` to `Authorization=Bearer%20<OPERATOR_OTLP_KEY>`.
+
+For [serving status](../../../docs/reference/management.mdx#revisionstatus),
+set `OPERATOR_STATUS_PORT` and `OPERATOR_STATUS_KEY` to the management port
+and key only if the portal can reach `sharness` over loopback and may
+hold the key. Anyone with that key can publish revisions.
+
+Sign in as `operator` with `OPERATOR_PASSWORD`. In **Conversations**, open
+the conversation with both turns. Use **Copy link** for the
+[report](../SKILL.md#6-report). Verify the [checklist](post-install-checklist.md)
+in **Explore → Message types**, **Alerts** and **System → Configuration**.
+In **System → Telemetry**, use **Refresh** to check for both new spans
+and metric points. These counts restart with the portal.
 
 ## Events
 

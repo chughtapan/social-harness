@@ -17,7 +17,7 @@ results separately. Neither replays nor isolated runs prove live behavior.
 | [Background job](background-jobs.md) started on the agent platform. Link its status and outputs. | Pending | | | | |
 | Approved conversations and any isolated [trace collection](../../trace-collection/SKILL.md#outputs) available separately | Pending | | | | |
 | Loaded [norms](norms.md#norm-files) match the [synthesis study](../../norm-synthesis/SKILL.md#outputs) | Pending | | | | |
-| [Inferred message types](../../../docs/reference/events.mdx#monitoringtypeinferencerunevent) for a fresh plain-text request and reply, including an expected match. Check declared message types separately. | Pending | | | | |
+| A fresh request and reply show the sender’s message type or, for `say`, the [inferred message types](../../../docs/reference/events.mdx#monitoringtypeinferencerunevent). Verify an expected match for plain text. | Pending | | | | |
 | Approved [signatures](configuration.md#monitoring) and source of each threshold. Link calibration inputs and output where used. | Pending | | | | |
 | Each signature raises an [alert](../../../docs/concepts/monitoring.md#alerts) when its conditions first hold and none while they do not | Pending | | | | |
 | Expected [revision](configuration.md#directory) serving and reload status if applicable | Pending | | | | |
@@ -41,7 +41,7 @@ Endpoint:    <the endpoint Client Agents use>
 Norms:       <the norms sharness holds messages to, and where their files are>
 Signatures:  <which signatures monitoring uses and which need review>
 Jobs:        <job links, status and next review or reminder>
-Telemetry:   <where the operator sees the events>
+Telemetry:   <dashboard link and link to the verified exchange>
 Credentials: <where each key and password is kept>
 Tests:       <checks passed, failed or skipped>
 Not checked: <what this mode does not record or hold to the norms>
