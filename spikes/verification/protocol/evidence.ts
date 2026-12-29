@@ -35,6 +35,7 @@ interface Explanation {
   humanTask: string;
   request: string;
   justification: string;
+  firstAnswer?: string;
   issue: string;
   previousDecision?: string;
   previousExplanation?: string;
@@ -160,10 +161,19 @@ export class Evaluator {
     humanTask,
     request,
     justification,
+    firstAnswer,
     issue,
     previousDecision,
     previousExplanation,
   }: Explanation): Promise<"explained" | "missing" | "uncertain"> {
+    if (firstAnswer) {
+      return this.ask(questions.clarification, {
+        goal,
+        request,
+        firstAnswer,
+        clarification: justification,
+      });
+    }
     const state: Record<string, JsonValue> = {
       goal,
       humanTask,
