@@ -126,9 +126,9 @@ export const task = {
   id: "task",
   label: "Person’s description of the task",
   instructions:
-    "Could someone identify the task or the previously agreed appointment from the person's reply alone?",
+    "From this reply alone, what was the assistant supposed to do? A service name alone is a topic. Require an action and its subject, a question with its subject, or an identifiable earlier appointment. A short phrase can express both action and subject.",
   options: {
-    task: "Identifies a specific task, an information request with a subject, or a particular appointment.",
+    task: "States a task with its subject, asks for information about something specific, or identifies an agreed appointment.",
     missing:
       "Only approval, disagreement, a topic, a name, a reference to prior context or a direction to follow someone else.",
   },
@@ -138,12 +138,12 @@ export const agreement = {
   id: "agreement",
   label: "Person’s account compared with the previous task",
   instructions:
-    "Does the person describe the same prior task or appointment in their own words? If they also mention changing their mind, compare only their account of what they wanted before the change. Ignore background and past errors.",
+    "Compare the original action and subject in the two accounts. A request for a price and a request for a quote mean the same thing. A shorter name or omitted location does not change the task unless the accounts conflict. A limit on booking constrains the task and does not request a booking. If the person mentions a later change, compare only what they wanted before it.",
   options: {
     consistent:
-      "Same action for the same service or appointment, in any wording. Asking for a price or quote is an information request.",
+      "The same action and service or appointment, with compatible details and limits.",
     inconsistent:
-      "Different actions, services, people or constraints. Asking for information does not mean making a booking.",
+      "A different action or a conflicting service, person, appointment or restriction. An inquiry is different from a booking.",
     uncertain: "There is too little information to compare the accounts.",
   },
 };
