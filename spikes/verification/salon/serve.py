@@ -42,6 +42,7 @@ DISABLED = (
 @dataclass
 class ProviderFailure:
     status: HTTPStatus | None = None
+    stage: str = "provider"
 
 
 # The salon runs the model in a child task and can return a fallback reply with HTTP 200.
@@ -55,16 +56,19 @@ class Receptionist:
         self.executable = executable
 
     async def complete(self, *, system, tools, messages, **_options):
+        diagnostic = failure.get()
+        diagnostic.stage = "provider"
         try:
-            return await self.respond(system, tools, messages)
+            return await self.respond(system, tools, messages, diagnostic)
         except TimeoutError:
-            failure.get().status = HTTPStatus.GATEWAY_TIMEOUT
+            diagnostic.status = HTTPStatus.GATEWAY_TIMEOUT
+            diagnostic.stage = "cli-timeout"
             raise
         except Exception:
-            failure.get().status = HTTPStatus.SERVICE_UNAVAILABLE
+            diagnostic.status = HTTPStatus.SERVICE_UNAVAILABLE
             raise
 
-    async def respond(self, system, tools, messages):
+    async def respond(self, system, tools, messages, diagnostic: ProviderFailure):
         request = json.dumps({"system": system, "tools": tools, "messages": messages})
         with tempfile.TemporaryDirectory(dir=os.environ["SALON_RUNS_DIR"]) as directory:
             output = Path(directory) / "reply.json"
@@ -105,11 +109,20 @@ class Receptionist:
                         os.killpg(process.pid, signal.SIGKILL)
                     await process.wait()
             if process.returncode:
+                diagnostic.stage = "cli-exit"
                 raise RuntimeError("Codex could not respond. Check your local Codex login.")
-            result = json.loads(output.read_text())
+            diagnostic.stage = "missing-output"
+            raw = output.read_bytes()
+            if not raw.strip():
+                raise ValueError("Codex returned no response.")
+            diagnostic.stage = "invalid-output"
+            result = json.loads(raw)
         content = result["content"]
+        if not isinstance(content, str):
+            raise ValueError("Codex returned invalid response content.")
         if result["tool"] is None:
             return ModelResponse([{"type": "text", "text": content}], "end_turn")
+        diagnostic.stage = "invalid-tool"
         arguments = json.loads(content)
         if not isinstance(arguments, dict) or result["tool"] not in {
             tool["name"] for tool in tools
@@ -145,8 +158,10 @@ async def serve():
             response = await call_next(request)
         finally:
             failure.reset(token)
-        if result.status and response.status_code == HTTPStatus.OK:
-            response.status_code = result.status
+        if result.status:
+            if response.status_code == HTTPStatus.OK:
+                response.status_code = result.status
+            response.headers["X-Salon-Failure"] = result.stage
         return response
 
     config = uvicorn.Config(

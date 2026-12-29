@@ -42,6 +42,26 @@ function unavailable() {
   );
 }
 
+// Only fixed labels and the HTTP status go to the local operator.
+const providerFailures = new Map([
+  ["provider", "Receptionist provider unavailable"],
+  ["cli-exit", "Receptionist CLI exited unsuccessfully"],
+  ["cli-timeout", "Receptionist CLI timed out"],
+  ["missing-output", "Receptionist CLI produced no output"],
+  ["invalid-output", "Receptionist reply did not match the output schema"],
+  ["invalid-tool", "Receptionist returned an invalid tool call"],
+]);
+
+function requestFailure(response: Response) {
+  const timeout = response.status === 408 || response.status === 504;
+  const stage = response.headers.get("X-Salon-Failure") ?? "";
+  const reason =
+    providerFailures.get(stage) ??
+    (timeout ? "Salon HTTP request timed out" : "Salon HTTP request failed");
+  console.warn(`${reason} (HTTP ${response.status}).`);
+  return timeout ? timedOut() : unavailable();
+}
+
 const readReceipt = Schema.decodeUnknownSync(
   Schema.Struct({
     chat_id: Schema.NonEmptyString,
@@ -80,8 +100,8 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
         signal: AbortSignal.any([lifetime, timeout]),
       });
       if (response.status === 429) throw limited(response.headers);
-      if (response.status === 408 || response.status === 504) throw timedOut();
-      if (response.status >= 500) throw unavailable();
+      if (response.status === 408 || response.status >= 500)
+        throw requestFailure(response);
       if (!response.ok)
         throw new SalonError("The salon couldn’t accept this request.");
       const {
@@ -99,7 +119,12 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
       return { chatId, turn, status, reply };
     } catch (error) {
       if (error instanceof SalonError) throw error;
-      if (timeout.aborted) throw timedOut();
+      if (lifetime.aborted) throw new SalonError("The salon is closed.");
+      if (timeout.aborted) {
+        console.warn("The local salon request timed out.");
+        throw timedOut();
+      }
+      console.warn("Couldn’t obtain a valid reply from the local salon.");
       throw unavailable();
     } finally {
       busy.delete(conversationId);
