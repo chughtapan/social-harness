@@ -16,6 +16,17 @@ const results = {
 };
 let current;
 let script;
+let draft;
+
+export function timeLeft(deadline) {
+  const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  return (
+    Math.floor(seconds / 60) +
+    ":" +
+    String(seconds % 60).padStart(2, "0") +
+    " left"
+  );
+}
 
 function loadTurnstile() {
   if (window.turnstile) return Promise.resolve();
@@ -43,13 +54,16 @@ function removeWidget() {
   widget.hidden = true;
 }
 
-export function closeReview() {
+export function closeReview(pending) {
   by("customer").hidden = true;
+  if (!pending) draft = undefined;
   if (!current) return;
+  if (pending && !form.hidden && !current.sending)
+    draft = { key: current.key, text: answer.value };
   clearTimeout(current.expiry);
+  clearTimeout(current.delay);
   clearInterval(current.timer);
   by("time-left").textContent = "";
-  clearTimeout(current.delay);
   removeWidget();
   current = undefined;
   form.reset();
@@ -216,7 +230,7 @@ function waitForCheck(run) {
 export function showReview(run, customerOnly, post) {
   const auto = run?.mode === "auto";
   const review = customerOnly && auto ? undefined : run?.review;
-  const key = [run?.id, review?.challengeId, review?.step ?? run?.status].join(
+  const key = [run?.id, review?.challengeId, review?.step, run?.status].join(
     "/",
   );
   if (key === current?.key) return;
@@ -226,6 +240,7 @@ export function showReview(run, customerOnly, post) {
     current.runId === run?.id
   )
     return;
+  const saved = draft?.key === key ? draft.text : "";
   closeReview();
   const check = { key, review, runId: run?.id, auto, post };
   current = check;
@@ -242,17 +257,14 @@ export function showReview(run, customerOnly, post) {
   if (!review) return waitForCheck(run);
   if (review.step === "result")
     return heading(results[review.result], review.prompt);
+  if (run.status === "running")
+    return heading(
+      "Checking your response…",
+      "This page will update when the review is ready.",
+    );
   if (!auto) {
     const countdown = () => {
-      const seconds = Math.max(
-        0,
-        Math.ceil((review.expiresAt - Date.now()) / 1000),
-      );
-      by("time-left").textContent =
-        Math.floor(seconds / 60) +
-        ":" +
-        String(seconds % 60).padStart(2, "0") +
-        " left";
+      by("time-left").textContent = timeLeft(review.expiresAt);
     };
     countdown();
     check.timer = setInterval(countdown, 1000);
@@ -273,6 +285,7 @@ export function showReview(run, customerOnly, post) {
     heading("Verify you’re human", review.prompt);
     browser(check);
   } else {
+    answer.value = saved;
     task(check);
   }
 }

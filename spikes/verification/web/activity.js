@@ -1,4 +1,6 @@
 /** @file Shows live messages, client outcomes and the events behind each verification check. */
+import { timeLeft } from "./review.js";
+
 const by = (id) => document.getElementById(id);
 const events = by("events");
 const scroll = by("scroll");
@@ -26,6 +28,13 @@ const decisions = {
   impersonation: ["Impersonation", "negative"],
 };
 const checkLabels = { agent: "Agent check", human: "Human check" };
+const prompts = {
+  browser: "Complete the browser check",
+  intent: "Describe what you asked your assistant to do",
+  clarifyIntent: "Clarify your original request",
+  decision: "Deny the request or explain why it should proceed",
+  clarify: "Explain what changed",
+};
 const localTime = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium" });
 let current;
 let following = true;
@@ -465,20 +474,13 @@ function updateTransfer(human) {
     ? review.step !== "result"
     : status === "waiting" && human;
   by("transfer").hidden = !active || !pending;
-  by("inspect").hidden = !review;
+  by("inspect").hidden = !review || status !== "waiting";
   if (by("transfer").hidden) return;
   const customer = (human && clientName(human)) || "Customer";
-  const prompts = {
-    browser: "Complete the browser check",
-    intent: "Describe what you asked your assistant to do",
-    clarifyIntent: "Clarify your original request",
-    decision: "Deny the request or explain why it should proceed",
-    clarify: "Explain what changed",
-  };
   const label = !review
     ? "Automatic check · Keep the tab that started this visit open"
     : status === "waiting"
-      ? customer + " · " + prompts[review.step]
+      ? customer + " · " + (prompts[review.step] ?? prompts.clarify)
       : customer + " · Checking your response…";
   if (by("transfer-label").textContent !== label)
     by("transfer-label").textContent = label;
@@ -498,7 +500,7 @@ function updateElapsed() {
   if (waitingSince)
     by("progress-duration").textContent = duration(waitingSince, Date.now());
   by("transfer-duration").textContent = current.review
-    ? duration(Date.now(), current.review.expiresAt) + " left"
+    ? timeLeft(current.review.expiresAt)
     : "";
 }
 

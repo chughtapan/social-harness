@@ -12,7 +12,7 @@ const start = by("start");
 let snapshot;
 let setup = false;
 let inspecting = false;
-let followChecks = false;
+let startingInteractive = false;
 let busy = false;
 
 async function post(path, body) {
@@ -43,10 +43,10 @@ async function control(path, body) {
   for (const button of buttons) button.disabled = true;
   by("problem").textContent = "";
   by("review-error").textContent = "";
-  if (path === "run") followChecks = body.mode === "interactive";
+  if (path === "run") startingInteractive = body.mode === "interactive";
   const error = await post(path, body);
   if (error) {
-    if (path === "run") followChecks = false;
+    if (path === "run") startingInteractive = false;
     const target = by("operator").hidden ? "review-error" : "problem";
     by(target).textContent = error;
   }
@@ -87,15 +87,21 @@ function configure({ scenarios, provider, salon, run }) {
   }
   by("scenario-picker").onchange = (event) =>
     selectScenario(event.target.value);
-  selectScenario(run?.scenario ?? scenarios[0].id);
-  start.elements.mode.value = run?.mode ?? "auto";
+  const mode = query.get("mode");
+  const preset =
+    !snapshot && !activeRun(run) && (mode === "auto" || mode === "interactive");
+  const requested =
+    preset && scenarios.find((s) => s.id === query.get("scenario"));
+  if (preset) setup = true;
+  selectScenario(requested?.id ?? run?.scenario ?? scenarios[0].id);
+  start.elements.mode.value = preset ? mode : (run?.mode ?? "auto");
   by("provider").textContent = provider;
   by("salon").textContent = salon;
   by("breadcrumb").textContent = salon + " · " + provider;
 }
 
 function showOperator({ scenarios, run }, active) {
-  closeReview();
+  closeReview(run?.review);
   by("operator").hidden = false;
   by("previous").hidden = !run;
   by("setup").hidden = !setup;
@@ -182,16 +188,19 @@ stream.onmessage = (event) => {
   if (!snapshot || snapshot.run?.id !== data.run?.id) {
     setup = !data.run;
     inspecting = false;
+    if (startingInteractive && data.run?.mode === "interactive") {
+      sessionStorage.verificationVisit = data.run.id;
+      startingInteractive = false;
+    }
     if (!customerOnly) configure(data);
     window.scrollTo(0, 0);
   }
   // Follow each new check once in the tab that started the visit.
   // Back to activity stays put while that same check changes steps.
-  if (!activeRun(data.run)) followChecks = false;
   if (
-    followChecks &&
-    data.run?.mode === "interactive" &&
-    data.run.review &&
+    !customerOnly &&
+    data.run?.review &&
+    sessionStorage.verificationVisit === data.run.id &&
     data.run.review.challengeId !== snapshot?.run?.review?.challengeId
   )
     inspecting = true;
