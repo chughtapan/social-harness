@@ -11,10 +11,13 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.14", "ty>=0.0.1"]
+dev = ["pytest>=8", "ruff>=0.14", "social-harness-operator", "ty>=0.0.1"]
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+social-harness-operator = { path = "deploy/operator", package = false }
 
 [tool.pytest.ini_options]
 testpaths = ["skills/setup/tests"]
@@ -23,7 +26,7 @@ pythonpath = ["skills/setup/references"]
 [tool.ruff]
 line-length = 100
 include = ["*.py", "*.pyi", "pyproject.toml"]
-src = ["skills/setup/references"]
+src = ["skills/setup/references", "deploy/operator"]
 
 [tool.ruff.lint]
 select = [
@@ -48,4 +51,4 @@ max-complexity = 12
 "skills/setup/references/proxy.py" = ["S104"]
 
 [tool.ty.environment]
-extra-paths = ["skills/setup/references"]
+extra-paths = ["skills/setup/references", "deploy/operator"]
