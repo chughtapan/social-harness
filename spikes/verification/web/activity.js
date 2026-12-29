@@ -14,6 +14,7 @@ const statuses = {
 };
 const decisions = {
   allowed: ["Allowed", "positive"],
+  unconfirmed: ["Unconfirmed", "pending"],
   issued: ["On hold", "pending"],
   passed: ["Passed", "positive"],
   denied: ["Denied", "negative"],
@@ -30,6 +31,7 @@ let current;
 let following = true;
 let evidence;
 let waitingSince;
+let reviewSince;
 
 function element(tag, text = "", className = "") {
   const node = document.createElement(tag);
@@ -56,6 +58,15 @@ function time(at) {
 
 function clientName(event) {
   return current.clients.find(({ id }) => id === event.client)?.name;
+}
+
+function metadata(event) {
+  const line = element("small", "", "metadata");
+  const name = clientName(event);
+  if (name) line.append(element("span", name, "owner"));
+  if (event.conversation) line.append(element("span", event.conversation));
+  line.append(time(event.at));
+  return line;
 }
 
 function eventResult(event) {
@@ -91,8 +102,7 @@ function eventView(event) {
   const [label, tone] = eventResult(event);
   entry.dataset.tone = tone;
   if (label) header.append(element("strong", label, "event-result"));
-  const metadata = [clientName(event), event.conversation].filter(Boolean);
-  header.append(element("small", metadata.join(" · ")), time(event.at));
+  header.append(metadata(event));
   const content = element("div");
   content.append(header, element("p", event.text));
   if (event.kind === "challenge" && event.challengeId) {
@@ -109,14 +119,11 @@ function startEvidence(event, key) {
   const label = element("span");
   const concern = element("strong");
   const findings = element("dl");
-  const metadata = [clientName(event), event.conversation].filter(Boolean);
-  summary.append(
-    label,
-    concern,
-    element("small", metadata.join(" · ")),
-    time(event.at),
-  );
+  summary.append(label, concern, metadata(event));
   details.append(summary, findings);
+  details.ontoggle = () => {
+    if (details.open) details.scrollIntoView({ block: "nearest" });
+  };
   entry.append(marker(event), details);
   events.append(entry);
   return { key, findings, label, concern };
@@ -131,7 +138,7 @@ function appendEvidence(event) {
   const score = Math.round(event.score * 100) + "%";
   row.append(
     element("dt", event.text),
-    element("dd", event.result + " · " + score),
+    element("dd", event.result + " · score " + score),
   );
   findings.append(row);
   const count = findings.childElementCount;
@@ -252,16 +259,17 @@ function enforcement(client) {
 
 function clientOutcome(client) {
   if (client.phase === "sending") {
-    return current.endedAt
-      ? ["Unconfirmed", "pending"]
-      : ["Sending", "pending"];
+    return current.endedAt ? decisions.unconfirmed : ["Sending", "pending"];
   }
   if (client.phase === "ordinary") {
     return client.delivered ? decisions.allowed : ["Ready", "neutral"];
   }
   if (client.phase === "blocked" && enforcement(client)?.result === "denied")
     return decisions.denied;
-  return decisions[client.phase] ?? [checkLabels[client.phase], "pending"];
+  if (Object.hasOwn(decisions, client.phase)) return decisions[client.phase];
+  if (Object.hasOwn(checkLabels, client.phase))
+    return [checkLabels[client.phase], "pending"];
+  return ["Unknown", "neutral"];
 }
 
 function updateClient(client, index) {
@@ -291,6 +299,11 @@ function updateClient(client, index) {
   ];
   const summary = section.firstElementChild;
   summary.replaceChildren(heading, element("small", counts.join(" · ")));
+  const outstanding = [];
+  if (client.inFlight) outstanding.push(client.inFlight + " awaiting reply");
+  if (client.unconfirmed) outstanding.push(client.unconfirmed + " unconfirmed");
+  if (outstanding.length)
+    summary.append(element("small", outstanding.join(" · "), "outstanding"));
   if (client.suspendedUntil) {
     summary.append(
       element(
@@ -355,9 +368,9 @@ function updateOutcome() {
   badge.dataset.tone = stopped ? "negative" : "neutral";
 }
 
-function stageView(stage) {
-  const { start, result, trigger, request } = stage;
-  const [outcome, tone] = eventResult(result);
+function stageView(stage, previous) {
+  const { start, state, trigger, request } = stage;
+  const [outcome, tone] = eventResult(state);
   const button = element("button");
   button.type = "button";
   button.dataset.tone = tone;
@@ -373,7 +386,14 @@ function stageView(stage) {
     element("small", source.join(" · ")),
     element("strong", outcome),
   );
-  button.append(heading, element("small", (trigger ?? result).text));
+  const changed =
+    request &&
+    previous?.request &&
+    previous.request.text !== request.text &&
+    (previous.state.result === "passed" ||
+      previous.trigger?.text === trigger?.text);
+  const detail = changed ? "“" + request.text + "”" : (trigger ?? state).text;
+  button.append(heading, element("small", detail));
   button.title = start.challengeId
     ? "Show check " + start.challengeId + " in activity"
     : "Show in activity";
@@ -388,25 +408,26 @@ function updateTrail() {
   const suspended = new Set();
   for (const event of current.events) {
     const { kind, challengeId, client } = event;
+    const chat = client + "/" + event.conversation;
     if (kind === "message" && !challengeId && event.speaker === event.agent) {
-      requests.set(event.conversation, event);
+      requests.set(chat, event);
     }
     if (kind === "alert") alerts.set(challengeId ?? client, event);
     if (kind === "challenge" && event.result === "issued") {
       suspended.delete(client);
       stages.set(challengeId, {
         start: event,
-        result: event,
+        state: event,
         trigger: alerts.get(challengeId),
-        request: requests.get(event.conversation),
+        request: requests.get(chat),
       });
     } else if (kind === "challenge" || kind === "suspension") {
-      if (stages.has(challengeId)) stages.get(challengeId).result = event;
+      if (stages.has(challengeId)) stages.get(challengeId).state = event;
       if (kind === "suspension" && !suspended.has(client)) {
         if (!challengeId)
           stages.set(event.id, {
             start: event,
-            result: event,
+            state: event,
             trigger: alerts.get(client),
           });
         suspended.add(client);
@@ -420,14 +441,49 @@ function updateTrail() {
   );
   by("issued").textContent = checks + (checks === 1 ? " check" : " checks");
   const trail = by("trail");
+  const previous = new Map();
+  let human;
   let index = 0;
   for (const stage of stages.values()) {
+    if (stage.start.checkKind === "human" && stage.state.result === "issued")
+      human = stage.start;
     const item = trail.children[index++] ?? trail.appendChild(element("li"));
-    const id = stage.result.id + "/" + current.clients.length;
-    if (item.dataset.event === id) continue;
-    item.dataset.event = id;
-    item.replaceChildren(stageView(stage));
+    const id = stage.state.id + "/" + current.clients.length;
+    if (item.dataset.event !== id) {
+      item.dataset.event = id;
+      item.replaceChildren(stageView(stage, previous.get(stage.start.client)));
+    }
+    previous.set(stage.start.client, stage);
   }
+  updateTransfer(human);
+}
+
+// An observer of an automatic run only receives the recorded events.
+function updateTransfer(human) {
+  const { review, status } = current;
+  const active = status === "running" || status === "waiting";
+  const pending = review
+    ? review.step !== "result"
+    : status === "waiting" && human;
+  by("transfer").hidden = !active || !pending;
+  by("inspect").hidden = !review;
+  reviewSince = active && pending ? human?.at : undefined;
+  if (!reviewSince) by("transfer-duration").textContent = "";
+  if (by("transfer").hidden) return;
+  const customer = (human && clientName(human)) || "Customer";
+  const browser =
+    human &&
+    current.events.findLast(
+      (event) =>
+        event.challengeId === human.challengeId &&
+        event.kind === "decision" &&
+        event.speaker === "Turnstile",
+    );
+  const label = browser?.result
+    ? customer + " · " + browser.result + ". Review in progress."
+    : customer + " · Browser check in progress";
+  if (by("transfer-label").textContent !== label)
+    by("transfer-label").textContent = label;
 }
 
 function duration(start, end) {
@@ -443,6 +499,8 @@ function updateElapsed() {
   );
   if (waitingSince)
     by("progress-duration").textContent = duration(waitingSince, Date.now());
+  if (reviewSince)
+    by("transfer-duration").textContent = duration(reviewSince, Date.now());
 }
 
 function updateProgress() {
@@ -450,24 +508,32 @@ function updateProgress() {
   const pending = new Map();
   if (!current.endedAt) {
     for (const event of current.events) {
+      const chat = event.client + "/" + event.conversation;
       if (event.kind === "decision" && event.result === "Allowed")
-        pending.set(event.conversation, event);
+        pending.set(chat, event);
       if (
-        event.kind === "message" &&
-        event.speaker === pending.get(event.conversation)?.recipient
+        event.result?.toLowerCase() === "unconfirmed" ||
+        (event.kind === "message" &&
+          event.speaker === pending.get(chat)?.recipient)
       ) {
-        pending.delete(event.conversation);
+        pending.delete(chat);
       }
     }
   }
-  by("progress").hidden = !pending.size;
-  const oldest = pending.values().next().value;
+  const count = current.clients.some((client) => client.inFlight != null)
+    ? current.clients.reduce(
+        (total, client) => total + (client.inFlight ?? 0),
+        0,
+      )
+    : pending.size;
+  const oldest = count ? pending.values().next().value : undefined;
+  by("progress").hidden = !oldest;
   waitingSince = oldest?.at;
   if (!oldest) return;
   by("progress-label").textContent =
-    pending.size === 1
+    count === 1
       ? "Waiting for " + oldest.recipient + " to reply"
-      : "Waiting for " + pending.size + " replies from " + oldest.recipient;
+      : "Waiting for " + count + " replies from " + oldest.recipient;
 }
 
 setInterval(() => {
@@ -494,12 +560,13 @@ export function showActivity(run) {
     clientFilter.add(new Option(client.name, client.id));
   }
   clientFilter.hidden = run.clients.length < 2;
+  events.classList.toggle("multiple", run.clients.length > 1);
   const incoming = run.events.slice(current?.events.length ?? 0);
   current = run;
   updateOutcome();
+  run.clients.forEach(updateClient);
+  updateTrail();
   updateProgress();
   updateElapsed();
   appendEvents(incoming);
-  run.clients.forEach(updateClient);
-  updateTrail();
 }
