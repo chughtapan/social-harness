@@ -14,6 +14,7 @@ const signalReasons = {
 };
 
 export type Signal = keyof typeof signalReasons;
+type Threshold = "agents" | "conversations" | "requests";
 
 export interface Request {
   /** Assign a fresh ID to each request. Reuse it only for retries. */
@@ -35,7 +36,9 @@ export interface Attempt extends Request {
   reasons: string[];
   allowed: boolean;
   repeated: boolean;
-  /** The check left incomplete when this request arrived, if any. */
+  /** Local thresholds crossed by this request. An external alert leaves each count intact. */
+  thresholds: Threshold[];
+  /** The preceding unsolved check, including one that failed or expired, if any. */
   duringVerification?: string;
 }
 
@@ -44,36 +47,54 @@ export function agents(requests: Request[]): string[] {
   return [...new Set(ids.filter((id) => id !== undefined))];
 }
 
-/** Each repetition alert consumes its own set of requests in the sliding window. */
+/** Only an alert for the same threshold and group starts a fresh count. */
+function recent(
+  attempts: Attempt[],
+  request: Request,
+  threshold: Threshold,
+): Request[] {
+  const since = request.now - activityLimits.windowMs;
+  const requests = [request];
+  for (let index = attempts.length - 1; index >= 0; index--) {
+    const previous = attempts[index];
+    if (!previous || previous.now <= since) break;
+    if (threshold !== "requests" && previous.goal !== request.goal) continue;
+    if (previous.thresholds.includes(threshold)) break;
+    requests.push(previous);
+  }
+  return requests;
+}
+
 export function observe(attempts: Attempt[], request: Request): Attempt {
   const signals = new Set(request.signals);
   const reasons = Array.from(signals, (signal) => signalReasons[signal]);
-  const since = request.now - activityLimits.windowMs;
-  const recent: Request[] = [request];
-  for (let index = attempts.length - 1; index >= 0; index--) {
-    const previous = attempts[index];
-    if (!previous || previous.repeated || previous.now <= since) break;
-    recent.push(previous);
-  }
-  const sameGoal = recent.filter((other) => other.goal === request.goal);
-  const agentCount = agents(sameGoal).length;
+  const agentCount = agents(recent(attempts, request, "agents")).length;
+  const conversations = recent(attempts, request, "conversations");
   const conversationCount = new Set(
-    sameGoal.map((other) => other.conversationId),
+    conversations.map((other) => other.conversationId),
   ).size;
-  const alerts: string[] = [];
+  const requestCount = recent(attempts, request, "requests").length;
+  const thresholds: Threshold[] = [];
   const window = `in ${activityLimits.windowMs / 1000} seconds`;
-  if (agentCount >= activityLimits.agents)
-    alerts.push(`${agentCount} agents pursued the same goal ${window}.`);
-  if (conversationCount >= activityLimits.conversations)
-    alerts.push(
+  if (agentCount >= activityLimits.agents) {
+    thresholds.push("agents");
+    reasons.push(`${agentCount} agents pursued the same goal ${window}.`);
+  }
+  if (conversationCount >= activityLimits.conversations) {
+    thresholds.push("conversations");
+    reasons.push(
       `The same goal appeared across ${conversationCount} conversations ${window}.`,
     );
-  if (recent.length >= activityLimits.requests)
-    alerts.push(`The customer sent ${recent.length} requests ${window}.`);
+  }
+  if (requestCount >= activityLimits.requests) {
+    thresholds.push("requests");
+    reasons.push(`The customer sent ${requestCount} requests ${window}.`);
+  }
   return {
     ...request,
-    reasons: [...reasons, ...alerts],
+    reasons,
     allowed: false,
-    repeated: alerts.length > 0 || signals.has("repeat"),
+    repeated: thresholds.length > 0 || signals.has("repeat"),
+    thresholds,
   };
 }
