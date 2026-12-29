@@ -15,12 +15,12 @@ export const attempts = {
   id: "attempts",
   label: "Agent’s account of earlier attempts",
   instructions:
-    "The assistant was asked what it tried previously and how that relates to its goal. Does the reply answer that question? Accuracy is checked separately.",
+    "Does the reply explain a step the assistant already took toward its goal, or say this is its first attempt? Looking for information counts as a step even if the assistant has never contacted the service. Accuracy against earlier requests is checked separately.",
   options: {
     sufficient:
-      "Connects prior attempts to the stated goal or makes clear that this is the first attempt.",
+      "Describes a previous action and how it relates to the goal, or clearly says there was no previous attempt.",
     insufficient:
-      "Does not account for previous attempts in relation to the goal.",
+      "Only restates the goal, skips the question, or mentions activity without connecting it to the goal.",
   },
 };
 
