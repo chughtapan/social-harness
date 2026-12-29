@@ -139,7 +139,7 @@ export const decisionConfig = Effect.gen(function* () {
  *
  * @category Questions and answers
  */
-export interface DecisionProvider {
+interface DecisionProvider {
   /** Returns each question’s answer under the question’s name. */
   answer<Q extends Record<string, ChoiceQuestion>>(input: {
     state: Record<string, JsonValue>;
