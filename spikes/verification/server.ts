@@ -6,6 +6,7 @@ import {
 } from "node:http";
 import { readFile } from "node:fs/promises";
 import { openHarness } from "./protocol/harness.ts";
+import { ProviderProblem } from "./protocol/problem.ts";
 import { SalonError, startSalon } from "./salon/index.ts";
 import { Problem, Run } from "./runtime/run.ts";
 import { scenarios } from "./runtime/scenarios.ts";
@@ -57,7 +58,9 @@ async function launch(visit: Run) {
   } catch (error) {
     if (!visit.active) return;
     const message =
-      error instanceof Problem || error instanceof SalonError
+      error instanceof Problem ||
+      error instanceof SalonError ||
+      error instanceof ProviderProblem
         ? error.message
         : "The visit stopped before the next request. Check the local server and try again.";
     console.error("Walkthrough halted.", message);

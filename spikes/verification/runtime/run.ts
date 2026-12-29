@@ -61,6 +61,7 @@ export class Customer {
   readonly id: string;
   readonly name: string;
   readonly policy = createPolicy();
+  readonly chats = new Map<string, string>();
   readonly requests: string[] = [];
   readonly deliveries = new Set<string>();
   readonly inFlight = new Set<string>();
