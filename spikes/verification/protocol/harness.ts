@@ -99,8 +99,11 @@ export async function openHarness() {
       id: string,
       person: { clientId: string; userId: string },
       agentId: string,
+      requestId: string,
     ) {
-      const conversationId = ConversationId.make(id);
+      // A visitor can abandon the norm and retry in the same PAP chat.
+      // Give each request a separate verification conversation in the store.
+      const conversationId = ConversationId.make(id + "/" + requestId);
       const client = AgentCard.make({
         clientId: ClientId.make(person.clientId),
         userId: UserId.make(person.userId),
@@ -145,6 +148,10 @@ export async function openHarness() {
             timestamp: Date.now(),
           };
           await Effect.runPromise(store.append([event]));
+          if (outcome === "abandoned" || outcome === "expired")
+            await Effect.runPromise(
+              conversations.close(conversationId, "server"),
+            );
         },
       };
     },
