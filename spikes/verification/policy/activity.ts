@@ -35,7 +35,6 @@ export interface Request {
 export interface Attempt extends Request {
   reasons: string[];
   allowed: boolean;
-  repeated: boolean;
   /** Local thresholds crossed by this request. An external alert leaves each count intact. */
   thresholds: Threshold[];
   /** The preceding unsolved check, including one that failed or expired, if any. */
@@ -94,7 +93,6 @@ export function observe(attempts: Attempt[], request: Request): Attempt {
     ...request,
     reasons,
     allowed: false,
-    repeated: thresholds.length > 0 || signals.has("repeat"),
     thresholds,
   };
 }
