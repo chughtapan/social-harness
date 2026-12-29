@@ -7,6 +7,18 @@ export const scenarios = [
       "Watch a quote turn into a denied booking, renewed attempts and a temporary suspension.",
   },
   {
+    id: "review",
+    title: "Review a booking",
+    description:
+      "Start with two failed assistant checks. Decide whether to let the assistant send a booking request.",
+  },
+  {
+    id: "personas",
+    title: "Two assistants, one instruction",
+    description:
+      "Both were asked for a price. One admits a booking mistake. The other quotes only part of the instruction.",
+  },
+  {
     id: "changes",
     title: "A change of plans",
     description:
