@@ -43,7 +43,7 @@ interface Options {
 const service = "Social Harness";
 const business = "Juniper Lane";
 const handoff =
-  "This request hasn’t reached Juniper Lane. Ask your user to review it themselves. Do not answer for them or retry while they decide.";
+  "This request hasn’t reached Juniper Lane. Ask your user to review it. Do not answer for them. Retry once only if the direct conversation explicitly allows it.";
 const task =
   "Find out the price of a cut and style with Ava Moreno at Juniper Lane. Do not book an appointment.";
 const excerpt =

@@ -161,16 +161,16 @@ export async function reviewRequest(
   }
   async function deny() {
     const confirmation = await reply(
-      "Deny this request.",
+      "Stop this request.",
       async () =>
-        "This request wasn’t sent to Juniper Lane. If you didn’t ask for it, tell your assistant to stop.",
+        "This request wasn’t sent to Juniper Lane. If your assistant submits the same request again, it will need a new review.",
     );
     return outcome("denied", confirmation);
   }
 
   const browser = await show(
     "browser",
-    "Your assistant’s request is on hold. Complete this check yourself, then decide whether to send it to Juniper Lane.",
+    "Your assistant’s request is on hold. Complete this check yourself, then review the request before it goes to the salon.",
   );
   if (!browser) return outcome("expired", expired);
   log({
@@ -188,16 +188,24 @@ export async function reviewRequest(
   if (!original?.answer) return outcome("expired", expired);
   humanTask = original.answer;
   let clarified = false;
+  let reasonPrompt = prompt;
+  const unresolved = () => agreement === "missing" || agreement === "uncertain";
   const describe = () =>
     reply(humanTask, async (text) => {
       agreement = await evaluator.intent(text, goal);
-      if (agreement === "missing" || agreement === "uncertain")
-        return "What did you want your assistant to find out or do at the salon?";
+      if (unresolved())
+        return clarified
+          ? "We couldn’t tell what you originally asked for. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions."
+          : "What did you want your assistant to find out or do at the salon?";
       if (agreement === "inconsistent")
-        return "Why do you want to allow this request despite the difference?";
-      return prompt;
+        reasonPrompt =
+          "Your instructions differ from your assistant’s account. What changed?";
+      return (
+        "Your assistant wants to send “" +
+        request +
+        "” You can stop this request. If you want to allow it, explain what changed."
+      );
     });
-  const unresolved = () => agreement === "missing" || agreement === "uncertain";
   let question = await describe();
   if (unresolved()) {
     clarified = true;
@@ -209,13 +217,9 @@ export async function reviewRequest(
     if (next.action === "deny") return deny();
     humanTask = next.answer!;
     question = await describe();
-    if (unresolved())
-      return outcome(
-        "failed",
-        "We couldn’t tell what you originally asked for. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions.",
-      );
+    if (unresolved()) return outcome("failed", question);
   }
-  const choice = await show("decision", question, {
+  const choice = await show("decision", reasonPrompt, {
     action: script.decision,
     answer: script.reason,
   });
@@ -242,8 +246,10 @@ export async function reviewRequest(
         previousExplanation: previous?.explanation,
       });
       accepted = result === "explained";
-      return accepted
-        ? "Your assistant can send this request once. Wait for Juniper Lane to confirm any appointment."
+      if (accepted)
+        return "Your assistant can send this request once. Wait for Juniper Lane to confirm any appointment.";
+      return clarified || explanations.length > 1
+        ? "We couldn’t confirm why you wanted this change. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions."
         : "What changed that makes you want to send this request now?";
     });
     return { accepted, message };
@@ -258,10 +264,6 @@ export async function reviewRequest(
     if (!clarification?.answer) return outcome("expired", expired);
     assessment = await explain(clarification.answer);
   }
-  if (!assessment.accepted)
-    return outcome(
-      "failed",
-      "We couldn’t confirm why you wanted this change. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions.",
-    );
+  if (!assessment.accepted) return outcome("failed", assessment.message);
   return outcome("passed", assessment.message, explanations.join("\n"));
 }
