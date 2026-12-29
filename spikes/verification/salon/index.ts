@@ -132,8 +132,15 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
   };
 }
 
-/** Aborting the visit stops the salon even during startup. Await close to finish cleanup. */
-export async function startSalon(checkout: string, visit?: AbortSignal) {
+/**
+ * Aborting the visit stops the salon even during startup. Await close to finish cleanup.
+ * The optional operator callback receives one timing as each Codex attempt finishes.
+ */
+export async function startSalon(
+  checkout: string,
+  visit?: AbortSignal,
+  onTiming?: (operation: string, durationMs: number) => void,
+) {
   visit?.throwIfAborted();
   const python = resolve(checkout, ".venv/bin/python");
   const launcher = fileURLToPath(new URL("./serve.py", import.meta.url));
@@ -176,6 +183,12 @@ export async function startSalon(checkout: string, visit?: AbortSignal) {
     const signal = AbortSignal.any([lifetime, AbortSignal.timeout(30_000)]);
     const [line] = await once(lines, "line", { signal });
     const port = Schema.decodeUnknownSync(Schema.NumberFromString)(line);
+    if (onTiming) {
+      lines.on("line", (message) => {
+        const timing = /^timing ([a-z_]+(?:\+[a-z_]+)*) (\d{1,9})$/.exec(message);
+        if (timing?.[1]) onTiming(timing[1], Number(timing[2]));
+      });
+    }
     return { send: sender(port, token, lifetime), close };
   } catch {
     await close();
