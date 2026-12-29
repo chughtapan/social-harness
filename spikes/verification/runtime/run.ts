@@ -53,11 +53,19 @@ export type Review = {
   prompt: string;
   why?: string;
   request?: string;
+  requestLabel?: string;
   description?: string;
   earlier?: string;
   disagreement?: string;
   original?: string;
-  result?: "approved" | "denied" | "unresolved" | "expired";
+  result?:
+    | "approved"
+    | "denied"
+    | "unresolved"
+    | "expired"
+    | "sent"
+    | "notSent"
+    | "unconfirmed";
   widget?: ReturnType<typeof testWidget>;
   autoAnswer?: Reply;
 };
@@ -214,8 +222,27 @@ export class Run {
       review,
     };
   }
+  /** A customer’s permission and the salon’s receipt arrive at different times. */
+  delivery(checkId: string, result: "sent" | "unconfirmed" | "notSent") {
+    const receipt = this.receipts.get(checkId);
+    if (receipt?.result !== "approved") return;
+    receipt.result = result;
+    receipt.prompt =
+      result === "sent"
+        ? "Juniper Lane received the request. Check your assistant for the salon’s reply. Only the salon can confirm an appointment."
+        : result === "notSent"
+          ? "The visit ended before your assistant sent this request to Juniper Lane."
+          : "We couldn’t confirm delivery. Check with your assistant before trying again.";
+    this.publish();
+  }
   end(status: "complete" | "stopped" | "error", outcome: string) {
     if (!this.active) return;
+    for (const [id, receipt] of this.receipts) {
+      if (receipt.result !== "approved") continue;
+      const client = this.clients.find((c) => c.id === receipt.client);
+      const attempted = client?.inFlight.has(id) || client?.unconfirmed.has(id);
+      this.delivery(id, attempted ? "unconfirmed" : "notSent");
+    }
     this.status = status;
     this.outcome = outcome;
     this.endedAt = Date.now();

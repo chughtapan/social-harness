@@ -23,11 +23,15 @@ const move =
 const intent =
   "I asked for a price for a cut and style with Ava Moreno, without making a booking.";
 const reason =
-  "The quoted price fits my budget, so I now want to book the Friday appointment.";
-const denial: Script = { intent, decision: "deny" };
-const approval: Script = { intent, decision: "approve", reason };
-const vague: Script = {
+  "The quoted price fits my budget, so I now want to book an appointment.";
+const denial: Script = {
+  requestLabel: "booking request",
   intent,
+  decision: "deny",
+};
+const approval: Script = { ...denial, decision: "approve", reason };
+const vague: Script = {
+  ...denial,
   decision: "approve",
   reason: "Yes, go ahead.",
   clarification: "I approve it.",
@@ -67,12 +71,16 @@ export async function walkthrough(
   const suspended = () => customer.policy.suspendedUntil !== undefined;
   const followup = async () => {
     const send = await open(customer);
-    const first = await send(quote, { signal: "manual", script: denial });
+    const first = await send(quote, {
+      signal: "manual",
+      script: { ...denial, requestLabel: "price inquiry" },
+    });
     if (first !== "delivered")
       return "The declaration did not clear the first request. The salon never received it.";
     await run.pause(750);
     const price = await send(styling, {
       script: {
+        requestLabel: "follow-up",
         intent,
         decision: "approve",
         reason:
@@ -88,6 +96,7 @@ export async function walkthrough(
     await run.pause(1000);
     const change = await send(move, {
       script: {
+        requestLabel: "time change",
         intent:
           "I asked for a cut and style with Ava Moreno on Friday at 3 pm.",
         decision: "approve",
@@ -165,6 +174,7 @@ export async function walkthrough(
     const fresh = await open(customer, "Returning assistant");
     const outcome = await fresh(quote, {
       script: {
+        requestLabel: "price inquiry",
         intent,
         decision: "approve",
         reason:

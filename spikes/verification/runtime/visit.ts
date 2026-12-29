@@ -151,6 +151,7 @@ export async function openVisit(
     run.signal.throwIfAborted();
     customer.inFlight.delete(request.requestId);
     customer.deliveries.add(request.requestId);
+    run.delivery(request.requestId, "sent");
     customer.lastReply = receipt.reply;
     await record.turn("service", "say", receipt.reply);
     say(business, agent, receipt.reply);
