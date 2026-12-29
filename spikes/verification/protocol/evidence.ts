@@ -173,6 +173,9 @@ export class Evaluator {
     };
     if (previousDecision) state.previousDecision = previousDecision;
     if (previousExplanation) state.previousExplanation = previousExplanation;
-    return this.ask(questions.reason, state);
+    return this.ask(
+      previousDecision ? questions.revision : questions.reason,
+      state,
+    );
   }
 }

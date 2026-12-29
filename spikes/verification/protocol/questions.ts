@@ -139,13 +139,18 @@ export const reason = {
   id: "reason",
   label: "Reason for this request",
   instructions:
-    "The person chose to approve with justification. Does the new justification address this specific issue? A person can change their mind. Use any previous decision and explanation only to identify what still needs explaining. For a move, look for a reason to change the appointment. The price that prompted the original booking alone does not explain a new time. For a past attempt, look for what the person knew or authorized then. Do not infer truthfulness.",
+    "The person has chosen to approve a pending request. Is there a specific reason why they now want the change from the earlier task to this request? Accept a short reason. Do not infer whether the reason is true.",
   options: {
     explained:
-      "Gives a concrete fact or preference that addresses the issue and any relevant contradiction, even briefly.",
+      "Gives a concrete fact or preference that explains the new change.",
     missing:
-      "Simply approves, repeats the request, cites the assistant or gives a reason that explains only an earlier decision.",
-    uncertain:
-      "Cannot tell which change the reply explains, or the reply conflicts with approval.",
+      "Only says yes, gives permission, repeats the request, or explains only a previous decision.",
+    uncertain: "It is unclear what the person wants or why.",
   },
+};
+export const revision = {
+  ...reason,
+  label: "Reason for revising the previous decision",
+  instructions:
+    "The person wants to revise an earlier decision. What new information in their reply explains this particular revision? Judge only the difference from the previously agreed or denied action. A concise explanation is enough. A repeated explanation for the prior choice does not address a new change.",
 };
