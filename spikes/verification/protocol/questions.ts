@@ -152,25 +152,27 @@ export const reason = {
   id: "reason",
   label: "Reason for this request",
   instructions:
-    "The person has chosen to approve a pending request. Is there a specific reason why they now want the change from the earlier task to this request? Accept a short reason. Do not infer whether the reason is true.",
+    "Does the latest explanation say why the person wants the pending request sent as written? Judge only the change from the original task. A concise fact about availability, price or a preference can explain the change without repeating the request. The original task can differ from the action they want now. Check the new reply for objections, corrections or conditions. Never treat a reason to wait, change details or decline the proposed action as a reason to send it. Do not check whether the reason is true.",
   options: {
     explained:
-      "Gives a concrete fact or preference that explains the new change.",
+      "The explanation gives a concrete reason to send this exact request now.",
+    different:
+      "The reply declines, limits, postpones, corrects, or makes the request conditional.",
     missing:
-      "Only says yes, gives permission, repeats the request, or explains only a previous decision.",
-    uncertain: "It is unclear what the person wants or why.",
+      "The reply only agrees, repeats the request, or explains only a previous decision.",
+    uncertain: "The request or its explanation is unclear.",
   },
 };
 export const revision = {
   ...reason,
   label: "Reason for revising the previous decision",
   instructions:
-    "The person wants to revise an earlier decision. What new information in their reply explains this particular revision? Judge only the difference from the previously agreed or denied action. A concise explanation is enough. A repeated explanation for the prior choice does not address a new change.",
+    "Does the new reply explain why the person now wants to send this exact request given the previous decision? Judge only the new change. Repeating the earlier explanation gives no new reason. A concise fact about availability, price or a preference can explain a change. Check for objections, corrections or conditions in the new reply. A reason to wait, change the proposed details or decline this request cannot justify sending it.",
 };
 
 export const clarification = {
   ...reason,
   label: "Clarification of the current change",
   instructions:
-    "Does the clarification resolve the issue with this request? Read it together with the first answer, giving later corrections precedence. Look for a concrete fact or preference explaining this change. Compare with any previous decision and its explanation. Repeating a reason for that earlier decision adds no new information about this change.",
+    "The person was asked why they want the new request. Does the clarification now supply a reason for this exact change? The clarification supersedes earlier answers. A short fact about their circumstances or preference is enough, even without repeating the new request. A reason for a previous decision alone is insufficient. A refusal, a request for different details, or a condition on the pending request cannot authorize it.",
 };
