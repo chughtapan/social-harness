@@ -130,19 +130,16 @@ export async function openHarness() {
           reason: string,
           durationMs?: number,
         ) {
-          await Effect.runPromise(
-            store.append([
-              {
-                type: "verification.decision",
-                conversationId,
-                client,
-                outcome,
-                reason,
-                ...(durationMs === undefined ? {} : { durationMs }),
-                timestamp: Date.now(),
-              },
-            ]),
-          );
+          const event: typeof decision.Type = {
+            type: "verification.decision",
+            conversationId,
+            client,
+            outcome,
+            reason,
+            ...(durationMs === undefined ? {} : { durationMs }),
+            timestamp: Date.now(),
+          };
+          await Effect.runPromise(store.append([event]));
         },
         async turn(side: "assistant" | "service", type: string, text: string) {
           const sender = side === "assistant" ? client : "server";
