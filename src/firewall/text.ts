@@ -4,7 +4,6 @@ import { Effect, Predicate, Record as Records } from "effect";
 import type { ParsedMessage } from "../norms/index.js";
 import {
   type DecisionConfig,
-  type DecisionProvider,
   DecisionProviderError,
   type JsonValue,
 } from "../decision-provider.js";
@@ -53,9 +52,8 @@ export const noProviderRule: FirewallRule = {
 /** All messages share the provider’s concurrency limit. */
 export const createTextFirewallRule = Effect.fn("createTextFirewallRule")(
   function* (config: DecisionConfig) {
-    const { provider, minimumProbability, maximumConcurrentChecks } = config;
     const concurrencyLimit = yield* Effect.makeSemaphore(
-      maximumConcurrentChecks,
+      config.maximumConcurrentChecks,
     );
     const check = Effect.fn("checkTextRules")(function* (
       message: ParsedMessage,
@@ -77,7 +75,7 @@ export const createTextFirewallRule = Effect.fn("createTextFirewallRule")(
         candidate,
         instance: { norm: name, description, facts },
       };
-      const asking = askProvider(provider, minimumProbability, rules, state);
+      const asking = askProvider(config, rules, state);
       const judgments = yield* concurrencyLimit.withPermits(1)(asking);
 
       const blocking = blockingJudgments(judgments);
@@ -131,8 +129,7 @@ function isJsonValue(value: unknown): value is JsonValue {
 }
 
 function askProvider(
-  provider: DecisionProvider,
-  minimumProbability: number,
+  { provider, minimumProbability }: DecisionConfig,
   rules: readonly TextRule[],
   state: Record<string, JsonValue>,
 ) {
