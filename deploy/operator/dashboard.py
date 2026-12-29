@@ -10,8 +10,7 @@ from pathlib import Path
 from secrets import compare_digest
 
 import psycopg
-from psycopg.rows import dict_row
-from receiver import Receiver
+from psycopg.rows import DictRow, dict_row
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -19,6 +18,11 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
+
+import activity
+import evidence
+import history
+from receiver import Receiver
 
 
 def secret(key):
@@ -33,7 +37,8 @@ READER = "Basic " + base64.b64encode(("operator:" + secret("OPERATOR_PASSWORD"))
 WRITER = "Bearer " + secret("OPERATOR_OTLP_KEY")
 NAME = os.getenv("OPERATOR_NAME", "Social Harness")
 receiver = Receiver(os.getenv("OTEL_SERVICE_NAME", "sharness"))
-PAGE = 50
+PAGE = activity.PAGE
+MODE = os.getenv("OPERATOR_MODE")
 STATUS_PORT = int(os.environ.get("OPERATOR_STATUS_PORT", "0"))
 STATUS_KEY = secret("OPERATOR_STATUS_KEY") if STATUS_PORT else None
 
@@ -56,41 +61,14 @@ def serving_status():
 
 
 def connect():
-    return psycopg.connect(
+    db = psycopg.Connection[DictRow].connect(
         DATABASE,
         row_factory=dict_row,
         connect_timeout=5,
         options="-c default_transaction_read_only=on -c statement_timeout=5000",
     )
-
-
-def configuration(db):
-    config = {
-        "revision": None,
-        "status": None,
-        "norms": [],
-        "signatures": [],
-        "rules": [],
-        "history": [],
-    }
-    if not db.execute("SELECT to_regclass('sharness_revisions') AS t").fetchone()["t"]:
-        return config
-    rows = db.execute("""
-      SELECT revision::text, parent::text, note, created_at_ms AS timestamp
-      FROM sharness_revisions r ORDER BY r.revision DESC LIMIT 50
-    """).fetchall()
-    if not rows:
-        return config
-    current = rows[0]["revision"]
-    files = db.execute(
-        "SELECT files FROM sharness_revisions WHERE revision = %s", (current,)
-    ).fetchone()["files"]
-    for path, text in sorted(files.items()):
-        group, _, name = path.partition("/")
-        if group in {"rules", "norms", "signatures"}:
-            config[group].append({"name": name, "text": text})
-    config.update(revision=current, status="Published", history=rows)
-    return config
+    db.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+    return db
 
 
 def observed_types(db):
@@ -122,12 +100,18 @@ def overview(request):
             count(*) FILTER (WHERE payload->>'type'='monitoring.type-inference-run') AS inferred
           FROM events
         """).fetchone()
-        config = configuration(db)
+        config = history.configuration(db)
         if request.query_params.get("types"):
             config["observed"] = observed_types(db)
     config.update(serving_status())
     return JSONResponse(
-        {"name": NAME, "counts": counts, "telemetry": receiver.snapshot(), "config": config}
+        {
+            "name": NAME,
+            "mode": MODE,
+            "counts": counts,
+            "telemetry": receiver.snapshot(),
+            "config": config,
+        }
     )
 
 
@@ -192,9 +176,12 @@ def conversation(request):
         rows = db.execute(
             "SELECT * FROM events WHERE conversation_id=%s ORDER BY position", (key,)
         ).fetchall()
+        publications = history.at_receipts(db, key)
     if not rows:
-        raise HTTPException(404)
-    return JSONResponse({"id": key, "events": [event(r) for r in rows]})
+        raise HTTPException(404, "Conversation not found.")
+    return JSONResponse(
+        {"id": key, "events": [event(r) for r in rows], "publications": publications}
+    )
 
 
 def alerts(request):
@@ -209,20 +196,62 @@ def alerts(request):
     return paged([event(r) for r in rows], "position")
 
 
+def read_view(request):
+    params = request.query_params
+    name = request.path_params["view"]
+    views = {
+        "explore": activity.explore,
+        "alerts": evidence.alert_list,
+        "alert": evidence.evidence,
+        "summary": activity.summary,
+        "configuration": history.configuration,
+    }
+    if name not in views:
+        raise HTTPException(404)
+    with connect() as db:
+        data = views[name](db, params)
+        if name == "summary" and params.get("home") and not params.get("prior"):
+            data["recent"] = activity.explore(db, params, limit=5)["items"]
+            data["raised"] = evidence.alert_list(db, params, limit=3)["items"]
+    return JSONResponse(data)
+
+
+def deployment(_request):
+    with connect() as db:
+        revision = None
+        if history.available(db):
+            revision = db.execute(
+                "SELECT max(revision)::text AS revision FROM sharness_revisions"
+            ).fetchone()["revision"]
+    return JSONResponse({"name": NAME, "mode": MODE, "revision": revision, **serving_status()})
+
+
+def telemetry(_request):
+    return JSONResponse(receiver.snapshot())
+
+
 async def ingest(request):
     return await receiver.ingest(request)
 
 
+async def store_unavailable(_request, _error):
+    return Response("The event store could not complete this request.", status_code=503)
+
+
 app = Starlette(
+    exception_handlers={psycopg.OperationalError: store_unavailable},
     routes=[
         Route("/api/overview", overview),
         Route("/api/conversations", conversations),
         Route("/api/conversation", conversation),
         Route("/api/alerts", alerts),
+        Route("/api/deployment", deployment),
+        Route("/api/telemetry", telemetry),
+        Route("/api/view/{view}", read_view),
         Route("/v1/traces", ingest, methods=["POST"]),
         Route("/v1/metrics", ingest, methods=["POST"]),
         Mount("/", app=StaticFiles(directory=Path(__file__).with_name("public"), html=True)),
-    ]
+    ],
 )
 app.add_middleware(
     TrustedHostMiddleware,

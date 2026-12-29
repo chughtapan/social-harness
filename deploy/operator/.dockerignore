@@ -4,5 +4,8 @@
 !uv.lock
 !receiver.py
 !dashboard.py
+!activity.py
+!evidence.py
+!history.py
 !public/
 !public/**
