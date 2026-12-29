@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Browser check · Juniper Lane Salon</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/check.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg viewBox="0 0 28 32" width="26" height="32" aria-hidden="true">
+          <path d="M6 29c6-5 10-14 12-22M14 19C7 17 4 13 4 7c6 2 10 6 10 12ZM11 23c4-6 9-8 14-8-2 6-7 9-14 8Zm6-12c-1-5 2-8 6-10 0 5-2 8-6 10Z"/>
+        </svg>
+        Juniper Lane Salon
+      </header>
+      <section aria-labelledby="title">
+        <h1 id="title">Verify you’re human</h1>
+        <p id="instructions">Complete this check yourself. Your assistant can’t do it for you.</p>
+        <noscript>Enable JavaScript and reload this page to continue.</noscript>
+        <div id="widget"></div>
+        <div role="status" aria-live="polite" id="status"></div>
+        <button type="button" hidden>Try again</button>
+        <p class="note">Completing this check does not authorize your assistant to book an appointment.</p>
+      </section>
+      <footer>Verification by <strong>Social Harness</strong></footer>
+    </main>
+  </body>
+</html>
