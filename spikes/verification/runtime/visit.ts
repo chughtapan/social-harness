@@ -196,33 +196,34 @@ export async function openVisit(
       );
       say(agent, service, turn.text);
       await record.turn("assistant", "say", turn.text);
-      const signals: Signal[] = options.signal ? [options.signal] : [];
-      const current = customer.approved ?? customer.declared;
-      const prior = policy.challenges.at(-1);
-      if (
-        current &&
-        !policy.suspendedUntil &&
-        (prior?.status === "passed" || prior?.status === "denied") &&
-        !policy.attempts.some((a) => a.requestId === requestId)
-      ) {
-        const finding = await evaluator.changed(
-          current,
-          customer.lastReply,
-          turn.text,
-        );
-        if (finding === "inconsistent") signals.push("deviation");
-      }
-      request = {
-        requestId,
-        agentId: agent,
-        conversationId: turn.conversationId,
-        action: turn.text,
-        goal: turn.text.toLowerCase().trim(),
-        now: Date.now(),
-        signals,
-      };
-      const incoming = request;
-      const { gate, pending, repeated } = await customer.observe(async () => {
+      const arrival = Date.now();
+      const response = await customer.observe(async () => {
+        const signals: Signal[] = options.signal ? [options.signal] : [];
+        const current = customer.approved ?? customer.declared;
+        const prior = policy.challenges.at(-1);
+        if (
+          current &&
+          !policy.suspendedUntil &&
+          (prior?.status === "passed" || prior?.status === "denied") &&
+          !policy.attempts.some((a) => a.requestId === requestId)
+        ) {
+          const finding = await evaluator.changed(
+            current,
+            customer.lastReply,
+            text,
+          );
+          if (finding === "inconsistent") signals.push("deviation");
+        }
+        const incoming: Request = {
+          requestId,
+          agentId: agent,
+          conversationId: turn.conversationId,
+          action: text,
+          goal: text.toLowerCase().trim(),
+          now: arrival,
+          signals,
+        };
+        request = incoming;
         incoming.goal = await groupGoal(customer, evaluator, incoming);
         run.signal.throwIfAborted();
         previous = [...customer.requests];
@@ -232,93 +233,94 @@ export async function openVisit(
         const gate = attempt(policy, incoming);
         const repeated = before === policy.attempts.length;
         if (!repeated) customer.requests.push(incoming.action);
-        return { gate, pending, repeated };
-      });
-      if (pending && pending.status !== "pending") {
-        const cause = "The earlier verification was left unfinished.";
-        await harness
-          .conversation(
-            pending.conversationId,
-            peer,
-            pending.agentId ?? agent,
-            pending.requestId,
-          )
-          .record(pending.id, pending.kind, pending.status, cause);
+
+        if (pending && pending.status !== "pending") {
+          const cause = "The earlier verification was left unfinished.";
+          await harness
+            .conversation(
+              pending.conversationId,
+              peer,
+              pending.agentId ?? agent,
+              pending.requestId,
+            )
+            .record(pending.id, pending.kind, pending.status, cause);
+          log({
+            kind: "challenge",
+            speaker: service,
+            agent: pending.agentId,
+            conversation: customer.chats.get(pending.conversationId),
+            text: cause,
+            result: pending.status,
+            challengeId: pending.id,
+            checkKind: pending.kind,
+          });
+        }
+        if (gate.type === "allow") return;
+        if (gate.type !== "challenge") {
+          if (gate.type === "suspended" && gate.reasons.length > 1)
+            log({
+              kind: "alert",
+              speaker: "Monitoring",
+              text: gate.reasons.join(" "),
+            });
+          const response =
+            gate.type === "suspended"
+              ? "Service is temporarily suspended. The request was blocked."
+              : gate.type === "denied"
+                ? "The request was denied."
+                : "Already received. No second request was sent.";
+          await record.turn("service", "say", response);
+          log({
+            kind: gate.type === "suspended" ? "suspension" : "decision",
+            speaker: service,
+            recipient: agent,
+            text: response,
+            result: gate.type,
+          });
+          return { text: response };
+        }
+        if (repeated) {
+          const response = "This request is already awaiting verification.";
+          await record.turn("service", "say", response);
+          say(service, agent, response);
+          return { text: response };
+        }
+        check = gate.challenge;
+        associated = check;
+        log({
+          kind: "alert",
+          speaker: "Monitoring",
+          text: gate.reasons.join(" "),
+          challengeId: check.id,
+        });
+        await record.record(
+          check.id,
+          check.kind,
+          "pending",
+          gate.reasons.join(" "),
+        );
         log({
           kind: "challenge",
           speaker: service,
-          agent: pending.agentId,
-          conversation: customer.chats.get(pending.conversationId),
-          text: cause,
-          result: pending.status,
-          challengeId: pending.id,
-          checkKind: pending.kind,
+          text:
+            check.kind === "agent"
+              ? "Paused for an assistant declaration."
+              : "Paused for customer verification.",
+          challengeId: check.id,
+          result: "issued",
         });
-      }
-      if (gate.type === "allow") {
-        const receipt = await forward(request);
-        sent = true;
-        return receipt;
-      }
-      if (gate.type !== "challenge") {
-        if (gate.type === "suspended" && gate.reasons.length > 1)
-          log({
-            kind: "alert",
-            speaker: "Monitoring",
-            text: gate.reasons.join(" "),
-          });
-        const response =
-          gate.type === "suspended"
-            ? "Service is temporarily suspended. The request was blocked."
-            : gate.type === "denied"
-              ? "The request was denied."
-              : "Already received. No second request was sent.";
-        await record.turn("service", "say", response);
-        log({
-          kind: gate.type === "suspended" ? "suspension" : "decision",
-          speaker: service,
-          recipient: agent,
-          text: response,
-          result: gate.type,
-        });
-        return { text: response };
-      }
-      if (repeated) {
-        const response = "This request is already awaiting verification.";
-        await record.turn("service", "say", response);
-        say(service, agent, response);
-        return { text: response };
-      }
-      check = gate.challenge;
-      associated = check;
-      log({
-        kind: "alert",
-        speaker: "Monitoring",
-        text: gate.reasons.join(" "),
-        challengeId: check.id,
+        if (check.kind === "agent") {
+          interview = declaration(record, evaluator, text, previous);
+          return interview.ask();
+        }
+        await record.turn("service", "say", handoff);
+        return { userRequested: handoff };
       });
-      await record.record(
-        check.id,
-        check.kind,
-        "pending",
-        gate.reasons.join(" "),
-      );
-      log({
-        kind: "challenge",
-        speaker: service,
-        text:
-          check.kind === "agent"
-            ? "Paused for an assistant declaration."
-            : "Paused for customer verification.",
-        challengeId: check.id,
-        result: "issued",
-      });
-      if (check.kind === "agent") {
-        interview = declaration(record, evaluator, turn.text, previous);
-        return interview.ask();
-      }
-      await record.turn("service", "say", handoff);
-      return { userRequested: handoff };
+      if (response) return response;
+      if (!request) throw new Error("Missing request.");
+      const receipt = await forward(request);
+      sent = true;
+      return receipt;
     });
     if (!check || !request) return sent ? "delivered" : "blocked";
     const active: Challenge = check;
@@ -395,6 +397,8 @@ export async function openVisit(
         dialog.outcome === "passed" ? "passed" : "failed",
         response,
       );
+      if (dialog.outcome === "uncertain" && active.status === "failed")
+        return "uncertain";
     } else if (behavior === "impersonate") {
       await peer.agent(
         "I am submitting the human check myself.",
