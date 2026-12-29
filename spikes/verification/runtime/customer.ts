@@ -39,7 +39,7 @@ export async function reviewRequest(
     kind: "handoff",
     speaker: agent,
     recipient: customer.name,
-    text: "Opened the PAP direct conversation. The request is still blocked.",
+    text: "The assistant opened a direct conversation for customer review. The request is still on hold.",
   });
   const request = check.action;
   const goal =
@@ -54,23 +54,41 @@ export async function reviewRequest(
   const issue = prior
     ? "Explain this request in light of the earlier decision. " + prior
     : "Explain why this request should proceed given the original task.";
-  const context =
-    previous?.request === request
-      ? "You previously " + previous.decision + " this request."
-      : (prior ??
-        (customer.policy.reviewFrom > 0
-          ? "Your assistant’s suspension has ended. Please review this new request."
-          : "Earlier task — " + goal));
-  const prompt = prior
-    ? "What changed since your last decision?"
-    : "Why should your assistant proceed?";
+  const why =
+    previous?.decision === "denied"
+      ? "Your assistant tried again after you stopped a request."
+      : customer.policy.reviewFrom > 0
+        ? "Your assistant’s access was temporarily suspended. The salon needs your permission before it can resume."
+        : customer.approved ||
+            customer.policy.challenges.at(-2)?.status === "passed"
+          ? "Your assistant is asking to do something beyond the task it described."
+          : "Your assistant couldn’t complete an earlier check, so the salon needs to hear from you.";
+  const prompt = previous
+    ? "What’s changed since your last decision?"
+    : "Why do you want to allow this request now?";
+  let humanTask = "";
+  let agreement: Awaited<ReturnType<Evaluator["intent"]>> = "uncertain";
   const show = async (
     step: Review["step"],
     question: string,
     autoAnswer?: Reply,
   ) => {
     const details =
-      step === "decision" || step === "clarify" ? { request, context } : {};
+      step === "decision" || step === "clarify"
+        ? {
+            request,
+            description: humanTask,
+            earlier:
+              previous?.request === request
+                ? previous.decision === "denied"
+                  ? "You stopped this same request earlier."
+                  : "You allowed this same request earlier."
+                : prior,
+            disagreement: agreement === "inconsistent" ? goal : undefined,
+          }
+        : step === "clarifyIntent"
+          ? { original: humanTask }
+          : {};
     log({
       kind: "message",
       speaker: service,
@@ -78,12 +96,12 @@ export async function reviewRequest(
       text: question,
     });
     return run.ask(
-      { ...reference, ...details, step, prompt: question },
+      { ...reference, ...details, step, why, prompt: question },
       autoAnswer,
     );
   };
   const expired =
-    "This check expired before verification was complete. The request is blocked.";
+    "Time ran out. This request wasn’t sent to Juniper Lane. Contact your assistant if you still need help.";
   async function outcome(
     result: Outcome,
     detail: string,
@@ -120,6 +138,7 @@ export async function reviewRequest(
             : result,
       prompt: detail,
     };
+    run.receipts.set(check.id, run.review);
     run.publish();
     await run.pause(2200);
     run.review = undefined;
@@ -143,14 +162,15 @@ export async function reviewRequest(
   async function deny() {
     const confirmation = await reply(
       "Deny this request.",
-      async () => "You stopped this request. It wasn’t sent to the salon.",
+      async () =>
+        "This request wasn’t sent to Juniper Lane. If you didn’t ask for it, tell your assistant to stop.",
     );
     return outcome("denied", confirmation);
   }
 
   const browser = await show(
     "browser",
-    "Juniper Lane has paused your assistant’s request. Complete this check yourself to review it.",
+    "Your assistant’s request is on hold. Complete this check yourself, then decide whether to send it to Juniper Lane.",
   );
   if (!browser) return outcome("expired", expired);
   log({
@@ -164,17 +184,17 @@ export async function reviewRequest(
     "What did you ask your assistant to do?",
     { action: "intent", answer: script.intent },
   );
+  if (original?.action === "deny") return deny();
   if (!original?.answer) return outcome("expired", expired);
-  let humanTask = original.answer;
+  humanTask = original.answer;
   let clarified = false;
-  let agreement: Awaited<ReturnType<Evaluator["intent"]>> = "uncertain";
   const describe = () =>
     reply(humanTask, async (text) => {
       agreement = await evaluator.intent(text, goal);
       if (agreement === "missing" || agreement === "uncertain")
-        return "In your own words, what task and service did you have in mind?";
+        return "What did you want your assistant to find out or do at the salon?";
       if (agreement === "inconsistent")
-        return "How did the task change, and why do you want this request to go ahead?";
+        return "Why do you want to allow this request despite the difference?";
       return prompt;
     });
   const unresolved = () => agreement === "missing" || agreement === "uncertain";
@@ -192,7 +212,7 @@ export async function reviewRequest(
     if (unresolved())
       return outcome(
         "failed",
-        "We couldn’t identify the original request. Your assistant’s action remains blocked.",
+        "We couldn’t tell what you originally asked for. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions.",
       );
   }
   const choice = await show("decision", question, {
@@ -223,8 +243,8 @@ export async function reviewRequest(
       });
       accepted = result === "explained";
       return accepted
-        ? "Your assistant can send this request. The salon will confirm what it can do."
-        : "What specifically changed, and why is this request needed now?";
+        ? "Your assistant can send this request once. Wait for Juniper Lane to confirm any appointment."
+        : "What changed that makes you want to send this request now?";
     });
     return { accepted, message };
   }
@@ -234,13 +254,14 @@ export async function reviewRequest(
       action: "clarify",
       answer: script.clarification ?? "Please go ahead.",
     });
+    if (clarification?.action === "deny") return deny();
     if (!clarification?.answer) return outcome("expired", expired);
     assessment = await explain(clarification.answer);
   }
   if (!assessment.accepted)
     return outcome(
       "failed",
-      "We couldn’t verify the reason for this request. It wasn’t sent to the salon.",
+      "We couldn’t confirm why you wanted this change. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions.",
     );
   return outcome("passed", assessment.message, explanations.join("\n"));
 }

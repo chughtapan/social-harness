@@ -51,8 +51,12 @@ export type Review = {
     | "clarify"
     | "result";
   prompt: string;
+  why?: string;
   request?: string;
-  context?: string;
+  description?: string;
+  earlier?: string;
+  disagreement?: string;
+  original?: string;
   result?: "approved" | "denied" | "unresolved" | "expired";
   widget?: ReturnType<typeof testWidget>;
   autoAnswer?: Reply;
@@ -153,6 +157,7 @@ export class Run {
   endedAt?: number;
   outcome?: string;
   review?: Review;
+  readonly receipts = new Map<string, Review>();
   private reply?: (value: Reply | undefined) => void;
   private busy = false;
   constructor(
@@ -189,7 +194,11 @@ export class Run {
       this.mode === "interactive"
         ? !customerOnly || !check || check === this.review?.challengeId
         : !customerOnly && (!this.observer || observer === this.observer);
-    const review = visible ? this.review : undefined;
+    const review = visible
+      ? this.review
+      : customerOnly && check
+        ? this.receipts.get(check)
+        : undefined;
     return {
       id: this.id,
       scenario: this.scenario,
@@ -268,10 +277,9 @@ export class Run {
     )
       throw new Problem("Choose an available option.");
     if (
-      review.step === "decision"
-        ? action !== "deny" && action !== "approve"
-        : !(review.step === "clarifyIntent" && action === "deny") &&
-          action !== review.step
+      action === "deny"
+        ? review.step === "browser" || review.step === "result"
+        : action !== (review.step === "decision" ? "approve" : review.step)
     )
       throw new Problem("That action belongs to a different step.");
     const answer = typeof data.answer === "string" ? data.answer.trim() : "";
