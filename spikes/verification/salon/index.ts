@@ -7,6 +7,41 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { Schema } from "effect";
 
+/** The caller may show the message to the customer. Delivery is never retried here. */
+export class SalonError extends Error {
+  override readonly name = "SalonError";
+  /** The salon's suggested wait, when it supplied one. */
+  readonly retryAfterSeconds?: number;
+
+  constructor(message: string, retryAfterSeconds?: number) {
+    super(message);
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+function limited(headers: Headers) {
+  const wait = headers.get("Retry-After");
+  const seconds = Number(wait);
+  const message = "The salon has reached its request limit.";
+  if (!wait || !/^\d+$/.test(wait) || !Number.isSafeInteger(seconds)) {
+    return new SalonError(`${message} Please try again later.`);
+  }
+  const unit = seconds === 1 ? "second" : "seconds";
+  return new SalonError(`${message} Try again in ${seconds} ${unit}.`, seconds);
+}
+
+function timedOut() {
+  return new SalonError(
+    "The salon took too long to reply. Your request may still be in progress.",
+  );
+}
+
+function unavailable() {
+  return new SalonError(
+    "The salon is unavailable. We couldn’t confirm the result of your request.",
+  );
+}
+
 const readReceipt = Schema.decodeUnknownSync(
   Schema.Struct({
     chat_id: Schema.NonEmptyString,
@@ -22,9 +57,9 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
   const busy = new Set<string>();
   /** Use a distinct key for each customer conversation and await each turn before the next. */
   return async function send(conversationId: string, text: string) {
-    lifetime.throwIfAborted();
+    if (lifetime.aborted) throw new SalonError("The salon is closed.");
     if (busy.has(conversationId)) {
-      throw new Error("Wait for the salon’s previous reply.");
+      throw new SalonError("Wait for the salon’s previous reply.");
     }
     busy.add(conversationId);
     const chat = chats.get(conversationId);
@@ -32,6 +67,7 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
       ? `${endpoint}/${encodeURIComponent(chat)}/messages`
       : endpoint;
     const body = chat ? { text } : { agent: "Social Harness", message: text };
+    const timeout = AbortSignal.timeout(180_000);
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -41,11 +77,13 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.any([lifetime, AbortSignal.timeout(180_000)]),
+        signal: AbortSignal.any([lifetime, timeout]),
       });
-      if (!response.ok) {
-        throw new Error(`Salon request failed (HTTP ${response.status}).`);
-      }
+      if (response.status === 429) throw limited(response.headers);
+      if (response.status === 408 || response.status === 504) throw timedOut();
+      if (response.status >= 500) throw unavailable();
+      if (!response.ok)
+        throw new SalonError("The salon couldn’t accept this request.");
       const {
         chat_id: chatId,
         turn,
@@ -53,10 +91,16 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
         reply,
       } = readReceipt(await response.json());
       if (chat && chat !== chatId) {
-        throw new Error("The reply belongs to a different salon chat.");
+        throw new SalonError(
+          "The salon’s reply didn’t match this conversation.",
+        );
       }
       chats.set(conversationId, chatId);
       return { chatId, turn, status, reply };
+    } catch (error) {
+      if (error instanceof SalonError) throw error;
+      if (timeout.aborted) throw timedOut();
+      throw unavailable();
     } finally {
       busy.delete(conversationId);
     }
@@ -69,33 +113,35 @@ export async function startSalon(checkout: string) {
   const launcher = fileURLToPath(new URL("./serve.py", import.meta.url));
   const token = randomUUID();
   const child = spawn(python, ["-I", "-B", launcher], {
+    // The parent handles terminal signals. Only EOF on its pipe stops the salon.
+    detached: true,
     env: {
       HOME: process.env.HOME,
       PATH: process.env.PATH,
       SALON_AGENT_TOKEN: token,
     },
-    stdio: ["pipe", "pipe", "inherit"],
+    stdio: ["pipe", "pipe", "ignore"],
   });
   const lines = createInterface({ input: child.stdout });
   const lifetime = new AbortController();
+  child.once("error", () => lifetime.abort());
   child.once("exit", () => lifetime.abort());
-  const stopped = once(child, "close");
+  const stopped = new Promise<void>((done) =>
+    child.once("close", () => done()),
+  );
   async function close() {
     lifetime.abort();
     if (child.stdin.writable) child.stdin.end();
     await stopped;
   }
   try {
-    const [line] = await Promise.race([
-      once(lines, "line"),
-      stopped.then(() => {
-        throw new Error("Salon did not start. Check its Python environment.");
-      }),
-    ]);
+    const [line] = await once(lines, "line", { signal: lifetime.signal });
     const port = Schema.decodeUnknownSync(Schema.NumberFromString)(line);
     return { send: sender(port, token, lifetime.signal), close };
-  } catch (error) {
+  } catch {
     await close();
-    throw error;
+    throw new SalonError(
+      "The local salon couldn’t start. Check the salon setup and Codex installation.",
+    );
   }
 }

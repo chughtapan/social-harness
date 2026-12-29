@@ -8,6 +8,9 @@ import socket
 import sys
 import tempfile
 import uuid
+from contextvars import ContextVar
+from dataclasses import dataclass
+from http import HTTPStatus
 from importlib import import_module
 from pathlib import Path
 
@@ -34,6 +37,15 @@ DISABLED = (
 )
 
 
+@dataclass
+class ProviderFailure:
+    status: HTTPStatus | None = None
+
+
+# The salon runs the model in a child task and can return a fallback reply with HTTP 200.
+failure: ContextVar[ProviderFailure] = ContextVar("failure")
+
+
 class Receptionist:
     name = "codex"
 
@@ -41,8 +53,18 @@ class Receptionist:
         self.executable = executable
 
     async def complete(self, *, system, tools, messages, **_options):
+        try:
+            return await self.respond(system, tools, messages)
+        except TimeoutError:
+            failure.get().status = HTTPStatus.GATEWAY_TIMEOUT
+            raise
+        except Exception:
+            failure.get().status = HTTPStatus.SERVICE_UNAVAILABLE
+            raise
+
+    async def respond(self, system, tools, messages):
         request = json.dumps({"system": system, "tools": tools, "messages": messages})
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ["SALON_RUNS_DIR"]) as directory:
             output = Path(directory) / "reply.json"
             process = await asyncio.create_subprocess_exec(
                 self.executable,
@@ -64,7 +86,7 @@ class Receptionist:
                 "-o",
                 output,
                 "-",
-                env={"HOME": os.environ["HOME"], "PATH": os.environ["PATH"]},
+                env={"HOME": os.environ["HOME"], "PATH": os.environ["PATH"], "TMPDIR": directory},
                 cwd=directory,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.DEVNULL,
@@ -101,35 +123,49 @@ async def serve():
     executable = shutil.which("codex")
     if not executable:
         raise SystemExit("Install the Codex CLI and sign in before starting the salon.")
-    with tempfile.TemporaryDirectory(prefix="salon-") as directory:
-        os.environ["SALON_RUNS_DIR"] = directory
-        os.environ["SALON_MODEL"] = Receptionist.name
-        # Salon's public mode turns off dev routes and requires the token on all chat APIs.
-        app = create_app(
-            public=True,
-            default_mode="guarded",
-            default_provider=Receptionist.name,
-            provider_factory=lambda _world: Receptionist(executable),
-        )
-        config = uvicorn.Config(
-            app,
-            access_log=False,
-            log_level="error",
-            proxy_headers=False,
-            timeout_graceful_shutdown=2,
-        )
-        server = uvicorn.Server(config)
-        loop = asyncio.get_running_loop()
+    os.environ["SALON_MODEL"] = Receptionist.name
+    # Salon's public mode turns off dev routes and requires the token on all chat APIs.
+    app = create_app(
+        public=True,
+        default_mode="guarded",
+        default_provider=Receptionist.name,
+        provider_factory=lambda _world: Receptionist(executable),
+    )
 
-        def stop():
-            loop.remove_reader(sys.stdin)
-            server.should_exit = True
+    @app.middleware("http")
+    async def report_failure(request, call_next):
+        result = ProviderFailure()
+        token = failure.set(result)
+        try:
+            response = await call_next(request)
+        finally:
+            failure.reset(token)
+        if result.status and response.status_code == HTTPStatus.OK:
+            response.status_code = result.status
+        return response
 
-        loop.add_reader(sys.stdin, stop)
-        with socket.create_server(("127.0.0.1", 0)) as listener:
-            print(listener.getsockname()[1], flush=True)
-            await server.serve(sockets=[listener])
+    config = uvicorn.Config(
+        app,
+        access_log=False,
+        log_level="error",
+        proxy_headers=False,
+        timeout_graceful_shutdown=2,
+    )
+    server = uvicorn.Server(config)
+    loop = asyncio.get_running_loop()
+
+    def stop():
+        loop.remove_reader(sys.stdin)
+        server.should_exit = True
+
+    loop.add_reader(sys.stdin, stop)
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        print(listener.getsockname()[1], flush=True)
+        await server.serve(sockets=[listener])
 
 
 if __name__ == "__main__":
-    asyncio.run(serve())
+    # Pending receptionist tasks finish cleanup before their world is removed.
+    with tempfile.TemporaryDirectory(prefix="salon-") as directory:
+        os.environ["SALON_RUNS_DIR"] = directory
+        asyncio.run(serve())
