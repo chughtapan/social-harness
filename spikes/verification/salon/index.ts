@@ -185,7 +185,9 @@ export async function startSalon(
     const port = Schema.decodeUnknownSync(Schema.NumberFromString)(line);
     if (onTiming) {
       lines.on("line", (message) => {
-        const timing = /^timing ([a-z_]+(?:\+[a-z_]+)*) (\d{1,9})$/.exec(message);
+        const timing = /^timing ([a-z_]+(?:\+[a-z_]+)*) (\d{1,9})$/.exec(
+          message,
+        );
         if (timing?.[1]) onTiming(timing[1], Number(timing[2]));
       });
     }
