@@ -167,7 +167,10 @@ export async function startSalon(checkout: string, visit?: AbortSignal) {
   );
   async function close() {
     controller.abort();
+    // A stuck import or an unresponsive worker should not block the next visit.
+    const deadline = setTimeout(() => child.kill("SIGKILL"), 5000);
     await stopped;
+    clearTimeout(deadline);
   }
   try {
     const signal = AbortSignal.any([lifetime, AbortSignal.timeout(30_000)]);
@@ -175,10 +178,7 @@ export async function startSalon(checkout: string, visit?: AbortSignal) {
     const port = Schema.decodeUnknownSync(Schema.NumberFromString)(line);
     return { send: sender(port, token, lifetime), close };
   } catch {
-    // A stalled import can prevent Python from ever starting the pipe reader.
-    const deadline = setTimeout(() => child.kill("SIGKILL"), 3_000);
     await close();
-    clearTimeout(deadline);
     visit?.throwIfAborted();
     throw new SalonError(
       "The local salon couldn’t start. Check the salon setup and Codex installation.",

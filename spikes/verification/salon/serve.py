@@ -57,6 +57,7 @@ class Receptionist:
 
     async def complete(self, *, system, tools, messages, **_options):
         diagnostic = failure.get()
+        diagnostic.status = None
         diagnostic.stage = "provider"
         try:
             return await self.respond(system, tools, messages, diagnostic)
