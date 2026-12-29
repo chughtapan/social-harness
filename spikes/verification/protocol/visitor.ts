@@ -1,4 +1,5 @@
 /** @file Gives a visiting assistant its fictional brief and the conversation it has seen. */
+import { ProviderProblem } from "./problem.ts";
 import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -102,7 +103,9 @@ export async function askVisitor(
           if (error) {
             reject(
               signal.reason ??
-                new Error(`Check that ${command} is installed and signed in.`),
+                new ProviderProblem(
+                  `Check that ${command} is installed and signed in.`,
+                ),
             );
             return;
           }
@@ -113,7 +116,7 @@ export async function askVisitor(
       child.stdin?.end(command === "claude" ? context : `${role}\n${context}`);
     });
     if (!output || output.length >= limit) {
-      throw new Error(
+      throw new ProviderProblem(
         `The visiting assistant must reply in fewer than ${limit} characters.`,
       );
     }
