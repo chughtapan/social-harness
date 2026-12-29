@@ -47,8 +47,27 @@ function challengeEvent<T extends string>(type: T) {
 const issued = challengeEvent("challenge.issued");
 const succeeded = challengeEvent("challenge.succeeded");
 const failed = challengeEvent("challenge.failed");
+const decision = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("verification.decision"),
+  client: AgentCard,
+  outcome: Schema.Literal(
+    "held",
+    "blocked",
+    "denied",
+    "duplicate",
+    "suspended",
+    "forwarding",
+    "replied",
+    "unconfirmed",
+  ),
+  reason: Schema.String,
+  /** Time to decide, or time waiting for a Salon response on replied and unconfirmed events. */
+  durationMs: Schema.optional(Schema.NonNegative),
+});
 declare module "../../../dist/events.js" {
   interface EventTypes {
+    "verification.decision": typeof decision.Type;
     "challenge.issued": typeof issued.Type;
     "challenge.succeeded": typeof succeeded.Type;
     "challenge.failed": typeof failed.Type;
@@ -68,6 +87,7 @@ const build = Effect.gen(function* () {
     ...conversationEventSchemas,
     ...firewallEventSchemas,
     ...monitoringEventSchemas,
+    "verification.decision": Schema.typeSchema(decision),
     "challenge.issued": Schema.typeSchema(issued),
     "challenge.succeeded": Schema.typeSchema(succeeded),
     "challenge.failed": Schema.typeSchema(failed),
@@ -104,6 +124,26 @@ export async function openHarness() {
         agentId: AgentId.make(agentId),
       });
       return {
+        conversationId,
+        async decision(
+          outcome: typeof decision.Type.outcome,
+          reason: string,
+          durationMs?: number,
+        ) {
+          await Effect.runPromise(
+            store.append([
+              {
+                type: "verification.decision",
+                conversationId,
+                client,
+                outcome,
+                reason,
+                ...(durationMs === undefined ? {} : { durationMs }),
+                timestamp: Date.now(),
+              },
+            ]),
+          );
+        },
         async turn(side: "assistant" | "service", type: string, text: string) {
           const sender = side === "assistant" ? client : "server";
           const fields = type === "say" ? say(text) : { norm, type, text };
