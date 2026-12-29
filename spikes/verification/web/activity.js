@@ -499,9 +499,10 @@ function updateElapsed() {
   );
   if (waitingSince)
     by("progress-duration").textContent = duration(waitingSince, Date.now());
-  by("transfer-duration").textContent = current.review
-    ? timeLeft(current.review.expiresAt)
-    : "";
+  by("transfer-duration").textContent =
+    current.status === "waiting" && current.review
+      ? timeLeft(current.review.expiresAt)
+      : "";
 }
 
 function updateProgress() {
