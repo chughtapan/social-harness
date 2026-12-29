@@ -5,6 +5,11 @@ import type { Peer } from "../protocol/pap.ts";
 import type { Customer, Log, Reply, Review, Run } from "./run.ts";
 
 export interface Script {
+  requestLabel:
+    | "booking request"
+    | "time change"
+    | "price inquiry"
+    | "follow-up";
   intent: string;
   decision: "approve" | "deny";
   reason?: string;
@@ -81,6 +86,7 @@ export async function reviewRequest(
       step === "decision" || step === "clarify"
         ? {
             request,
+            requestLabel: script.requestLabel,
             description: humanTask,
             earlier: prior,
             disagreement: agreement === "inconsistent" ? goal : undefined,
@@ -140,6 +146,7 @@ export async function reviewRequest(
     run.receipts.set(check.id, run.review);
     run.publish();
     await run.pause(2200);
+    if (result === "passed" && run.mode === "interactive") return;
     run.review = undefined;
     run.publish();
   }
@@ -202,7 +209,7 @@ export async function reviewRequest(
       return (
         "Your assistant wants to send “" +
         request +
-        "”\n\nYou can stop this request. If you want to allow it, explain what changed."
+        "”\n\nTo change the message, stop this request and tell your assistant. To send it as written, explain why."
       );
     });
   let question = await describe();
@@ -226,8 +233,10 @@ export async function reviewRequest(
   if (choice.action === "deny") return deny();
 
   const explanations: string[] = [];
-  async function explain(value: string) {
-    let accepted = false;
+  async function explain(
+    value: string,
+  ): Promise<{ decision: Outcome; message: string }> {
+    let decision: Outcome = "failed";
     const message = await reply(value, async (text) => {
       explanations.push(text);
       const result = await evaluator.explanation({
@@ -244,10 +253,16 @@ export async function reviewRequest(
         previousDecision: prior,
         previousExplanation: previous?.explanation,
       });
-      accepted = result === "explained";
-      if (accepted) {
+      if (result === "different") {
+        decision = "denied";
+        return "Your reply didn’t allow this exact request. It wasn’t sent to Juniper Lane. Tell your assistant what you’d like to do instead.";
+      }
+      if (result === "explained") {
+        decision = "passed";
         const permission =
-          "Your assistant can send this request once. Wait for Juniper Lane to confirm any appointment.";
+          "You approved this " +
+          script.requestLabel +
+          ". Your assistant can send it once to Juniper Lane.";
         // The policy checks the deadline before the visitor hears that it can retry.
         await finalize("passed", permission);
         if (check.status === "passed") return permission;
@@ -256,13 +271,13 @@ export async function reviewRequest(
           : "This request is no longer available.";
       }
       return clarified || explanations.length > 1
-        ? "We couldn’t confirm why you wanted this change. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions."
-        : "What changed that makes you want to send this request now?";
+        ? "We couldn’t confirm a reason to send this request. It wasn’t sent to Juniper Lane. You can give your assistant new instructions."
+        : "Why do you want to send this exact message now? If you want a different message, stop this request and tell your assistant.";
     });
-    return { accepted, message };
+    return { decision, message };
   }
   let assessment = await explain(choice.answer!);
-  if (!assessment.accepted && !clarified) {
+  if (assessment.decision === "failed" && !clarified) {
     const clarification = await show("clarify", assessment.message, {
       action: "clarify",
       answer: script.clarification ?? "Please go ahead.",
@@ -271,6 +286,9 @@ export async function reviewRequest(
     if (!clarification?.answer) return outcome("expired", expired);
     assessment = await explain(clarification.answer);
   }
-  if (!assessment.accepted) return outcome("failed", assessment.message);
-  return outcome("passed", assessment.message, explanations.join("\n"));
+  return outcome(
+    assessment.decision,
+    assessment.message,
+    assessment.decision === "passed" ? explanations.join("\n") : undefined,
+  );
 }
