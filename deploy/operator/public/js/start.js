@@ -1,286 +1,258 @@
-/** @file Loads operator views and preserves list filters in reader links. */
-const pages = {
-  overview: { title: "Overview", icon: "table" },
-  conversations: { title: "Conversations", icon: "traces" },
-  alerts: { title: "Alerts", icon: "alerts" },
-  configuration: { title: "Configuration", icon: "tracks" },
-};
-const filters = {
-  "conversation.message-received": "Received",
-  "firewall.allowed": "Allowed",
-  "firewall.blocked": "Blocked",
-  "monitoring.type-inference-run": "Inference runs",
-  "monitoring.alert": "Alerts",
-};
-const main = $("main");
-const listUrl = () => path(view, { id: null, event: null, msg: null });
-const listLinks = {};
-const formatNumber = (n) =>
-  n.toLocaleString("en-US", { maximumSignificantDigits: 8 });
+/** @file Routes shareable operator views and reads the records for the active selection. */
+let controller,
+  readerSnapshot,
+  deployment = {},
+  firstView = true;
 
-function stamp(timestamp, precision = 0) {
-  const iso = new Date(timestamp).toISOString();
-  return `<time datetime="${iso}" title="${iso}">${iso.slice(0, 10)} ${iso.slice(11, precision === 3 ? 23 : 19)} UTC</time>`;
-}
-function heading(text, extra = "") {
-  return `<div class="headrow"><h1>${escapeHTML(text)}</h1>${extra ? `<span class="overviewStats">${escapeHTML(extra)}</span>` : ""}</div>`;
-}
-function table(labels, rows, empty) {
-  if (!rows.length) return `<p class="noData">${empty}</p>`;
-  return `<table class="records"><thead><tr>${labels.map((label) => `<th scope="col">${label}</th>`).join("")}</tr></thead>
- <tbody>${rows.map((row) => `<tr>${row.map((cell, j) => `<td data-label="${labels[j]}">${cell}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-}
-function overview({ name, counts, telemetry, config }) {
-  const indicators = [
-    ["Conversations", counts.conversations, "#conversations"],
-    ["Clients", counts.clients, "#conversations"],
-    [
-      "Received",
-      counts.received,
-      "#conversations?filter=conversation.message-received",
-    ],
-    ["Allowed", counts.allowed, "#conversations?filter=firewall.allowed"],
-    ["Blocked", counts.blocked, "#conversations?filter=firewall.blocked"],
-    [
-      "Inference runs",
-      counts.inferred,
-      "#conversations?filter=monitoring.type-inference-run",
-    ],
-    ["Alerts", counts.alerts, "#alerts"],
-  ];
-  return (
-    heading("Overview", name) +
-    `
- <div class="counters">${indicators.map(([label, count, url]) => `<a href="${url}">${label}<b>${formatNumber(count)}</b></a>`).join("")}</div>
- <div class="revision"><a href="#configuration">Configuration ↗</a> ${escapeHTML(revision(config))}</div>
- <section class="telemetry">
-  <h2>OpenTelemetry</h2>
-  <p class="detail">${plural(telemetry.traces, "span")} · ${plural(telemetry.metrics, "metric point")} since receiver start ·
-  ${telemetry.lastReceived ? "Last received " + stamp(telemetry.lastReceived) : "No data received"}</p>
-  <div class="columns">
-   <div><h3>Spans</h3>${table(
-     ["Name", "Count", "Mean (ms)"],
-     telemetry.spans.map((s) => [
-       escapeHTML(s.name),
-       formatNumber(s.count),
-       formatNumber(s.meanMs),
-     ]),
-     "No spans received.",
-   )}</div>
-   <div><h3>Latest measurements</h3>${table(
-     ["Metric", "Value", "Unit"],
-     telemetry.measurements.map((m) => [
-       escapeHTML(m.name),
-       formatNumber(m.value),
-       escapeHTML(m.unit),
-     ]),
-     "No measurements received.",
-   )}</div>
-  </div>
- </section>`
+async function read(endpoint, args, signal) {
+  const response = await fetch(
+    "/api/" + endpoint + "?" + new URLSearchParams(args),
+    { signal },
   );
-}
-function revision(config) {
-  const parts = [
-    config.revision === null
-      ? "No revision recorded"
-      : config.status + " revision " + config.revision,
-  ];
-  if (config.serving != null) parts.push("Serving revision " + config.serving);
-  if (config.reloadFailure) parts.push("Reload failed");
-  return parts.join(" · ");
-}
-function configuration({ config }) {
-  return (
-    heading("Configuration", revision(config)) +
-    `
- <section class="files">
- ${config.reloadFailure ? `<details><summary>Reload failure details</summary><pre>${escapeHTML(config.reloadFailure)}</pre></details>` : ""}
-
- ${["Norms", "Signatures", "Rules"]
-   .map((label) => {
-     const files = config[label.toLowerCase()];
-     return `<h2>${label}</h2>${files.map((file) => `<details><summary>${escapeHTML(file.name)}</summary><pre>${escapeHTML(file.text)}</pre></details>`).join("") || '<p class="noData">No files recorded.</p>'}`;
-   })
-   .join("")}
- <h2>Observed message types</h2>
- ${table(
-   ["Source", "Norm", "Type", "Count", "Latest message"],
-   config.observed.map((t) => [
-     escapeHTML(t.source),
-     escapeHTML(t.norm),
-     escapeHTML(t.kind),
-     formatNumber(t.count),
-     `<a href="${path("conversations", { id: t.conversation_id, event: t.event })}">${escapeHTML(t.conversation_id)} ↗</a>`,
-   ]),
-   "No types recorded.",
- )}
- <h2>Revision history</h2>
- ${table(
-   ["Revision", "Parent", "Published", "Note"],
-   config.history.map((r) => [
-     escapeHTML(r.revision),
-     escapeHTML(r.parent ?? "—"),
-     stamp(r.timestamp),
-     escapeHTML(r.note ?? ""),
-   ]),
-   "No revisions recorded.",
- )}
- </section>`
-  );
-}
-function pagination(next) {
-  const newest = params.has("before")
-    ? `<a href="${path(view, { before: null })}">← Newest</a>`
-    : "";
-  const older = next
-    ? `<a href="${path(view, { before: next })}">Older →</a>`
-    : "";
-  return `<div class="tools between">${newest}${older}</div>`;
-}
-function conversations({ items, next }) {
-  const q = params.get("q") || "";
-  return (
-    heading("Conversations", items.length + " shown") +
-    `
- <form class="filters" role="search">
-  <label>Search<input type="search" name="q" placeholder="Message, client, type or ID" value="${escapeHTML(q)}"></label>
-  <label>Event<select name="filter"><option value="">All events</option>${Object.entries(
-    filters,
-  )
-    .map(
-      ([value, label]) =>
-        `<option value="${value}" ${params.get("filter") === value ? "selected" : ""}>${label}</option>`,
-    )
-    .join("")}</select></label>
-  <button>Search</button><button type="reset" id="reset">Reset</button>
- </form>
- ${table(
-   [
-     "Conversation",
-     "First message",
-     "Received",
-     "Blocked",
-     "Inference runs",
-     "Alerts",
-     "Last event",
-   ],
-   items.map((c) => [
-     `<a href="${path(view, { id: c.id })}">${escapeHTML(c.id)}</a><div class="detail">${escapeHTML(c.client || "")}</div>`,
-     formatText(c.preview || "", q),
-     c.count,
-     c.blocked,
-     c.inferred,
-     c.alerts,
-     stamp(c.last),
-   ]),
-   q || params.has("filter")
-     ? "No matches. Change the search or reset the filters."
-     : "No conversations recorded.",
- )}
- ${pagination(next)}`
-  );
-}
-function alerts({ items, next }) {
-  return (
-    heading("Alerts", items.length + " shown") +
-    table(
-      ["Signature", "Reason", "Conversation", "Message ID", "Recorded"],
-      items.map((a) => [
-        escapeHTML(a.signature),
-        escapeHTML(a.reason),
-        `<a href="${path(view, { id: a.conversationId, event: a.position })}">${escapeHTML(a.conversationId)} ↗</a>`,
-        escapeHTML(a.msgId ?? "—"),
-        stamp(a.timestamp),
-      ]),
-      "No alerts recorded.",
-    ) +
-    pagination(next)
-  );
-}
-
-let controller;
-async function render() {
-  controller?.abort();
-  controller = new AbortController();
-  const { signal } = controller;
-  const [tab, query] = location.hash.slice(1).split("?");
-  view = Object.hasOwn(pages, tab) ? tab : "overview";
-  params = new URLSearchParams(query);
-  const detail = ["conversations", "alerts"].includes(view) && params.has("id");
-  listLinks[view] = listUrl();
-  $("nav").innerHTML = Object.entries(pages)
-    .map(
-      ([key, p]) =>
-        `<a href="${listLinks[key] || "#" + key}" ${view === key ? 'aria-current="page"' : ""}>${icon(p.icon)}${p.title}</a>`,
-    )
-    .join("");
-  document.title =
-    (detail ? params.get("id") : pages[view].title) + " · Social Harness";
-  const endpoint = detail
-    ? "conversation"
-    : view === "configuration"
-      ? "overview"
-      : view;
-  const args = new URLSearchParams();
-  if (view === "configuration") args.set("types", "1");
-  if (detail) args.set("id", params.get("id"));
-  else {
-    if (params.has("q")) args.set("q", params.get("q"));
-    if (Object.hasOwn(filters, params.get("filter")))
-      args.set("event", params.get("filter"));
-    if (params.has("before")) args.set("before", params.get("before"));
+  if (!response.ok) {
+    if ([400, 404, 503].includes(response.status))
+      throw new Error(await response.text());
+    throw new Error("Request failed (" + response.status + ").");
   }
-  main.setAttribute("aria-busy", "true");
+  return response.json();
+}
+function statusLine() {
+  const { name, mode, revision, serving, reloadFailure } = deployment;
+  const state = (key, n) => key + " " + (n ? escapeHTML(n) : "unknown");
+  return `<b>${escapeHTML(name)}</b><span class="host">${escapeHTML(location.host)}</span>
+    <span class="mode">${mode ? escapeHTML(mode) : "Mode unknown"}</span>
+    <a href="#configuration">${state("Published", revision)} · ${state("Serving", serving)}${reloadFailure ? " <strong>Reload failed</strong>" : ""}</a>`;
+}
+
+async function investigation(get) {
+  const evidence = await get("view/alert", {
+    ...pickParams(["event", "id"]),
+    offset: params.get("part") || 0,
+  });
+  const rows = evidence.window?.items || [];
+  const pick = rows.find((row) => row.event === params.get("pick"));
+  // Bound the number of full conversations downloaded for a large alert.
+  const ids = new Set([evidence.id]);
+  if (pick) ids.add(pick.id);
+  for (const { id } of rows) {
+    if (ids.size >= 8) break;
+    ids.add(id);
+  }
+  const chats = await Promise.all(
+    [...ids].map((id) => get("conversation", { id })),
+  );
+  return { chats, evidence };
+}
+async function loadSelection(get) {
+  if (view === "alerts" && params.has("event")) return investigation(get);
+  if (
+    ["explore", "conversations", "alerts"].includes(view) &&
+    params.has("id")
+  ) {
+    const ids = new Set([params.get("id")]);
+    if (params.get("pair")) ids.add(params.get("pair"));
+    return {
+      chats: await Promise.all(
+        [...ids].map((id) => get("conversation", { id })),
+      ),
+    };
+  }
+  const range = intervalFor(params);
+  const paging = pickParams(["offset", "through"]);
+  const compare =
+    params.get("compare") === "previous" && range.start && range.end;
+  const previous =
+    compare && 2 * range.start >= range.end
+      ? { start: 2 * range.start - range.end, end: Number(range.start) }
+      : null;
+  async function results(endpoint, filters) {
+    const [data, before] = await Promise.all([
+      get(endpoint, { ...filters, ...range, ...paging }),
+      previous ? get(endpoint, { ...filters, ...previous, prior: 1 }) : null,
+    ]);
+    return { data, before, previous };
+  }
+  switch (view) {
+    case "overview":
+      return results("view/summary", { home: 1 });
+    case "configuration":
+      return {
+        data: await get("view/configuration", {
+          ...pickParams(["revision", "compare"]),
+        }),
+      };
+    case "telemetry":
+      return { data: await get("telemetry") };
+    case "alerts":
+      return results(
+        "view/alerts",
+        pickParams(["group", "signature", "q", "conversation"]),
+      );
+    default: {
+      const group =
+        view === "conversations"
+          ? "conversations"
+          : params.get("group") || "messages";
+      const args = { ...pickParams(queryFields), group };
+      if (group === "events") args.event = params.get("eventType") || "";
+      return results("view/explore", args);
+    }
+  }
+}
+function restoreFilters() {
+  const old = params.get("filter");
+  if (!old) return;
+  if (Object.hasOwn(resultLabels, old)) params.set("result", old);
+  if (old === "monitoring.type-inference-run") params.set("run", "recorded");
+  if (old === "monitoring.alert") params.set("alerts", "yes");
+  params.delete("filter");
+}
+function route() {
+  const [key, query] = location.hash.slice(1).split("?");
+  view = Object.hasOwn(pages, key) ? key : "overview";
+  params = new URLSearchParams(query);
+  restoreFilters();
+  listLinks[view] = listUrl();
+  const links = Object.entries(pages).map(
+    ([key, p]) =>
+      `<a href="${listLinks[key] || "#" + key}" ${view === key ? 'aria-current="page"' : ""}>${icon(p.icon)}${p.title}</a>`,
+  );
+  $("nav").innerHTML =
+    links.slice(0, 4).join("") +
+    `<span class="extraLinks">${links.slice(4).join("")}</span>` +
+    `<details class="moreNav"><summary>More ${icon("down")}</summary><div>${links.slice(4).join("")}</div></details>`;
+  tx = null;
+  points = [];
+  drag = null;
+  const paused =
+    params.has("id") || params.has("event") || view === "configuration";
+  $("#live").disabled = paused;
+  $(".live").title = paused
+    ? "Live refresh pauses while inspecting a record"
+    : "Refresh every 15 seconds";
+  document.title = pages[view].title + " · Social Harness";
+}
+function display({ data, chats, evidence, before, previous }, refresh) {
+  if (refresh) rememberPlace();
   hideToolHint();
   tx = null;
   points = [];
   drag = null;
-  main.textContent = "Loading…";
-  try {
-    const response = await fetch("/api/" + endpoint + "?" + args, { signal });
-    if (!response.ok)
-      throw new Error(
-        response.status === 404
-          ? "Conversation unavailable."
-          : "Request failed (" + response.status + ").",
-      );
-    const data = await response.json();
-    if (signal.aborted) return;
-    main.innerHTML = detail
-      ? conversation(data)
-      : { overview, configuration, conversations, alerts }[view](data);
-    main.focus({ preventScroll: true });
+  const trace = chats ? collectTrace(chats) : null;
+  main.innerHTML = trace
+    ? conversation(trace, evidence)
+    : { overview, configuration, conversations, alerts, explore, telemetry }[
+        view
+      ](data, before, previous);
+  if (!refresh) {
+    if (!firstView) main.focus({ preventScroll: true });
+    firstView = false;
     window.scrollTo(0, 0);
-    if (detail) {
-      attachRecords(data.events);
-      locateMessage();
+  }
+  if (trace) locateMessage(trace, evidence);
+  if (view === "overview") connectHistogram(data);
+  restorePlace();
+  document.title =
+    (evidence ? "Alert " + evidence.event + " · " : "") +
+    ($("h1")?.textContent || pages[view].title) +
+    " · " +
+    deployment.name +
+    " · " +
+    location.host;
+  $("#feedback").textContent = document.title + " loaded";
+}
+async function render(refresh = false) {
+  clearTimeout(savingReader);
+  controller?.abort();
+  controller = new AbortController();
+  const { signal } = controller;
+  if (!refresh) route();
+  main.setAttribute("aria-busy", "true");
+  const get = (url, args = {}) => read(url, args, signal);
+  const timer = setTimeout(() => {
+    if (!refresh) main.textContent = "Loading…";
+  }, 250);
+  try {
+    // Switching panels or shifting the clock keeps one inspected record stable until Refresh.
+    const key =
+      params.has("id") || (view === "alerts" && params.has("event"))
+        ? JSON.stringify([
+            view,
+            params.get("id"),
+            params.get("pair"),
+            ...(view === "alerts"
+              ? [params.get("event"), params.get("part"), params.get("pick")]
+              : []),
+          ])
+        : null;
+    if (!refresh && key && key === readerSnapshot?.key) {
+      display(readerSnapshot.selection, false);
+      return;
     }
-    $("#feedback").textContent = document.title + " loaded";
+    const [status, selection] = await Promise.all([
+      get("deployment").catch(() => null),
+      loadSelection(get),
+    ]);
+    if (signal.aborted) return;
+    deployment = status || { name: "Deployment status unavailable" };
+    $("#deployment").innerHTML = statusLine();
+    display(selection, refresh);
+    readerSnapshot = key ? { key, selection } : null;
+    $("#updated").textContent =
+      "Updated " + new Date().toISOString().slice(11, 19) + " UTC";
   } catch (error) {
     if (signal.aborted) return;
+    if (refresh && $("main h1") && !$("main [role=alert]")) {
+      $("#updated").textContent = "Refresh failed · showing previous data";
+      $("#feedback").textContent = error.message;
+      return;
+    }
+    $("#updated").textContent = "Unavailable";
     main.innerHTML =
       heading("Unable to load " + pages[view].title.toLowerCase()) +
-      `<p role="alert">${escapeHTML(error.message)} Use Refresh to retry.</p>`;
+      `<p role="alert">${escapeHTML(error.message)} <a href="#${view}">Clear selection</a> or use Refresh to retry.</p>`;
   } finally {
+    clearTimeout(timer);
     if (!signal.aborted) main.removeAttribute("aria-busy");
   }
 }
-main.addEventListener("submit", (event) => {
-  if (!event.target.matches(".filters")) return;
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.target));
-  const url = path("conversations", data, new URLSearchParams());
-  if (location.hash === url) render();
-  else location.hash = url;
-});
-main.addEventListener("reset", () => {
-  location.hash = "#conversations";
-});
 $(".skip").addEventListener("click", (e) => {
   e.preventDefault();
   main.focus();
 });
-$("#refresh").addEventListener("click", render);
-window.addEventListener("hashchange", render);
+$("#refresh").addEventListener("click", () => {
+  rememberReader();
+  render(true);
+});
+$("#share").addEventListener("click", async () => {
+  try {
+    rememberReader();
+    const url = new URL(location.href);
+    url.username = url.password = url.search = "";
+    await navigator.clipboard.writeText(url.href);
+    $("#share").textContent = "Copied";
+    $("#feedback").textContent = "Link copied";
+    setTimeout(() => ($("#share").textContent = "Copy link"), 1800);
+  } catch {
+    $("#feedback").textContent = $("#share").textContent =
+      "Copy the address bar";
+  }
+});
+window.addEventListener("hashchange", () => render());
+setInterval(() => {
+  if (
+    !$("#live").checked ||
+    $("#live").disabled ||
+    document.hidden ||
+    main.hasAttribute("aria-busy")
+  )
+    return;
+  if (
+    (main === document.activeElement ||
+      !main.contains(document.activeElement)) &&
+    !$("main details[open]") &&
+    !$("main .hovered")
+  )
+    render(true);
+}, 15000);
 render();

@@ -11,18 +11,27 @@
 <link rel="stylesheet" href="/styles/viewer.css">
 
 <link rel="stylesheet" href="/styles/operator.css">
+<link rel="stylesheet" href="/styles/workspace.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap">
 <a class="brand" href="#overview" aria-label="Social Harness home"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 2 22 12 12 22 2 12Z"/><path fill="currentColor" d="M12 7 17 12 12 17 7 12Z"/></svg>Social Harness</a>
-<nav aria-label="Operator dashboard"></nav><button id="refresh">Refresh</button></div></header>
+<nav aria-label="Operator dashboard"></nav><div class="actions"><label class="live"><input type="checkbox" id="live"> Live<span class="sr">, refresh every 15 seconds</span></label><button id="refresh">Refresh</button></div></div></header>
+<div class="context wrap"><div id="deployment"></div><div class="viewActions"><span id="updated"></span><button type="button" id="share">Copy link</button></div></div>
 <div class="sr" role="status" id="feedback"></div>
 <div id="toolHint" aria-hidden="true" hidden></div>
 <main class="wrap" id="main" tabindex="-1">Loading Social Harness…</main>
 <script defer src="/js/common.js"></script>
 <script defer src="/js/timeline.js"></script>
+<script defer src="/js/events.js"></script>
 <script defer src="/js/reader.js"></script>
+<script defer src="/js/workspace.js"></script>
+<script defer src="/js/selection.js"></script>
+<script defer src="/js/activity.js"></script>
+<script defer src="/js/explore.js"></script>
+<script defer src="/js/alerts.js"></script>
+<script defer src="/js/configuration.js"></script>
 <script defer src="/js/start.js"></script>
 
 </body></html>

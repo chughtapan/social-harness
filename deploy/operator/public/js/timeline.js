@@ -43,7 +43,7 @@ function timeDetail(t) {
 }
 function stampMarkup(i, pos, m) {
   const t = timing(i, pos);
-  return `<small title="${timeDetail(t)}"><a data-jump="${m}" href="${path(view, { msg: m, event: null })}">M${m}</a> · <span class="stamp">${timeLabel(t)}</span></small>`;
+  return `<small title="${timeDetail(t)}"><a data-jump="${m}" href="${path(view, selectionFor(m))}">M${m}</a> · <span class="stamp">${timeLabel(t)}</span></small>`;
 }
 function timeline(i, important) {
   if (!positions[i].length) return "";
@@ -80,7 +80,7 @@ function timeline(i, important) {
     <button type="button" id="timingHelp" class="timeTool" aria-expanded="false" aria-controls="txHelp" aria-label="Timeline help (?)">${icon("help")}</button>
 
    </div>
-   <button type="button" id="inspectEvents" aria-controls="timeGrid" aria-describedby="inspectHint">Inspect events</button>
+   <button type="button" id="inspectEvents" aria-controls="timeGrid" aria-describedby="inspectHint">Preview messages</button>
    <span hidden id="inspectHint">Use left and right arrows to preview visible marks, Enter to select or open a group, Escape to dismiss.</span>
   </div>
   <span class="sr" id="currentMessageStatus" role="status" aria-atomic="true"></span>
@@ -111,10 +111,10 @@ function timeline(i, important) {
     <p>The overview shows the entire trace. Drag across the full overview to zoom. Drag the frame to pan, or either edge to resize. Fit all restores the full range and keeps the filters. With the frame focused, use left and right arrows to pan, + and − to zoom, or 0 to fit.</p>
     <p>Expand Conversations to see separate tracks. C1 means Conversation 1. Expand a track to see its speakers. Use Tracks to filter both panes.</p>
     <p>Elapsed time starts at the first recorded message. Switch the ruler to UTC or message order. Speaker and conversation filters apply to both panes.</p>
-    <p>Drag to zoom or Shift-drag to pan. W and S zoom, A and D pan. F fits the current conversation. Choose Inspect events after Help. Left and right preview visible marks in message order. Home and End jump to the first and last. Enter selects a message or opens a group. In a group, use up and down, then Enter. Escape closes the card, then returns to Inspect events. Use left and right to move between conversation bands. Outside the timeline, arrows step through messages.</p>
+    <p>Drag to zoom or Shift-drag to pan. W and S zoom, A and D pan. F fits the current conversation. Choose Preview messages after Help. Left and right preview visible marks in message order. Home and End jump to the first and last. Enter selects a message or opens a group. In a group, use up and down, then Enter. Escape closes the card, then returns to Preview messages. Use left and right to move between conversation bands. Outside the timeline, arrows step through messages.</p>
   </div>
   <div class="txFloat" id="txList" hidden></div>
-  <div class="peek" id="messageTip" role="tooltip" hidden></div>
+  <div class="peek" hidden></div>
  </section>`;
 }
 
@@ -211,8 +211,7 @@ function renderTracks() {
 }
 function messageStamp(t) {
   const utc = tx.mode === "utc";
-  const digits = tx.span < 1000 ? 3 : tx.span < 60000 ? 1 : 0;
-  return timeLabel(t, utc, digits) + (utc ? " UTC" : "");
+  return timeLabel(t, utc, 3) + (utc ? " UTC" : "");
 }
 function stampRows() {
   for (const el of txAll(".paper .message[data-m]")) {
@@ -457,6 +456,7 @@ function updatePlot() {
     .jump;
   dismissTip();
   syncSessions();
+  deferSave();
   const w = $(".ruler").clientWidth;
   if (!w) {
     paintCursor();
@@ -649,7 +649,18 @@ function initDesk() {
 }
 function reveal(pos, focus = false) {
   const el = $('[data-pos="' + pos + '"]');
-  if (!el) return;
+  if (!el) {
+    if ($(".parallel") && points[pos]) {
+      const dest = path(view, {
+        ...readingState(),
+        ...selectionFor(pos + 1),
+        layout: "time",
+        reveal: 1,
+      });
+      queueMicrotask(() => go(dest));
+    }
+    return;
+  }
   if (el.dataset.m) {
     const m = +el.dataset.m;
     ensureSession(m);
@@ -661,6 +672,10 @@ function reveal(pos, focus = false) {
     .forEach((n) => n.classList.remove("located"));
   el.classList.add("located");
   if (el.dataset.m) syncPoint(+el.dataset.m);
+  if (positionEvidence(el)) {
+    if (focus) el.focus({ preventScroll: true });
+    return;
+  }
   const head =
     ($(".readerTools")?.offsetHeight || 0) + ($("header")?.offsetHeight || 0);
   const rect = el.getBoundingClientRect();
@@ -669,9 +684,7 @@ function reveal(pos, focus = false) {
   if (focus) el.focus({ preventScroll: true });
 }
 function rememberMessage(m) {
-  params.set("msg", m);
-  params.delete("event");
-  history.replaceState(null, "", path(view));
+  if (current === m) rememberReader();
 }
 function jumpToMessage(m, remember = true) {
   const frame = $("[data-trace]"),
@@ -682,6 +695,12 @@ function jumpToMessage(m, remember = true) {
   if (remember) rememberMessage(m);
 }
 document.addEventListener("click", (e) => {
+  if (e.target.closest(".showTurns") && tx) {
+    tx.selected = new Set(tx.groups.keys());
+    tx.roles = new Set(["a", "u"]);
+    updatePlot();
+    return;
+  }
   const a = e.target.closest("[data-jump]");
   if (a) {
     if ((e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && a.tagName === "A")
@@ -689,6 +708,9 @@ document.addEventListener("click", (e) => {
     e.preventDefault();
     dismissTip();
     jumpToMessage(+a.dataset.jump);
+    if (a.matches(".matchCard")) {
+      $(".paper .message.isCurrent")?.focus({ preventScroll: true });
+    }
     return;
   }
   const b = e.target.closest("button");
@@ -835,8 +857,13 @@ function inspectMark(dot, keyboard) {
       const evidence = items.filter((t) => t.key).map((t) => "M" + t.m);
       const key = evidence.length ? row("Alert", evidence.join(", ")) : "";
       const text = logs[tx.i][positions[tx.i][first.m - 1]][4];
-      tip.innerHTML = `<b>${multi ? items.length + " messages" : "M" + first.m} · ${who[first.role]}</b><dl>${detail}${timestamp}${key}</dl>
-    <p>${multi ? "Select to choose a message." : excerpt(text, keyboard ? 115 : 170)}</p>${keyboard ? "<small>← → Preview · Enter " + (multi ? "open group" : "select") + " · Esc close</small>" : ""}`;
+      tip.innerHTML = `${keyboard ? '<button class="closePreview" type="button" tabindex="-1" aria-label="Close preview">×</button>' : ""}<div id="messageTip" role="tooltip"><b>${multi ? items.length + " messages" : "M" + first.m} · ${who[first.role]}</b><dl>${detail}${timestamp}${key}</dl>
+    <p>${multi ? "Select to choose a message." : excerpt(text, keyboard ? 115 : 170)}</p>${keyboard ? "<small>← → Preview · Enter " + (multi ? "open group" : "select") + " · Esc close</small>" : ""}</div>`;
+      const close = tip.querySelector(".closePreview");
+      if (close) {
+        close.onpointerdown = (e) => e.preventDefault();
+        close.onclick = dismissTip;
+      }
       tip.hidden = false;
       positionFloat(tip, dot);
       dot.setAttribute("aria-describedby", "messageTip");
@@ -875,7 +902,11 @@ document.addEventListener(
       const track = tip.ref.closest("#txRows");
       const r = tip.ref.getBoundingClientRect();
       const bounds = track?.getBoundingClientRect();
-      if (bounds && (r.bottom <= bounds.top || r.top >= bounds.bottom))
+      if (
+        r.bottom <= $("header").offsetHeight ||
+        r.top >= innerHeight ||
+        (bounds && (r.bottom <= bounds.top || r.top >= bounds.bottom))
+      )
         dismissTip();
       else if (!tip.hidden) positionFloat(tip, tip.ref);
     } else dismissTip();
@@ -1417,11 +1448,10 @@ function highlight(refresh = true) {
     const pos = Number(el.dataset.pos),
       text = t[pos][4];
     if (refresh)
-      el.querySelector(".bodyText").innerHTML = presentMessage(
-        formatText(text, q),
-      );
+      el.querySelector(".bodyText").innerHTML = messageBody(text, t[pos][5], q);
     if (!el.hidden && q && match(text, q)) hits.push(pos);
   });
+  hits.sort((a, b) => a - b);
   matchPosition();
   $("#prevHit").hidden = $("#nextHit").hidden = !hits.length;
 }
@@ -1452,6 +1482,7 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
   if (e.target.id === "returnTop" || e.target.id === "top") {
     $("main").focus({ preventScroll: true });
+    $(".transcript")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
   }
   if (e.target.id === "nextHit") moveMatch(1);
@@ -1499,7 +1530,10 @@ function syncSessions() {
   }
   if ($("#within")) highlight(false);
   if (!current) return;
-  const candidates = messageOptions();
+  const shown = new Set(
+    txAll(".paper .message:not([hidden])").map((el) => Number(el.dataset.m)),
+  );
+  const candidates = messageOptions().filter((t) => shown.has(t.m));
   if (!candidates.length) {
     return;
   }
