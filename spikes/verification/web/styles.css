@@ -166,6 +166,8 @@ legend { margin-bottom: .78rem; }
 .option b { letter-spacing: -.008em; }
 .option small { margin-top: .12rem; line-height: 1.4; }
 #scenario-select, #scenario-description { display: none; }
+#brief { border-left: 2px solid #92b2a6; padding-left: .8rem; font-size: .9rem; }
+#brief strong { display: block; margin-bottom: .15rem; color: var(--ink); }
 #scenarios { max-height: max(25rem, 100svh - 14rem); overflow: auto; }
 .options { position: sticky; top: 1.5rem; align-self: start; }
 .options .option { padding: 1.1rem; }
@@ -632,7 +634,15 @@ textarea {
   .customer footer { margin: .75rem 0 0; font-size: .78rem; }
   #help { margin-top: 1.3rem; }
 }
-@media (max-width: 380px) {
+@media (max-width: 410px) {
+  #explain svg { display: none; }
+  .review button { padding-inline: .44rem; font-size: .9rem; }
+  .actions { gap: .5rem; }
+  .comparison { margin-top: 1rem; }
+  .comparison > div { padding-block: .67rem; }
+  #reply, .actions { margin-top: 1rem; }
+}
+@media (max-width: 359px) {
   .review { padding-inline: 1rem; }
   .wordmark { font-size: 1.26rem; }
   .actions { flex-direction: column; }
