@@ -4,15 +4,17 @@ const form = by("reply");
 const answer = by("answer");
 const submit = by("submit");
 const deny = by("deny");
+const explain = by("explain");
+const writing = by("writing");
 const widget = by("widget");
 const retry = by("retry");
 const checking = by("checking");
 const problem = by("review-error");
 const results = {
-  approved: "Explanation accepted",
-  denied: "Request denied",
-  unresolved: "Request blocked",
-  expired: "Verification expired",
+  approved: "Request allowed",
+  denied: "Request stopped",
+  unresolved: "Request not sent",
+  expired: "This check has expired",
 };
 let current;
 let script;
@@ -34,8 +36,13 @@ function loadTurnstile() {
     const tag = document.createElement("script");
     tag.src =
       "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    tag.onload = resolve;
+    const timeout = setTimeout(() => tag.onerror(), 15000);
+    tag.onload = () => {
+      clearTimeout(timeout);
+      resolve();
+    };
     tag.onerror = () => {
+      clearTimeout(timeout);
       script = undefined;
       tag.remove();
       reject();
@@ -59,7 +66,7 @@ export function closeReview(pending) {
   if (!pending) draft = undefined;
   if (!current) return;
   if (pending && !form.hidden && !current.sending)
-    draft = { key: current.key, text: answer.value };
+    draft = { key: current.key, text: answer.value, writing: !writing.hidden };
   clearTimeout(current.expiry);
   clearTimeout(current.delay);
   clearInterval(current.timer);
@@ -72,7 +79,9 @@ export function closeReview(pending) {
   retry.hidden = true;
   by("pending").hidden = true;
   by("request").textContent = "";
-  by("context").textContent = "";
+  by("original").textContent = "";
+  by("earlier").textContent = "";
+  by("disagreement").textContent = "";
   by("help").open = false;
   checking.textContent = "";
   problem.textContent = "";
@@ -127,6 +136,7 @@ async function browser(check) {
 function setBusy(busy) {
   submit.disabled = busy;
   deny.disabled = busy;
+  explain.disabled = busy;
   answer.readOnly = busy;
 }
 
@@ -156,12 +166,29 @@ deny.onclick = () => send(current, "deny");
 answer.oninput = () => answer.setCustomValidity("");
 form.onsubmit = (event) => {
   event.preventDefault();
+  if (writing.hidden) return;
   if (!answer.value.trim()) {
-    answer.setCustomValidity("Enter an answer to continue.");
+    answer.setCustomValidity(
+      current.review.step === "decision" || current.review.step === "clarify"
+        ? "Explain the change or choose Stop request."
+        : "Describe what you asked for or choose Stop request.",
+    );
     answer.reportValidity();
     return;
   }
   send(current, submit.value, answer.value.trim());
+};
+
+function allowChange() {
+  explain.hidden = true;
+  writing.hidden = false;
+  submit.hidden = false;
+  answer.disabled = false;
+}
+
+explain.onclick = () => {
+  allowChange();
+  answer.focus();
 };
 
 function demonstrate(check) {
@@ -169,6 +196,7 @@ function demonstrate(check) {
   const button = action === "deny" ? deny : submit;
   setBusy(true);
   check.delay = setTimeout(() => {
+    if (action === "approve") allowChange();
     answer.value = text ?? "";
     check.delay = setTimeout(() => {
       button.disabled = false;
@@ -177,52 +205,64 @@ function demonstrate(check) {
   }, 450);
 }
 
-function task(check) {
-  const { step, request, prompt, context } = check.review;
+function task(check, saved) {
+  const {
+    step,
+    request,
+    prompt,
+    original,
+    description,
+    earlier,
+    disagreement,
+  } = check.review;
   const clarifyIntent = step === "clarifyIntent";
   const intent = step === "intent" || clarifyIntent;
   const decision = step === "decision";
   if (intent) {
     heading(
-      clarifyIntent ? "Describe your original request" : prompt,
-      "Use fictional details only. Your assistant can see this conversation. Jev reviews your answers.",
+      clarifyIntent ? "What did you need from the salon?" : prompt,
+      clarifyIntent
+        ? "We couldn’t tell what you wanted your assistant to do. Edit your answer below, or stop the request."
+        : "Mention the service and what you wanted your assistant to do. You’ll see the request before you decide.",
     );
   } else {
     heading(
-      decision ? "Review the request" : "Explain the change",
+      decision ? "Should your assistant send this request?" : "What changed?",
       decision
-        ? "Deny the request or explain why you want your assistant to proceed."
-        : "We need more information before your assistant can continue.",
+        ? "You can stop it now. To allow it, explain what changed."
+        : "Your reply didn’t explain the change. You can add a reason or stop the request.",
     );
-    by("pending").hidden = !request;
-    by("request").textContent = request ?? "";
-    by("context").textContent = context ?? "";
+    by("pending").hidden = false;
+    by("original").textContent = description;
+    by("request").textContent = request;
+    by("earlier").textContent = earlier ?? "";
+    by("different").hidden = !disagreement;
+    by("disagreement").textContent = disagreement ?? "";
   }
   form.hidden = false;
-  by("prompt").textContent = step === "intent" ? "Your answer" : prompt;
-  deny.hidden = !decision && !clarifyIntent;
+  by("prompt").textContent = step === "intent" ? "Your instructions" : prompt;
+  answer.value = saved?.text ?? original ?? "";
+  explain.hidden = !decision;
+  writing.hidden = decision;
+  submit.hidden = decision;
+  answer.disabled = decision;
   submit.value = decision ? "approve" : step;
-  submit.textContent = decision
-    ? "Approve with justification"
-    : intent
-      ? "Continue"
-      : "Submit explanation";
+  submit.textContent = intent ? "Review request" : "Allow this request";
+  if (decision && saved?.writing) allowChange();
   setBusy(false);
   if (check.auto && check.review.autoAnswer) demonstrate(check);
 }
 
 function waitForCheck(run) {
-  if (run?.mode === "auto") {
+  if (run && ["complete", "error", "stopped"].includes(run.status)) {
     heading(
-      "Automatic demo",
-      "The operator view handles customer checks for this run.",
+      "This review has ended",
+      "You can close this page and return to your assistant.",
     );
-  } else if (run && ["complete", "error", "stopped"].includes(run.status)) {
-    heading("Review ended", "There are no pending checks for this visit.");
   } else {
     heading(
       "No request to review",
-      "If your assistant needs verification, the check will appear here.",
+      "If your assistant needs your permission, the request will appear here.",
     );
   }
 }
@@ -240,18 +280,18 @@ export function showReview(run, customerOnly, post) {
     current.runId === run?.id
   )
     return;
-  const saved = draft?.key === key ? draft.text : "";
+  const saved = draft?.key === key ? draft : undefined;
   closeReview();
   const check = { key, review, runId: run?.id, auto, post };
   current = check;
   by("customer").hidden = false;
-  by("review-mode").hidden = false;
-  by("review-label").textContent =
-    auto && review
-      ? "Automatic demo · Scripted replies"
-      : "Local demo · Customer view";
+  by("review-mode").hidden = customerOnly;
+  by("review-label").textContent = auto
+    ? "Automatic playback"
+    : "Customer view";
+  by("why").textContent = review?.why ?? "";
   by("reference").textContent = review
-    ? "Request ID " + review.challengeId.slice(0, 8)
+    ? "Ref. " + review.challengeId.slice(0, 8)
     : "";
   by("help").hidden = !review || review.step === "result";
   if (!review) return waitForCheck(run);
@@ -282,10 +322,9 @@ export function showReview(run, customerOnly, post) {
     Math.max(0, review.expiresAt - Date.now()),
   );
   if (review.step === "browser") {
-    heading("Verify you’re human", review.prompt);
+    heading("Security check", review.prompt);
     browser(check);
   } else {
-    answer.value = saved;
-    task(check);
+    task(check, saved);
   }
 }
