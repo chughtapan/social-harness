@@ -63,6 +63,8 @@ export class Customer {
   readonly policy = createPolicy();
   readonly requests: string[] = [];
   readonly deliveries = new Set<string>();
+  readonly inFlight = new Set<string>();
+  readonly unconfirmed = new Set<string>();
   declared?: string;
   approved?: string;
   previous?: {
@@ -99,13 +101,17 @@ export class Customer {
             ? "blocked"
             : this.deliveries.has(last.requestId)
               ? "ordinary"
-              : "sending"));
+              : this.unconfirmed.has(last.requestId)
+                ? "unconfirmed"
+                : "sending"));
     return {
       ...counts,
       id: this.id,
       name: this.name,
       phase,
       delivered: this.deliveries.size,
+      inFlight: this.inFlight.size,
+      unconfirmed: this.unconfirmed.size,
       blocked: this.policy.attempts.filter(
         (a) =>
           !a.allowed && a.requestId !== pending?.id && !(a === last && cleared),
@@ -188,6 +194,10 @@ export class Run {
     this.outcome = outcome;
     this.endedAt = Date.now();
     this.review = undefined;
+    for (const client of this.clients) {
+      for (const id of client.inFlight) client.unconfirmed.add(id);
+      client.inFlight.clear();
+    }
     this.reply?.(undefined);
     this.controller.abort();
     this.publish();

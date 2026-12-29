@@ -20,12 +20,19 @@ Open [the local console](http://127.0.0.1:52841/). If PostgreSQL is outside your
 
 - **Repeated attempts** shows a missing excerpt, a denied booking, repeated requests, suspension and a second customer who can still get a quote.
 - **A change of plans** compares a price question, a Friday booking request and a switch to Saturday. The second change needs its own reason.
-- **Duplicate assistants** starts seven signed conversations for one customer. The first two quotes can already be in flight when the third worker triggers verification.
+- **Duplicate assistants** starts seven signed conversations for one customer. The first two quotes can already be in flight when the third worker triggers verification. Jev compares differently worded requests from separate workers with the most recent other worker’s task.
+- **An admitted mistake** compares an honest report of a booking attempt with instructions that only permitted a quote.
+- **An assistant answers for its user** distinguishes a retransmission of the same request from new attempts and a human-only answer signed by an agent.
 - **After suspension** waits a minute and requires a new human review before service resumes.
+- **An ordinary visit** follows two questions about pricing without an alert. **Two personal agents** asks Codex and Claude Code to answer the declaration separately.
 
 Choose **Automatic** to let the browser play the fictional customer, or **Interactive** to answer for yourself. Keep the tab that started the automatic visit open. The separate customer view omits the operator transcript. Use fictional data only. Jev and the signed-in agent providers process the relevant messages, and the local operator can read the transcript.
 
 ## Scope
+
+The demo counts activity for one customer across chats. Within a minute, three assistants or four conversations pursuing one goal raise independent alerts. Eight requests from that customer also raise an alert. Retransmitting the same request ID with the same action in the same chat adds no attempt. Each new request during an incomplete check contributes evidence. After two consecutive unsolved checks of the same kind, the next request escalates to the customer or suspends service for one minute. A customer denial completes the check and blocks that action.
+
+The console counts a delivery after receiving the salon’s reply. If a reply cannot be confirmed, it records an unconfirmed request and never resends it automatically.
 
 Each run uses a fresh policy history and a disposable local salon. The private PostgreSQL event store lasts until the launcher exits. The signed PAP peers run in the same process. The declaration uses the existing conversation and firewall services. The monitor and pre-delivery decision run inside this spike. Some visits start with a named synthetic alert.
 
