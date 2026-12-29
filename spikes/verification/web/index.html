@@ -161,6 +161,7 @@
                   </select>
                 </div>
               </div>
+              <p class="note" id="scripted" hidden>Juniper Lane echoes these requests in scripted mode. No price or booking is confirmed.</p>
               <p id="channel" class="note"></p>
               <div class="log">
                 <div id="scroll" tabindex="0" aria-label="Activity history">
@@ -179,15 +180,13 @@
             </section>
             <aside class="surface ledger" tabindex="0" aria-label="Verification details">
               <div class="row">
-                <h2>Client status</h2>
+                <h2>Harness decisions</h2>
                 <span id="mode"></span>
               </div>
+              <a id="dashboard" class="button" target="_blank" rel="noopener" hidden>
+                View run in dashboard <svg aria-hidden="true"><use href="#open"/></svg>
+              </a>
               <div id="clients"></div>
-              <details id="drafts" hidden>
-                <summary>Salon response times</summary>
-                <p class="note">Time the receptionist spent choosing each lookup or drafting a reply. Concurrent chats can overlap.</p>
-                <dl id="timings"></dl>
-              </details>
               <section id="verification" hidden>
                 <div class="row">
                   <h2>Verification trail</h2>

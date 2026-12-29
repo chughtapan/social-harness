@@ -73,6 +73,30 @@ function metadata(event) {
   const name = clientName(event);
   if (name) line.append(element("span", name, "owner"));
   if (event.conversation) line.append(element("span", event.conversation));
+  const harness = event.speaker === "Social Harness";
+  if (Number.isFinite(event.durationMs) && event.result !== "unconfirmed") {
+    const ms = event.durationMs;
+    const value =
+      ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s";
+    const label = harness ? "Harness decision" : "Salon reply";
+    line.append(element("span", label + " in " + value));
+  }
+  if (
+    !by("dashboard").hidden &&
+    event.conversationId &&
+    harness &&
+    ["decision", "challenge", "suspension"].includes(event.kind)
+  ) {
+    const link = element("a", "Events");
+    link.href =
+      "/operator/#conversations?id=" +
+      encodeURIComponent(event.conversationId) +
+      "&panel=events&timeline=open";
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.title = "View request events in the dashboard";
+    line.append(link);
+  }
   line.append(time(event.at));
   return line;
 }
@@ -538,31 +562,6 @@ function updateElapsed() {
       : "";
 }
 
-const operations = {
-  list_services: "Services",
-  list_staff: "Stylists",
-  "list_services+list_staff": "Services and stylists",
-  quote_price: "Price quote",
-  reply: "Draft reply",
-  failed: "Unfinished draft",
-};
-
-function updateTimings() {
-  const timings = current.timings ?? [];
-  const rows = by("timings");
-  by("drafts").hidden = !timings.length;
-  for (const { operation, durationMs } of timings.slice(
-    rows.childElementCount,
-  )) {
-    const row = element("div");
-    row.append(
-      element("dt", operations[operation] ?? "Salon lookup"),
-      element("dd", (durationMs / 1000).toFixed(1) + " s"),
-    );
-    rows.append(row);
-  }
-}
-
 function updateProgress() {
   // An earlier conversation can still be waiting when a later request is blocked.
   const pending = new Map();
@@ -588,37 +587,25 @@ function updateProgress() {
   by("progress").hidden = !oldest;
   waitingSince = oldest?.at;
   if (!oldest) return;
-  const last = current.timings?.at(-1);
-  let message = "Waiting for " + oldest.recipient + " to reply";
-  if (count > 1)
-    message = "Waiting for " + count + " replies from " + oldest.recipient;
-  else if (
-    last &&
-    last.at >= oldest.at &&
-    current.clients.length === 1 &&
-    current.scenario !== "fanout"
-  ) {
-    if (last.operation === "quote_price")
-      message = "Juniper Lane is preparing a price quote";
-    else if (last.operation.includes("list_"))
-      message = "Juniper Lane is checking its service menu and staff";
-    else if (last.operation === "failed")
-      message = "Waiting for the receptionist to finish the reply";
-  }
-  by("progress-label").textContent = message;
+  by("progress-label").textContent =
+    count > 1
+      ? "Waiting for " + count + " replies from " + oldest.recipient
+      : "Waiting for " + oldest.recipient + " to reply";
 }
 
 setInterval(() => {
   if (current && !current.endedAt) updateElapsed();
 }, 1000);
 
-export function showActivity(run) {
+export function showActivity(run, dashboard) {
   if (current?.id !== run.id) {
     events.replaceChildren();
     by("clients").replaceChildren();
     by("trail").replaceChildren();
-    by("drafts").open = false;
-    by("timings").replaceChildren();
+    by("dashboard").hidden = !dashboard;
+    if (dashboard)
+      by("dashboard").href =
+        "/operator/#explore?group=events&q=" + encodeURIComponent(run.id);
     by("trail").closest("aside").scrollTop = 0;
     filter.value = "all";
     clientFilter.length = 1;
@@ -640,7 +627,7 @@ export function showActivity(run) {
   updateOutcome();
   run.clients.forEach(updateClient);
   updateTrail();
-  updateTimings();
+  by("scripted").hidden = run.salonProvider !== "scripted";
   updateProgress();
   updateElapsed();
   appendActivity(previous);

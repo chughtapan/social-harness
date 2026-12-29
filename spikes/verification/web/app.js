@@ -106,7 +106,7 @@ function updateCustomerLink() {
     );
 }
 
-function showOperator({ scenarios, run }, active) {
+function showOperator({ scenarios, run, dashboard }, active) {
   closeReview(run?.review);
   by("operator").hidden = false;
   by("previous").hidden = !run;
@@ -124,7 +124,7 @@ function showOperator({ scenarios, run }, active) {
   by("stop").hidden = !active;
   by("new").hidden = active;
   by("rerun").hidden = active;
-  showActivity(run);
+  showActivity(run, dashboard);
 }
 
 function activeRun(run) {
