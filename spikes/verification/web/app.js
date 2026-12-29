@@ -3,8 +3,11 @@ import { showActivity } from "./activity.js";
 import { showReview, closeReview } from "./review.js";
 
 const by = (id) => document.getElementById(id);
-const customerOnly =
-  new URLSearchParams(location.search).get("view") === "customer";
+const query = new URLSearchParams(location.search);
+const customerOnly = query.get("view") === "customer";
+const observer = customerOnly
+  ? undefined
+  : (sessionStorage.verificationObserver ??= crypto.randomUUID());
 const start = by("start");
 let snapshot;
 let setup = false;
@@ -81,12 +84,15 @@ function showOperator({ scenarios, run }, active) {
   by("previous").hidden = !run;
   by("setup").hidden = !setup;
   by("run").hidden = setup;
+  by("customer-link").hidden = active && run.mode === "auto";
   document.title = "Adaptive verification · Social Harness";
   if (setup) return;
 
   const scenario = scenarios.find(({ id }) => id === run.scenario);
   by("scenario-title").textContent = scenario.title;
-  by("summary").textContent = run.outcome || scenario.description;
+  const summary = run.outcome || scenario.description;
+  if (by("summary").textContent !== summary)
+    by("summary").textContent = summary;
   by("stop").hidden = !active;
   by("new").hidden = active;
   by("rerun").hidden = active;
@@ -131,11 +137,11 @@ function stop() {
 
 start.onsubmit = (event) => {
   event.preventDefault();
-  control("run", Object.fromEntries(new FormData(start)));
+  control("run", { ...Object.fromEntries(new FormData(start)), observer });
 };
 by("rerun").onclick = () => {
   const { scenario, mode } = snapshot.run;
-  control("run", { scenario, mode });
+  control("run", { scenario, mode, observer });
 };
 by("stop").onclick = stop;
 by("new").onclick = () => configureRun(true);
@@ -150,9 +156,13 @@ by("back").onclick = () => {
   render();
 };
 
-const stream = new EventSource(
-  "/api/events" + (customerOnly ? "?view=customer" : ""),
-);
+const endpoint = new URL("/api/events", location.origin);
+if (customerOnly) {
+  endpoint.searchParams.set("view", "customer");
+  if (query.has("check"))
+    endpoint.searchParams.set("check", query.get("check"));
+} else endpoint.searchParams.set("observer", observer);
+const stream = new EventSource(endpoint);
 stream.onmessage = (event) => {
   const data = JSON.parse(event.data);
   if (!snapshot || snapshot.run?.id !== data.run?.id) {

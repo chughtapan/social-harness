@@ -117,8 +117,11 @@
         <section id="run" hidden>
           <div class="heading row">
             <div>
-              <h1 id="scenario-title" tabindex="-1"></h1>
-              <p id="summary"></p>
+              <div class="row title">
+                <h1 id="scenario-title" tabindex="-1"></h1>
+                <strong id="outcome" class="badge" hidden></strong>
+              </div>
+              <p id="summary" role="status"></p>
             </div>
             <div class="row controls">
               <button type="button" id="stop">Stop run</button>
@@ -159,6 +162,11 @@
                   <svg aria-hidden="true"><use href="#arrow"/></svg> Jump to latest
                 </button>
               </div>
+              <div id="progress" class="row" hidden>
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="progress-label" role="status"></span>
+                <span id="progress-duration"></span>
+              </div>
             </section>
             <aside class="surface ledger" tabindex="0" aria-label="Verification details">
               <div class="row">
@@ -166,10 +174,12 @@
                 <span id="mode"></span>
               </div>
               <div id="clients"></div>
-              <section id="finding" hidden>
-                <h3>Latest decision</h3>
-                <p id="finding-text"></p>
-                <p class="note" id="finding-source"></p>
+              <section id="verification" hidden>
+                <div class="row">
+                  <h2>Verification trail</h2>
+                  <span class="note" id="issued"></span>
+                </div>
+                <ol id="trail"></ol>
               </section>
             </aside>
           </div>
@@ -185,7 +195,10 @@
           </svg>
           Juniper Lane Salon
         </header>
-        <div class="row" id="review-mode" hidden>Automatic demo · Scripted customer</div>
+        <div class="row" id="review-mode" hidden>
+          <svg aria-hidden="true"><use href="#monitor"/></svg>
+          <span id="review-label"></span>
+        </div>
         <h1 id="question" tabindex="-1"></h1>
         <p id="description"></p>
         <div class="pending" id="pending" hidden>
@@ -216,7 +229,7 @@
           <span id="reference"></span>
         </div>
         <div class="row">
-          <span>Local demo · Cloudflare Turnstile in test mode</span>
+          <span>Cloudflare Turnstile in test mode</span>
           <button class="link" id="back" type="button" hidden>Back to activity</button>
         </div>
       </footer>

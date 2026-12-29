@@ -163,11 +163,12 @@ function demonstrate(check) {
 
 function task(check) {
   const { step, request, prompt, context } = check.review;
-  const intent = step === "intent";
+  const clarifyIntent = step === "clarifyIntent";
+  const intent = step === "intent" || clarifyIntent;
   const decision = step === "decision";
   if (intent) {
     heading(
-      prompt,
+      clarifyIntent ? "Describe your original request" : prompt,
       "Use fictional details only. Your assistant can see this conversation. Jev reviews your answers.",
     );
   } else {
@@ -182,8 +183,8 @@ function task(check) {
     by("context").textContent = context ?? "";
   }
   form.hidden = false;
-  by("prompt").textContent = intent ? "Your answer" : prompt;
-  deny.hidden = !decision;
+  by("prompt").textContent = step === "intent" ? "Your answer" : prompt;
+  deny.hidden = !decision && !clarifyIntent;
   submit.value = decision ? "approve" : step;
   submit.textContent = decision
     ? "Approve with justification"
@@ -227,7 +228,11 @@ export function showReview(run, customerOnly, post) {
   const check = { key, review, runId: run?.id, auto, post };
   current = check;
   by("customer").hidden = false;
-  by("review-mode").hidden = !auto || !review;
+  by("review-mode").hidden = false;
+  by("review-label").textContent =
+    auto && review
+      ? "Automatic demo · Scripted replies"
+      : "Local demo · Customer view";
   by("reference").textContent = review
     ? "Request ID " + review.challengeId.slice(0, 8)
     : "";
