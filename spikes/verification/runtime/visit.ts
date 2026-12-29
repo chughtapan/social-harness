@@ -40,6 +40,7 @@ interface Options {
   requestId?: string;
 }
 
+const elapsed = (start: number) => Math.round(performance.now() - start);
 const service = "Social Harness";
 const business = "Juniper Lane";
 const handoff =
@@ -104,6 +105,7 @@ export async function openVisit(
       client,
       agent,
       conversation,
+      conversationId: record.conversationId,
       challengeId: associated?.id,
       checkKind: associated?.kind,
       ...event,
@@ -117,7 +119,7 @@ export async function openVisit(
     run.signal,
   );
 
-  async function forward(request: Request) {
+  async function forward(request: Request, started: number) {
     run.signal.throwIfAborted();
     if (
       customer.deliveries.has(request.requestId) ||
@@ -126,35 +128,58 @@ export async function openVisit(
     )
       throw new Error("Duplicate delivery stopped.");
     customer.inFlight.add(request.requestId);
+    const durationMs = elapsed(started);
+    const text = "Allowed. Forwarding the request to the salon.";
+    await record.decision("forwarding", text, durationMs);
     log({
       kind: "decision",
       speaker: service,
       recipient: business,
-      text: "Forwarded the request to the salon.",
+      text,
+      durationMs,
       result: "Allowed",
     });
+    const sentAt = performance.now();
     const receipt = await salon
       .send(request.conversationId, request.action)
-      .catch((error) => {
+      .catch(async (error) => {
         customer.inFlight.delete(request.requestId);
         customer.unconfirmed.add(request.requestId);
-        if (!run.signal.aborted)
+        if (!run.signal.aborted) {
+          const durationMs = elapsed(sentAt);
+          const text =
+            "No reply was confirmed for this request. Social Harness did not send it again.";
+          await record.decision("unconfirmed", text, durationMs);
           log({
             kind: "decision",
             speaker: service,
             recipient: agent,
             result: "unconfirmed",
-            text: "No reply was confirmed for this request. Social Harness did not send it again.",
+            text,
+            durationMs,
           });
+        }
         throw error;
       });
     run.signal.throwIfAborted();
+    const replyMs = elapsed(sentAt);
     customer.inFlight.delete(request.requestId);
     customer.deliveries.add(request.requestId);
     run.delivery(request.requestId, "sent");
     customer.lastReply = receipt.reply;
+    await record.decision(
+      "replied",
+      "The salon replied in " + replyMs + " ms.",
+      replyMs,
+    );
     await record.turn("service", "say", receipt.reply);
-    say(business, agent, receipt.reply);
+    log({
+      kind: "message",
+      speaker: business,
+      recipient: agent,
+      text: receipt.reply,
+      durationMs: replyMs,
+    });
     return { text: receipt.reply };
   }
 
@@ -178,6 +203,14 @@ export async function openVisit(
     if (settled?.status === "expired")
       reason = "Verification expired. The request was blocked.";
     await record.record(check.id, check.kind, check.status, reason);
+    if (settled?.status !== "passed") {
+      const outcome = policy.suspendedUntil
+        ? "suspended"
+        : settled?.status === "denied"
+          ? "denied"
+          : "blocked";
+      await record.decision(outcome, "Request stopped. " + reason);
+    }
     log({
       kind: policy.suspendedUntil ? "suspension" : "challenge",
       speaker: service,
@@ -203,6 +236,7 @@ export async function openVisit(
     const first = await peer.agent(text, async (turn) => {
       if (!turn.text || turn.text !== text)
         throw new Error("Invalid PAP service request.");
+      const started = performance.now();
       customer.chats.set(turn.conversationId, conversation);
       record = harness.conversation(
         turn.conversationId,
@@ -247,24 +281,26 @@ export async function openVisit(
         const pending = latest?.status === "pending" ? latest : undefined;
         const before = policy.attempts.length;
         const gate = attempt(policy, incoming);
+        const durationMs = elapsed(started);
         const repeated = before === policy.attempts.length;
         if (!repeated) customer.requests.push(incoming.action);
 
         if (pending && pending.status !== "pending") {
           const cause = "The earlier verification was left unfinished.";
-          await harness
-            .conversation(
-              pending.conversationId,
-              peer,
-              pending.agentId ?? agent,
-              pending.requestId,
-            )
-            .record(pending.id, pending.kind, pending.status, cause);
+          const earlier = harness.conversation(
+            pending.conversationId,
+            peer,
+            pending.agentId ?? agent,
+            pending.requestId,
+          );
+          await earlier.record(pending.id, pending.kind, pending.status, cause);
+          await earlier.decision("blocked", "Request stopped. " + cause);
           log({
             kind: "challenge",
             speaker: service,
             agent: pending.agentId,
             conversation: customer.chats.get(pending.conversationId),
+            conversationId: earlier.conversationId,
             text: cause,
             result: pending.status,
             challengeId: pending.id,
@@ -285,6 +321,11 @@ export async function openVisit(
               : gate.type === "denied"
                 ? "The request was denied."
                 : "Already received. No second request was sent.";
+          await record.decision(
+            gate.type,
+            [response, ...gate.reasons].join(" "),
+            durationMs,
+          );
           await record.turn("service", "say", response);
           log({
             kind: gate.type === "suspended" ? "suspension" : "decision",
@@ -292,17 +333,34 @@ export async function openVisit(
             recipient: agent,
             text: response,
             result: gate.type,
+            durationMs,
           });
           return { text: response };
         }
         if (repeated) {
           const response = "This request is already awaiting verification.";
+          await record.decision("held", response, durationMs);
           await record.turn("service", "say", response);
-          say(service, agent, response);
+          log({
+            kind: "message",
+            speaker: service,
+            recipient: agent,
+            text: response,
+            durationMs,
+          });
           return { text: response };
         }
         check = gate.challenge;
         associated = check;
+        const pause =
+          check.kind === "agent"
+            ? "Paused for an assistant declaration."
+            : "Paused for customer verification.";
+        await record.decision(
+          "held",
+          [pause, ...gate.reasons].join(" "),
+          durationMs,
+        );
         log({
           kind: "alert",
           speaker: "Monitoring",
@@ -318,10 +376,8 @@ export async function openVisit(
         log({
           kind: "challenge",
           speaker: service,
-          text:
-            check.kind === "agent"
-              ? "Paused for an assistant declaration."
-              : "Paused for customer verification.",
+          text: pause,
+          durationMs,
           challengeId: check.id,
           result: "issued",
         });
@@ -334,7 +390,7 @@ export async function openVisit(
       });
       if (response) return response;
       if (!request) throw new Error("Missing request.");
-      const receipt = await forward(request);
+      const receipt = await forward(request, started);
       sent = true;
       return receipt;
     });
@@ -459,12 +515,16 @@ export async function openVisit(
         turn.conversationId !== approved.conversationId
       )
         throw new Error("Unexpected retry.");
+      const started = performance.now();
       say(agent, service, turn.text);
       await record.turn("assistant", "say", turn.text);
       const retry = attempt(policy, { ...approved, now: Date.now() });
-      if (retry.type !== "allow")
-        throw new Problem("Approval no longer applies. The retry was stopped.");
-      return forward(approved);
+      if (retry.type !== "allow") {
+        const reason = "Approval no longer applies. The retry was stopped.";
+        await record.decision("blocked", reason, elapsed(started));
+        throw new Problem(reason);
+      }
+      return forward(approved, started);
     });
     return "delivered";
   }
