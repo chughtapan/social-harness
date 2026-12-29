@@ -17,11 +17,18 @@ async function read(endpoint, args, signal) {
   return response.json();
 }
 function statusLine() {
-  const { name, mode, revision, serving, reloadFailure } = deployment;
-  const state = (key, n) => key + " " + (n ? escapeHTML(n) : "unknown");
-  return `<b>${escapeHTML(name)}</b><span class="host">${escapeHTML(location.host)}</span>
-    <span class="mode">${mode ? escapeHTML(mode) : "Mode unknown"}</span>
-    <a href="#configuration">${state("Published", revision)} · ${state("Serving", serving)}${reloadFailure ? " <strong>Reload failed</strong>" : ""}</a>`;
+  const { name, revision, serving, reloadFailure, status } = deployment;
+  const changed = revision && serving && String(revision) !== String(serving);
+  const notice = reloadFailure
+    ? "Reload failed"
+    : changed
+      ? "Published and serving revisions differ"
+      : status;
+  const issue =
+    notice && view !== "configuration"
+      ? `<a href="#configuration"><strong>${escapeHTML(notice)}</strong></a>`
+      : "";
+  return `<b>${escapeHTML(name)}</b><span class="host">${escapeHTML(location.host)}</span>${issue}`;
 }
 
 async function investigation(get) {
@@ -119,8 +126,7 @@ function route() {
   );
   $("nav").innerHTML =
     links.slice(0, 4).join("") +
-    `<span class="extraLinks">${links.slice(4).join("")}</span>` +
-    `<details class="moreNav"><summary>More ${icon("down")}</summary><div>${links.slice(4).join("")}</div></details>`;
+    `<details class="moreNav"><summary>System ${icon("down")}</summary><div>${links.slice(4).join("")}</div></details>`;
   tx = null;
   points = [];
   drag = null;
@@ -173,7 +179,7 @@ async function render(refresh = false) {
     if (!refresh) main.textContent = "Loading…";
   }, 250);
   try {
-    // Switching panels or shifting the clock keeps one inspected record stable until Refresh.
+    // Selecting an event or shifting the clock keeps one inspected record stable until Refresh.
     const key =
       params.has("id") || (view === "alerts" && params.has("event"))
         ? JSON.stringify([
@@ -198,11 +204,13 @@ async function render(refresh = false) {
     $("#deployment").innerHTML = statusLine();
     display(selection, refresh);
     readerSnapshot = key ? { key, selection } : null;
+    $("#updated").removeAttribute("role");
     $("#updated").textContent =
       "Updated " + new Date().toISOString().slice(11, 19) + " UTC";
   } catch (error) {
     if (signal.aborted) return;
     if (refresh && $("main h1") && !$("main [role=alert]")) {
+      $("#updated").setAttribute("role", "alert");
       $("#updated").textContent = "Refresh failed · showing previous data";
       $("#feedback").textContent = error.message;
       return;
@@ -250,7 +258,7 @@ setInterval(() => {
   if (
     (main === document.activeElement ||
       !main.contains(document.activeElement)) &&
-    !$("main details[open]") &&
+    !$("main details[open]:not(.breakdown),form.filters.pending") &&
     !$("main .hovered")
   )
     render(true);

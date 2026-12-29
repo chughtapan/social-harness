@@ -61,6 +61,7 @@ function alerts(data, before, previous) {
       }),
       "No alerts in this selection.",
       "alertTable",
+      3,
     );
   return (
     heading(
@@ -123,14 +124,14 @@ function alertHeader(data) {
     id
       ? `<a class="step" href="${path("alerts", { ...withoutReader, event: id, id: null, pick: null, part: null })}">${title}</a>`
       : "";
-  return `<div class="trail"><a href="${listUrl()}">← Alerts</a><span>Alert ${data.event}</span><span class="muted">${stamp(data.ms, 3)}</span>
+  return `<div class="trail"><a href="${listUrl()}">← Alerts</a><a data-clock href="${path(view, { panel: "events", record: data.event, timeline: "open", only: "event", origin: null, msg: null, at: null })}" title="Open recorded alert on the timeline">Alert ${escapeHTML(data.event)}</a><span class="muted">${stamp(data.ms, 3)}</span>
     <div class="neighbors">${jump(n.previous, "← Earlier")}<a href="${all}">${plural(n.total, "alert")} for this signature</a>${jump(n.next, "Later →")}</div></div>
     <div class="caseTitle"><h1>${escapeHTML(a.signature)}</h1><div class="subline">${subjectOf(a)} · ${a.client ? "One Client Agent" : "All Client Agents"}${a.msgId ? " · Firewall · " + resultLabel(data.observation?.result) : ""}</div></div>`;
 }
-function signatureLink(data) {
+function signatureLink(data, short = false) {
   const r = data.published;
   if (!r) return "No published revision found.";
-  return `<a href="${linkTo("configuration", { revision: r.revision, file: "signatures/" + data.payload.signature + ".json" })}">Revision ${r.revision}</a> · published ${stamp(r.timestamp)}`;
+  return `<a href="${linkTo("configuration", { revision: r.revision, file: "signatures/" + data.payload.signature + ".json" })}">Revision ${r.revision}</a>${short ? "" : ` · published ${stamp(r.timestamp)}`}`;
 }
 function eventOf(item) {
   return item.delivered || item.event;
@@ -140,6 +141,7 @@ function matchCard(row, i, data, index) {
   const active = eventOf(row) === eventOf(data.observation);
   const m = index.get(row.event);
   const logged = params.get("panel") === "events" || data.window.starts;
+  const client = row.client?.userId ?? row.client?.clientId;
   const anchor = {
     msg: m || null,
     at: row.event,
@@ -147,17 +149,22 @@ function matchCard(row, i, data, index) {
   };
   const url = path("alerts", {
     ...anchor,
-    only: null,
     origin: null,
-    panel: logged ? "events" : null,
-    record: logged ? eventOf(row) : null,
+    ...(logged
+      ? {
+          only: "event",
+          timeline: "open",
+          panel: "events",
+          record: eventOf(row),
+        }
+      : { only: null, panel: null, record: null }),
   });
-  return `<a class="matchCard${active ? " raisedHere" : ""}" href="${url}" ${m ? 'data-message="' + m + '"' : ""} ${m && !logged ? 'data-jump="' + m + '"' : ""}>
-     <span class="matchIndex">${i + data.window.offset + 1}</span><div>
+  return `<a class="matchCard${active ? " raisedHere" : ""}" href="${url}" ${logged ? "data-clock" : ""} ${m && !logged ? 'data-jump="' + m + '"' : ""}>
+     <span class="sr">Match ${i + data.window.offset + 1}</span><div>
       <div class="matchTitle">${row.sender ? senderLabel(row.sender) : "Conversation started"} ${m ? '<span class="mTag">M' + m + "</span>" : ""}
         <span class="delta">${active ? "Raised here" : elapsed === 0 ? "Same timestamp" : duration(Math.abs(elapsed)) + (elapsed < 0 ? " earlier" : " later")}</span></div>
-      ${row.body ? `<div class="matchPreview">${textPreview(row, "", 125)}</div>` : ""}
-      <div class="ids">${shortTime(row.delivered_at ?? row.ms, 3)} · ${escapeHTML(row.id)}</div>
+      ${!m && row.body ? `<div class="matchPreview">${textPreview(row, "", 125)}</div>` : ""}
+      <div class="ids">${client ? escapeHTML(client) + " · " : ""}${shortTime(row.delivered_at ?? row.ms, 3)} UTC${m ? "" : " · " + escapeHTML(row.id)}</div>
     </div></a>`;
 }
 function messageReference(row, index) {
@@ -201,13 +208,10 @@ function matching(data, index) {
       ${data.payload.client ? clientLink(data.payload.client) : ""}
       ${data.payload.messageType ? typeLink(data.payload.messageType, data.observation?.run ? "inferred" : "declared") : ""}</div>`;
   }
-  const label = w.starts ? "Conversation starts" : "Matching deliveries";
   const window = plural(data.definition.windowHours, "hour");
   const unit = unitsFor(data.definition);
-  const measured = data.definition.type.startsWith("message-type-clients")
-    ? w.clients
-    : w.total;
-  const limit = data.definition.threshold;
+  const countClients = data.definition.type.startsWith("message-type-clients");
+  const measured = countClients ? w.clients : w.total;
   const subject = data.payload.messageType;
   const filter = subject
     ? {
@@ -230,15 +234,9 @@ function matching(data, index) {
     after: data.observation.delivered,
     eventRef: data.event,
   });
-  const increase = data.definition.increaseThreshold;
-  return `<div class="measure">
-    <strong>${countText(measured)}</strong> <span>${escapeHTML(unit)} · ${escapeHTML(window)}</span>
-    <span class="threshold">Threshold ${countText(limit)}</span></div>
-    ${increase !== undefined ? `<div class="secondary">Increase threshold · ${countText(increase)}</div>` : ""}
-    <div class="reason"><span>Recorded reason</span><p>${escapeHTML(data.payload.reason)}</p></div>
-    <p class="repeatRule">${increase === undefined ? "The count must fall below the threshold before this signature can raise another alert." : "A new alert requires at least one condition to stop holding and all conditions to be met again."}</p>
-    <div class="matchGroup"><div class="sectionTitle"><h2>${label}</h2><span>${plural(w.clients, "Client Agent")}</span></div>
-    <p class="windowMeta">Reconstructed using ${signatureLink(data)}<br>Serving revision at alert time unknown.</p>
+  return `<div class="matchGroup">
+    <div class="sectionTitle"><h2>${countText(measured)} ${escapeHTML(unit)} · ${escapeHTML(window)}</h2>${countClients ? "" : `<span>${plural(w.clients, "Client Agent")}</span>`}</div>
+    <p class="windowMeta">Reconstructed from ${signatureLink(data, true)} · serving revision unknown</p>
     <div class="matchList">${w.items.map((r, i) => matchCard(r, i, data, index)).join("") || '<p class="noData">No stored matches found in this window.</p>'}</div>
     ${pagination(w, "part")}
     <div class="matchActions">
@@ -253,7 +251,8 @@ function alertEvidence(data, messages) {
     s = data.definition;
   const index = new Map(messages.map((m, i) => [m.receipt.position, i + 1]));
   const rows = [
-    ["Raised", stamp(data.ms, 3)],
+    ["Publication", signatureLink(data)],
+    ...(!data.window ? [["Serving at alert time", "Unknown"]] : []),
     ...(data.observation?.delivered_at != null
       ? [
           [
@@ -271,13 +270,11 @@ function alertEvidence(data, messages) {
     );
   if (a.msgId) rows.push(["Message ID", escapeHTML(a.msgId)]);
   if (s) rows.push(...signatureRows(s));
-  if (!data.window) rows.push(["Publication", signatureLink(data)]);
   return `<aside class="evidence" aria-label="Alert evidence">
+   <div class="recorded"><h2>Recorded reason</h2><p>${escapeHTML(a.reason)}</p></div>
    ${matching(data, index)}
-   ${data.window ? "" : `<div class="recorded"><h2>Recorded reason</h2><p>${escapeHTML(a.reason)}</p></div>`}
    <details class="source method"><summary>Signature and timing</summary>
      ${facts(rows)}
-     ${data.window ? "<p>Matches follow stored order. Each observation drops matches at least one window old. The alert records its reason without listing earlier matches.</p>" : ""}
    </details>
    ${jsonDetails("Alert event · " + data.event, { ...a, position: data.event, timestamp: data.ms, conversationId: data.id })}
   </aside>`;

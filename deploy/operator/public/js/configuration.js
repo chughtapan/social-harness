@@ -8,7 +8,7 @@ function configNav(config) {
   ];
   return `<div class="tabs">
   ${views.map(([key, label]) => `<a href="${path(view, { tab: key, file: null })}" ${tab === key ? 'aria-current="page"' : ""}>${label}</a>`).join("")}
-  <a href="#explore?group=types">Observed types ↗</a></div>`;
+  <a href="#explore?group=types">Message types ↗</a></div>`;
 }
 function configHistory(config) {
   const neighbors = (r) =>
@@ -45,7 +45,7 @@ function signatureFile(file) {
     ? ["declared", "inferred"]
         .map(
           (source) =>
-            `<a href="${linkTo("explore", { source, norm: type.norm, kind: type.type })}">${source === "declared" ? "Declared" : "Inferred"} messages ↗</a>`,
+            `<a href="${linkTo("explore", { source, norm: type.norm, kind: type.type })}">Type from ${typeSource(source)} ↗</a>`,
         )
         .join("")
     : "";
@@ -139,18 +139,24 @@ function revisionControls(config, compare) {
 }
 function configuration(config) {
   const tab = params.get("tab") || "files";
-  const title =
-    config.selected && tab !== "history" ? "Revision " + config.selected : "";
-  const reload = deployment.reloadFailure;
-  const state =
-    reload === null
-      ? "No reload failure reported"
-      : reload
-        ? "Reload failed"
-        : "Serving status unavailable";
+  const { mode, revision, serving, reloadFailure: reload } = deployment;
+  const revisionState =
+    revision && String(revision) === String(serving)
+      ? "Published and serving revision " + escapeHTML(revision)
+      : [
+          revision
+            ? "Published revision " + escapeHTML(revision)
+            : "Published revision unknown",
+          serving
+            ? "Serving revision " + escapeHTML(serving)
+            : "Serving status unavailable",
+        ].join(" · ");
   const headingLine = heading(
     "Configuration",
-    [title, state].filter(Boolean).join(" · "),
+    [
+      mode ? `<span class="mode">${escapeHTML(mode)}</span>` : "Mode unknown",
+      revisionState,
+    ].join(" · "),
   );
   const failure = reload ? `<div role="alert">${escapeHTML(reload)}</div>` : "";
   if (!config.selected)

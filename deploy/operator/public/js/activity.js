@@ -1,17 +1,19 @@
-/** @file Links deployment activity, time buckets and inferred types to the recorded messages. */
+/** @file Links activity totals, time buckets and recent exchanges to the recorded messages. */
 const indicators = [
   ["Conversations", "conversations", "conversations"],
-  ["Client Agents", "clients", "explore", { group: "clients" }],
-  ["Received", "received", "explore"],
-  ["Delivered", "delivered", "explore", { delivery: "yes" }],
-  ["Allowed", "allowed", "explore", { result: "firewall.allowed" }],
+  ["Messages received", "received", "explore"],
   ["Blocked", "blocked", "explore", { result: "firewall.blocked" }],
-  ["Inference runs", "runs", "explore", { run: "recorded" }],
   ["Alerts", "alerts", "alerts"],
 ];
-function counters(data, before, previous) {
+const breakdown = [
+  ["Client Agents", "clients", "explore", { group: "clients" }],
+  ["Delivered", "delivered", "explore", { delivery: "yes" }],
+  ["Allowed", "allowed", "explore", { result: "firewall.allowed" }],
+  ["Type checks", "runs", "explore", { run: "recorded" }],
+];
+function counters(items, data, before, previous) {
   const temporal = pickParams(rangeFields);
-  return `<div class="counters">${indicators
+  return `<div class="counters">${items
     .map(([label, key, page, filter]) => {
       const delta = before ? data[key] - before[key] : 0;
       const earlier = before
@@ -88,10 +90,10 @@ function histogram(data) {
   return `<section class="chart" aria-label="Recorded activity">
     <div class="chartHeading"><h2>Messages over time</h2>
       <div class="legend">${legend.map(([k, t]) => `<span class="key ${k}">${t}</span>`).join("")}</div>
-      <span class="chartHint">Select or drag to filter</span></div>
+    </div>
     <div class="chartStats" role="status" id="slice">${stamp(data.scale.low)} – ${stamp(data.scale.high - 1)}</div>
     <div class="plot"><div class="axis"><span>${countText(max)}</span><span>0</span></div>
-    <div class="bars" aria-label="Time intervals">${values
+    <div class="bars" aria-label="Time intervals" title="Select or drag to filter">${values
       .map(
         (
           b,
@@ -178,22 +180,17 @@ function connectHistogram(data) {
     keys[n].focus();
   };
 }
-function inferred(data) {
-  const results = [
-    ["With a match", data.runs - data.empty, "matched"],
-    ["No matching type", data.empty, "empty"],
-    ["No run for delivered text", data.absent, "absent"],
-  ];
-  return `<section class="overviewTypes">${sectionTitle("Inference", seeMessages({ group: "types" }), "All message types")}
-  ${data.text_delivered !== data.delivered ? `<div class="tableMeta">${countText(data.text_delivered)} of ${countText(data.delivered)} delivered messages · plain text</div>` : ""}
-  <div class="stats">${results.map(([text, n, run]) => `<a href="${seeMessages({ run })}"><strong>${countText(n)}</strong> ${text}</a>`).join("")}</div>
-  ${(data.types || [])
-    .map(
-      (t) =>
-        `<div class="typeLine">${typeLink({ norm: t.norm, type: t.kind }, "inferred", true)}<span>${plural(t.n, "message")}</span></div>`,
-    )
-    .join("")}
-  </section>`;
+function recentMessages(rows) {
+  return (
+    rows
+      .map((r) => {
+        const url = linkTo("conversations", { id: r.id, event: r.event });
+        const decision =
+          r.result === "firewall.allowed" ? "" : resultLabel(r.result);
+        return `<a class="recentMessage" href="${url}"><span>${senderLabel(r.sender)}${decision}</span><span>${textPreview(r, "", 112)}</span>${shortTime(r.ms)}</a>`;
+      })
+      .join("") || '<p class="noData">No messages in this interval.</p>'
+  );
 }
 function overview(data, before, previous) {
   return (
@@ -203,14 +200,14 @@ function overview(data, before, previous) {
       rangePicker(),
     ) +
     comparePeriod(before, previous) +
-    counters(data, before, previous) +
+    counters(indicators, data, before, previous) +
+    `<details class="breakdown"><summary>Activity details</summary>${counters(breakdown, data, before, previous)}<a class="quietLink" href="${seeMessages({ group: "types" })}">Message types ${icon("arrow")}</a></details>` +
     (!data.bins
       ? `<p class="noData">No messages or alerts recorded in this interval. ${params.has("period") || params.has("start") ? '<a href="#overview">Show all time</a>' : ""}</p>`
       : histogram(data) +
         `<div class="overviewGrid"><section>${sectionTitle("Recent alerts", linkTo("alerts", pickParams(rangeFields)))}
      ${data.raised.length ? data.raised.map(alertPreview).join("") : '<p class="noData">No alerts recorded in this interval.</p>'}</section>
-    ${inferred(data)}</div>
-    <section class="recent">${sectionTitle("Latest messages", seeMessages(), "Explore messages")}
-    ${messageTable(data.recent, false)}</section>`)
+     <section>${sectionTitle("Latest messages", seeMessages(), "Explore messages")}
+    ${recentMessages(data.recent)}</section></div>`)
   );
 }

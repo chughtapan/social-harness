@@ -1,11 +1,11 @@
 /** @file Synchronizes the timeline, selected message, speaker filters and text search. */
-// The timeline plots recorded message times, with the first receipt at zero.
 let current = 0,
   points = [],
   tx = null,
   drag = null,
   skipClick = false;
 const compact = () => matchMedia("(max-width: 850px)").matches;
+const narrowReader = () => matchMedia("(max-width: 970px)").matches;
 const txAll = (s, base = document) => [...base.querySelectorAll(s)];
 let logs = [],
   clocks = [],
@@ -45,7 +45,7 @@ function stampMarkup(i, pos, m) {
   const t = timing(i, pos);
   return `<small title="${timeDetail(t)}"><a data-jump="${m}" href="${path(view, selectionFor(m))}">M${m}</a> · <span class="stamp">${timeLabel(t)}</span></small>`;
 }
-function timeline(i, important) {
+function timeline(i, important, trace) {
   if (!positions[i].length) return "";
   const dots = positions[i]
     .map((pos, k) => {
@@ -68,7 +68,7 @@ function timeline(i, important) {
     .join("");
   return `<section class="timeBox chrono" aria-label="Conversation timeline" data-trace="${i}">
   <div class="txHead">
-   <button type="button" id="foldTime" aria-expanded="true" aria-controls="timeGrid">${icon("down")}<span>Timeline</span></button>
+   <button type="button" id="foldTime" aria-expanded="true" aria-controls="timeGrid">${icon("down")}<span>Timeline</span><small>${plural(trace.messages.length, "message")} · ${plural(trace.events.length, "event")}</small></button>
    <div class="txSettings">
     <label class="rowControl" hidden>Height <select id="laneCount" aria-label="Conversation track height"><option value="3">3 rows</option><option value="5">5 rows</option><option value="8">8 rows</option></select></label>
     <button type="button" id="tracks" aria-expanded="false" aria-controls="txPicker" class="timeTool" aria-label="Tracks · Filter conversations and speakers">${icon("tracks")}</button>
@@ -100,6 +100,10 @@ function timeline(i, important) {
     <div class="txRow" data-speaker="u"><label class="txTitle"><input type="checkbox" data-role="u" checked>Client</label><div class="surface"></div></div>
     <div class="txRow" data-speaker="a"><label class="txTitle"><input type="checkbox" data-role="a" checked>Server</label><div class="surface"></div></div>
    </div>
+   <div class="txRow">
+    <button class="txTitle" id="eventToggle" aria-controls="eventList" aria-expanded="${params.get("panel") === "events"}">${icon("down")}Events <span id="eventCount"></span></button>
+    <div id="eventMarks" role="group" aria-label="Events on the timeline"></div>
+   </div>
    <div class="txSelection" hidden></div>
    <div class="txBucket" hidden>${dots}</div>
   </div>
@@ -110,7 +114,8 @@ function timeline(i, important) {
     <p><b>Number</b> · These messages overlap at this zoom level. Select the number to choose a message.</p>
     <p>The overview shows the entire trace. Drag across the full overview to zoom. Drag the frame to pan, or either edge to resize. Fit all restores the full range and keeps the filters. With the frame focused, use left and right arrows to pan, + and − to zoom, or 0 to fit.</p>
     <p>Expand Conversations to see separate tracks. C1 means Conversation 1. Expand a track to see its speakers. Use Tracks to filter both panes.</p>
-    <p>Elapsed time starts at the first recorded message. Switch the ruler to UTC or message order. Speaker and conversation filters apply to both panes.</p>
+    <p>${deployment.mode === "shadow" ? "Times are recorded on the shadow copy." : "Message marks use the recorded receipt time."} Elapsed time starts at the earliest event. Switch the ruler to UTC or message order.</p>
+    <p>Choose an event to see its stored position and message. Close marks share a number. In message order, linked events sit with their message. Select a time difference in the event list to set a new reference.</p>
     <p>Drag to zoom or Shift-drag to pan. W and S zoom, A and D pan. F fits the current conversation. Choose Preview messages after Help. Left and right preview visible marks in message order. Home and End jump to the first and last. Enter selects a message or opens a group. In a group, use up and down, then Enter. Escape closes the card, then returns to Preview messages. Use left and right to move between conversation bands. Outside the timeline, arrows step through messages.</p>
   </div>
   <div class="txFloat" id="txList" hidden></div>
@@ -124,6 +129,7 @@ const localX = (v) => (v - tx.left) / tx.span;
 const inRange = (a, b) => b >= tx.left && a <= tx.left + tx.span;
 const visiblePoint = (t) => tx.selected.has(t.s) && tx.roles.has(t.role);
 const isOrder = () => tx.mode === "order";
+const minSpan = () => (isOrder() ? 3 : 1);
 const shownAt = (t) => (isOrder() ? t.m - 0.5 : t.at);
 function bounds(ts) {
   return isOrder()
@@ -131,9 +137,7 @@ function bounds(ts) {
     : [Math.min(...ts.map((t) => t.start)), Math.max(...ts.map((t) => t.stop))];
 }
 function setBounds() {
-  tx.total = isOrder()
-    ? tx.data.length
-    : Math.max(1, ...tx.data.map((t) => t.stop));
+  tx.total = isOrder() ? tx.data.length : tx.duration;
   tx.left = 0;
   tx.span = tx.total;
 }
@@ -146,7 +150,7 @@ function clockPosition(t) {
         tx.span < 1000 ? 3 : tx.span <= 45000 ? 1 : 0,
       );
 }
-function txInit() {
+function txInit(trace) {
   tx = null;
   drag = null;
   skipClick = false;
@@ -158,16 +162,20 @@ function txInit() {
     m: k + 1,
     el,
     key: el.dataset.key,
+    receipt: trace.messages[k].receipt.position,
   }));
   const groups = new Map();
   for (const t of data) {
     if (!groups.has(t.s)) groups.set(t.s, []);
     groups.get(t.s).push(t);
   }
+  shell.classList.toggle("single", groups.size === 1);
   tx = {
     i,
     shell,
     data,
+    trace,
+    ...eventTrack(trace, data),
     groups,
     selected: new Set(groups.keys()),
     roles: new Set(["u", "a"]),
@@ -175,7 +183,8 @@ function txInit() {
     opened: new Set(),
     expanded: false,
   };
-  if (data.every((t) => t.at === 0)) tx.mode = "order";
+  if (trace.events.every((e) => e.timestamp === data[0].epoch))
+    tx.mode = "order";
   tx.defaultMode = $("#clockMode").value = tx.mode;
   setBounds();
   renderTracks();
@@ -235,8 +244,8 @@ function txAxis(w) {
   const steps = order
     ? [1, 2, 5, 10, 20, 50, 100, 200]
     : [
-        100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000,
-        300000, 600000, 1200000,
+        1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 15000,
+        30000, 60000, 120000, 300000, 600000, 1200000,
       ];
   const step = steps.find((x) => x >= min) || Math.ceil(min);
   const formatted = (v) =>
@@ -246,6 +255,8 @@ function txAxis(w) {
         ? utcStamp(tx.data[0], v, tx.span < 1000 ? 3 : step < 1000 ? 1 : 0)
         : mmss(v, tx.span < 1000 ? 3 : step < 1000 ? 1 : 0);
   const ends = [formatted(at), formatted(order ? until - 0.00001 : until)];
+  // Endpoints are flush with the edge. Interior labels are centered on their ticks.
+  const edge = Math.max(...ends.map((label) => label.length)) * 12 + 8;
   const k = order ? 0.5 : -origin;
   let v = Math.ceil((at - k) / step) * step + k;
   const lines = [];
@@ -261,11 +272,7 @@ function txAxis(w) {
       );
       continue;
     }
-    if (
-      ends.includes(formatted(v)) ||
-      Math.min(x, 1 - x) * w < (utc ? 77 : order ? 36 : 55)
-    )
-      continue;
+    if (ends.includes(formatted(v)) || Math.min(x, 1 - x) * w < edge) continue;
     lines.push(`<span style="left:${pc(x)}">${formatted(v)}</span>`);
   }
   axis.innerHTML = individual
@@ -464,6 +471,7 @@ function updatePlot() {
   }
   txAxis(w);
   drawSessions(w);
+  drawEventTrack(w);
   const hold = $(".txBucket");
   for (const p of points) {
     p.hidden = true;
@@ -506,7 +514,7 @@ function updatePlot() {
   );
   const focusedTool = document.activeElement.closest(".timeTool");
   $("#zoomOut").disabled = !zoomed;
-  $("#zoomIn").disabled = tx.span <= (isOrder() ? 3 : 1000);
+  $("#zoomIn").disabled = tx.span <= minSpan();
   $("#fit").disabled = !zoomed;
   if (focusedTool?.disabled) {
     const next =
@@ -579,7 +587,7 @@ function paintCursor() {
   }
 }
 function setWindow(left, size) {
-  const span = limit(size, Math.min(tx.total, isOrder() ? 3 : 1000), tx.total);
+  const span = limit(size, Math.min(tx.total, minSpan()), tx.total);
   tx.left = limit(left, 0, tx.total - span);
   tx.span = span;
   updatePlot();
@@ -588,14 +596,23 @@ function zoomBy(factor, pivot = null) {
   const anchor =
     document.activeElement.closest(".node[data-members]")?.dataset.jump ||
     current;
-  const x = tx.data[anchor - 1] ? localX(shownAt(tx.data[anchor - 1])) : 0.5;
+  const item = tx.data[anchor - 1];
+  const x = item ? localX(selectedTime(item)) : 0.5;
   const frac = pivot ?? (x >= 0 && x <= 1 ? x : 0.5);
   const width = tx.span / factor;
-  setWindow(tx.left + frac * (tx.span - width), width);
+  let left = tx.left + frac * (tx.span - width);
+  if (pivot === null && !isOrder() && item && x >= 0 && x <= 1) {
+    const at = selectedTime(item);
+    left =
+      item.stop - item.start <= width
+        ? limit(left, item.stop - width, item.start)
+        : limit(left, at - width, at);
+  }
+  setWindow(left, width);
 }
 function followPlot(m, center = false) {
   if (!tx || !tx.data[m - 1]) return;
-  const at = shownAt(tx.data[m - 1]);
+  const at = selectedTime(tx.data[m - 1]);
   if (center || !inRange(at, at)) setWindow(at - tx.span / 2, tx.span);
   else paintCursor();
 }
@@ -619,6 +636,16 @@ function focusSession(sid) {
 function syncPoint(m) {
   if (!points.length || !points[m - 1]) return;
   current = m;
+  const end = $("#endComparison");
+  if (end) {
+    const receipt = tx.trace.messages[m - 1].receipt;
+    end.href = path(view, {
+      ...withoutReader,
+      id: receipt.conversationId,
+      event: receipt.position,
+      pair: null,
+    });
+  }
   if ($("#within")) matchPosition();
 
   const previous = $(".paper .message.isCurrent");
@@ -634,9 +661,10 @@ function syncPoint(m) {
     if (on) el.setAttribute("aria-current", "location");
     else el.removeAttribute("aria-current");
   });
+  if (tx?.ready) syncEvents(m);
   followPlot(m);
 }
-function initDesk() {
+function initDesk(trace, selectFirst) {
   points = Array.from(document.querySelectorAll(".node[data-jump]"));
   hits = [];
   current = 0;
@@ -644,8 +672,8 @@ function initDesk() {
     tx = null;
     return;
   }
-  txInit();
-  syncPoint(1);
+  txInit(trace);
+  if (selectFirst) syncPoint(1);
 }
 function reveal(pos, focus = false) {
   const el = $('[data-pos="' + pos + '"]');
@@ -708,7 +736,7 @@ document.addEventListener("click", (e) => {
     e.preventDefault();
     dismissTip();
     jumpToMessage(+a.dataset.jump);
-    if (a.matches(".matchCard")) {
+    if (a.matches(".matchCard,.mTag")) {
       $(".paper .message.isCurrent")?.focus({ preventScroll: true });
     }
     return;
@@ -746,9 +774,9 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.matches("input,select,textarea,summary,.resizer")) return;
-  if (!points.length) return;
+  if (!points.length || e.target.closest(".log")) return;
   if (e.target.closest(".msgChoices")) {
-    const choices = txAll(".msgChoices [data-pick]");
+    const choices = txAll(".msgChoices [data-pick], .msgChoices [data-event]");
     const i = choices.indexOf(e.target);
     const index = {
       ArrowUp: i - 1,
@@ -765,11 +793,15 @@ document.addEventListener("keydown", (e) => {
     }
     return;
   }
-  const mark = e.target.closest(".node[data-members],.txBand");
+  const mark = e.target.closest(".node[data-members],.txBand,.eventMark");
   if (mark && ["Home", "End", "ArrowLeft", "ArrowRight"].includes(e.key)) {
     e.preventDefault();
     const band = mark.matches(".txBand");
-    const marks = band ? txAll(".groupBands .txBand") : visibleMarks();
+    const marks = band
+      ? txAll(".groupBands .txBand")
+      : mark.matches(".eventMark")
+        ? txAll(".eventMark")
+        : visibleMarks();
     const i = marks.indexOf(mark);
     const next =
       e.key === "Home"
@@ -778,7 +810,7 @@ document.addEventListener("keydown", (e) => {
           ? marks.at(-1)
           : marks[i + (e.key === "ArrowLeft" ? -1 : 1)];
     if (!next) return;
-    if (band) {
+    if (band || mark.matches(".eventMark")) {
       mark.tabIndex = -1;
       next.tabIndex = 0;
     }
@@ -883,7 +915,12 @@ document.addEventListener("pointerover", (e) => {
 });
 document.addEventListener("focusin", (e) => {
   const choices = $("#txList:not([hidden]) .msgChoices");
-  if (choices && !e.target.closest("#txList")) hideMenus();
+  if (
+    choices &&
+    !e.target.closest("#txList") &&
+    !$("#txList").ref?.contains(e.target)
+  )
+    hideMenus();
   if (e.target.matches(".node[data-members]:focus-visible"))
     inspectMark(e.target, true);
 });
@@ -982,12 +1019,15 @@ function pop(id, from, html = null) {
   if (id === "txHelp") el.focus({ preventScroll: true });
   if (id === "txPicker")
     el.querySelector("button[data-restore]")?.focus({ preventScroll: true });
-  if (id === "txList")
-    el
-      .querySelector("button[data-pick],button[data-focus]")
-      ?.focus({ preventScroll: true });
   positionFloat(el, from);
   el.scrollTop = 0;
+  if (id === "txList") {
+    const choice = el.querySelector(
+      'button[data-pick],button[data-focus],button[data-event][tabindex="0"]',
+    );
+    choice?.focus({ preventScroll: true });
+    choice?.scrollIntoView({ block: "nearest" });
+  }
 }
 function trackOptions() {
   const role = (k) =>
@@ -1097,7 +1137,7 @@ document.addEventListener("change", (e) => {
       if (range.length) {
         const [start, end] = bounds(range);
         const margin = isOrder() ? 0 : Math.max(100, (end - start) * 0.025);
-        const size = Math.max(isOrder() ? 3 : 1000, end - start + 2 * margin);
+        const size = Math.max(minSpan(), end - start + 2 * margin);
         setWindow((start + end - size) / 2, size);
         return;
       }
@@ -1122,7 +1162,8 @@ document.addEventListener(
     if (!tx) return;
     const t = e.target,
       b = t.closest("button");
-    if (!t.closest(".txFloat,#tracks,#timingHelp,.node,.txBand")) hideMenus();
+    if (!t.closest(".txFloat,#tracks,#timingHelp,.node,.txBand,.eventMark"))
+      hideMenus();
     if (!b || !b.closest(".chrono")) return;
     if (skipClick && e.detail) {
       skipClick = false;
@@ -1298,7 +1339,7 @@ document.addEventListener("pointermove", (e) => {
   }
   const dx = (e.clientX - x) / box.width;
   if (mode === "start" || mode === "end") {
-    const min = Math.min(tx.total, isOrder() ? 3 : 1000);
+    const min = Math.min(tx.total, minSpan());
     const delta = dx * tx.total;
     const start = mode === "start" ? limit(lo + delta, 0, lo + span - min) : lo;
     const end =
@@ -1480,7 +1521,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 document.addEventListener("click", (e) => {
-  if (e.target.id === "returnTop" || e.target.id === "top") {
+  if (e.target.id === "returnTop") {
     $("main").focus({ preventScroll: true });
     $(".transcript")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
@@ -1515,6 +1556,9 @@ function syncSessions() {
   const stamp = [...tx.selected].join(",") + "|" + [...tx.roles].join(",");
   if (tx.applied === stamp) return;
   tx.applied = stamp;
+  tx.visibleRecords = tx.records.filter((r) =>
+    r.item ? visiblePoint(r.item) : tx.selected.has(r.s),
+  );
   const paper = $(".paper");
   if (!paper) return;
   if (!tx.data.some(visiblePoint)) {
@@ -1529,16 +1573,21 @@ function syncSessions() {
     el.hidden = el.dataset.m ? !inSessions(+el.dataset.m) : !tx.selected.has(s);
   }
   if ($("#within")) highlight(false);
-  if (!current) return;
+  if (!current) {
+    if (tx.ready) syncEvents(0);
+    return;
+  }
   const shown = new Set(
     txAll(".paper .message:not([hidden])").map((el) => Number(el.dataset.m)),
   );
   const candidates = messageOptions().filter((t) => shown.has(t.m));
   if (!candidates.length) {
+    if (tx.ready) syncEvents(0);
     return;
   }
   if (!candidates.some((t) => t.m === current)) {
-    const nearest = candidates.reduce((a, b) =>
+    const same = candidates.filter((t) => t.s === tx.data[current - 1]?.s);
+    const nearest = (same.length ? same : candidates).reduce((a, b) =>
       Math.abs(a.m - current) <= Math.abs(b.m - current) ? a : b,
     );
     jumpToMessage(nearest.m);
@@ -1586,7 +1635,7 @@ document.addEventListener("keydown", (e) => {
     s: () => zoomBy(0.5),
     a: () => setWindow(tx.left - 0.25 * tx.span, tx.span),
     d: () => setWindow(tx.left + 0.25 * tx.span, tx.span),
-    f: () => focusSession(tx.data[current - 1].s),
+    f: () => focusSession(tx.data[current - 1]?.s),
     "?": () => $("#timingHelp").click(),
   };
   if (Object.hasOwn(actions, key)) {

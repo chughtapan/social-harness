@@ -7,6 +7,7 @@ const pages = {
   configuration: { title: "Configuration", icon: "tracks" },
   telemetry: { title: "Telemetry", icon: "pulse" },
 };
+icons.find = "M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0";
 icons.pulse = "M2 12h5l3-9 4 18 3-9h5";
 icons.arrow = "M5 12h14m-6-6 6 6-6 6";
 icons.clock = "M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0";
@@ -98,35 +99,54 @@ function heading(title, extra = "", tools = "") {
 function sectionTitle(title, target, label = "View all") {
   return `<div class="sectionTitle"><h2>${escapeHTML(title)}</h2>${target ? `<a href="${target}">${escapeHTML(label)} ${icon("arrow")}</a>` : ""}</div>`;
 }
-function table(labels, rows, empty, classes = "") {
+function table(labels, rows, empty, classes = "", preview = 0) {
   if (!rows.length) return `<p class="noData">${escapeHTML(empty)}</p>`;
-  return `<table class="records ${classes}"><thead><tr>${labels.map((label) => `<th scope="col">${escapeHTML(label)}</th>`).join("")}</tr></thead>
-  <tbody>${rows.map((row) => `<tr>${row.map((cell, j) => `<td data-label="${escapeHTML(labels[j])}"><div>${cell}</div></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const header = labels
+    .map((label) => `<th scope="col">${escapeHTML(label)}</th>`)
+    .join("");
+  const body = rows.map((row, i) => {
+    const toggle = preview
+      ? `<button class="rowDetails" type="button" aria-label="Details for row ${i + 1}" aria-expanded="false">${icon("down")}</button>`
+      : "";
+    const cells = row.map(
+      (cell, j) =>
+        `<td data-label="${escapeHTML(labels[j])}"${preview && j >= preview ? ' class="extraField"' : ""}><div>${cell}</div>${j === 0 ? toggle : ""}</td>`,
+    );
+    return `<tr>${cells.join("")}</tr>`;
+  });
+  return `<table class="records ${classes}"><thead><tr>${header}</tr></thead><tbody>${body.join("")}</tbody></table>`;
 }
+main.addEventListener("click", (event) => {
+  const button = event.target.closest(".rowDetails");
+  if (button)
+    button.setAttribute(
+      "aria-expanded",
+      String(button.getAttribute("aria-expanded") !== "true"),
+    );
+});
 function selectMenu(name, label, items, value = params.get(name) || "") {
   return `<label>${escapeHTML(label)}<select name="${name}">${items.map(([id, title]) => `<option value="${escapeHTML(id)}"${String(id) === value ? " selected" : ""}>${escapeHTML(title)}</option>`).join("")}</select></label>`;
 }
 function searchBox(hint) {
-  return `<label class="searchBox">Search<input type="search" autocomplete="off" name="q" value="${escapeHTML(params.get("q") || "")}" placeholder="${escapeHTML(hint)}"></label>`;
+  return `<label class="searchBox"><span>Search</span><input type="search" autocomplete="off" name="q" value="${escapeHTML(params.get("q") || "")}" placeholder="${escapeHTML(hint)}"></label>`;
 }
 function buttons() {
   return '<button type="submit" class="go">Search</button><button type="reset" id="reset">Reset</button>';
 }
-function typeLink(t, source = "inferred", keepRange = false) {
+function typeSource(source) {
+  return source === "declared" ? "Sender" : "Harness";
+}
+function typeLink(t, source = "inferred") {
   if (!t) return "—";
   const range =
-    view === "explore" || view === "conversations"
-      ? messageQuery()
-      : keepRange
-        ? pickParams(rangeFields)
-        : {};
+    view === "explore" || view === "conversations" ? messageQuery() : {};
   const url = linkTo("explore", {
     ...range,
     source,
     norm: t.norm,
     kind: t.type,
   });
-  return `<a class="typeRef" href="${url}" title="Show ${source} messages">${typeLabel(t)}</a>`;
+  return `<a class="typeRef" href="${url}" title="Message type from ${typeSource(source)}">${typeLabel(t)}</a>`;
 }
 function senderLabel(sender) {
   return sender
@@ -248,6 +268,20 @@ main.addEventListener("input", (e) => {
   if (e.target.name === "compare")
     for (const link of form.querySelectorAll("[data-period]"))
       link.href = periodUrl(link.dataset.period, e.target.checked);
+});
+main.addEventListener("input", (e) => {
+  const form = e.target.closest("form.filters");
+  if (!form) return;
+  const search = form.elements.q;
+  const pending =
+    search.value.trim() !== search.defaultValue ||
+    [...form.querySelectorAll("select")].some(
+      (field) => !field.selectedOptions[0]?.defaultSelected,
+    );
+  form.classList.toggle("pending", pending);
+  form.querySelector(".go").textContent = pending ? "Apply filters" : "Search";
+  const count = $(".overviewStats");
+  if (count) count.classList.toggle("pending", pending);
 });
 main.addEventListener("submit", (e) => {
   const form = e.target;

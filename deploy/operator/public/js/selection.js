@@ -1,20 +1,24 @@
 /** @file Keeps timeline and message selections in reader links and restores navigation history. */
-const startCollapsed = () => view === "alerts" || params.has("pair");
-const readerFields = [
-  "msg",
-  "at",
-  "record",
-  "origin",
-  "panel",
+const startCollapsed = () =>
+  params.get("panel") !== "events" && (view === "alerts" || params.has("pair"));
+const clockFields = [
   "find",
   "scale",
   "begin",
   "span",
   "speaker",
   "tracks",
-  "timeline",
   "lanes",
   "opened",
+];
+const readerFields = [
+  "msg",
+  "at",
+  "record",
+  "origin",
+  "panel",
+  "timeline",
+  ...clockFields,
   "only",
   "reveal",
   "layout",
@@ -28,13 +32,13 @@ history.scrollRestoration = "manual";
 
 function readingState() {
   const m = $(".paper .message.isCurrent");
-  if (!tx || !m) return {};
+  if (!tx) return {};
   const focused = tx.selected.size < tx.groups.size;
   const zoomed = tx.span < tx.total;
   const expanded = !$("#timeGrid").hidden;
   return {
-    msg: m.dataset.m,
-    at: m.dataset.receipt,
+    msg: m?.dataset.m || null,
+    at: m?.dataset.receipt || null,
     find: $("#within").value,
     scale: tx.defaultMode === tx.mode ? null : tx.mode,
     begin: zoomed ? tx.left : null,
@@ -58,10 +62,8 @@ function rememberReader() {
   params.delete("reveal");
   const hash = path(view);
   if (hash !== location.hash) history.replaceState(history.state, "", hash);
-  for (const a of txAll("[data-panel]")) {
-    const panel = a.dataset.panel;
-    const layout = a.dataset.layout ?? params.get("layout");
-    a.href = path(view, { panel, layout, record: null });
+  for (const a of txAll("[data-layout]")) {
+    a.href = path(view, { layout: a.dataset.layout });
   }
 }
 function deferSave() {
@@ -84,7 +86,7 @@ function restoreTimeline() {
   if (ids.length) tx.selected = new Set(ids);
   const speaker = params.get("speaker");
   if (speaker === "a" || speaker === "u") tx.roles = new Set([speaker]);
-  tx.expanded = params.get("lanes") === "open";
+  tx.expanded = tx.groups.size > 1 && params.get("lanes") === "open";
   tx.opened = new Set(indexes("opened"));
   const span = Number(params.get("span")),
     left = Number(params.get("begin"));
@@ -93,9 +95,8 @@ function restoreTimeline() {
   else updatePlot();
   stampRows();
   if (
-    params.has("timeline")
-      ? params.get("timeline") === "closed"
-      : startCollapsed()
+    params.get("timeline") === "closed" ||
+    (!params.has("timeline") && startCollapsed())
   )
     $("#foldTime").click();
 }
@@ -107,7 +108,15 @@ function rememberPlace() {
     el.open && !el.matches(".rangePicker") ? [i] : [],
   );
   history.replaceState(
-    { opened, top: scrollY, inside: $(".transcript")?.scrollTop },
+    {
+      opened,
+      top: scrollY,
+      inside: $(".transcript")?.scrollTop,
+      events: $(".log")?.scrollTop,
+      rows: txAll(".rowDetails").flatMap((b, i) =>
+        b.getAttribute("aria-expanded") === "true" ? [i] : [],
+      ),
+    },
     "",
   );
   if (!$(".reading")) listPositions.set(location.hash, scrollY);
@@ -117,6 +126,11 @@ function restorePlace() {
   if (state?.opened) {
     const all = txAll("main details");
     for (const i of state.opened) if (all[i]) all[i].open = true;
+    const rows = txAll(".rowDetails");
+    for (const i of state.rows || [])
+      rows[i]?.setAttribute("aria-expanded", "true");
+    if ($(".log") && state.events !== undefined)
+      $(".log").scrollTop = state.events;
     const box = $(".transcript");
     if (box && state.inside !== undefined) box.scrollTop = state.inside;
     window.scrollTo(0, state.top);
@@ -132,13 +146,14 @@ document.addEventListener(
       return;
     if (tx) {
       rememberReader();
-      if (a.hasAttribute("data-record-target")) {
-        a.href = path(view, {
-          panel: "events",
-          record: a.dataset.recordTarget,
-          msg: a.closest(".message").dataset.m,
-          at: a.closest(".message").dataset.receipt,
-        });
+      if (a.hasAttribute("data-clock")) {
+        const to = new URLSearchParams(a.hash.split("?")[1]);
+        for (const key of clockFields) to.delete(key);
+        a.href = path(
+          view,
+          { ...pickParams(clockFields), timeline: "open" },
+          to,
+        );
       }
     }
     if (!e.metaKey && !e.ctrlKey) rememberPlace();

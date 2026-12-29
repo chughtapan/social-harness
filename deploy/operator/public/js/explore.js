@@ -33,7 +33,7 @@ function refinements(data) {
   }
   if (params.has("source")) {
     chip(
-      `${params.get("source")} · ${params.get("norm")} / ${params.get("kind")}`,
+      `${typeSource(params.get("source"))} · ${params.get("norm")} / ${params.get("kind")}`,
       { source: null, norm: null, kind: null },
     );
   }
@@ -80,7 +80,7 @@ function refinements(data) {
     }
   }
   const problem = conflictingFilters()
-    ? `<div class="filterConflict" role="status">An inferred type requires a match. <a href="${nextQuery({ source: null, norm: null, kind: null })}">Remove the type filter</a> or <a href="${nextQuery({ run: null })}">clear the inference filter</a>.</div>`
+    ? `<div class="filterConflict" role="status">A type from the harness requires a match. <a href="${nextQuery({ source: null, norm: null, kind: null })}">Remove the type filter</a> or <a href="${nextQuery({ run: null })}">clear the type check filter</a>.</div>`
     : "";
   return (
     (tags.length ? `<div class="chips">${tags.join("")}</div>` : "") + problem
@@ -114,13 +114,13 @@ const menus = [
   ],
   [
     "run",
-    "Inference",
+    "Type check",
     [
       ["", "All messages"],
-      ["recorded", "Run recorded"],
-      ["matched", "With a match"],
-      ["empty", "No matching type"],
-      ["absent", "Text without a run"],
+      ["recorded", "Check recorded"],
+      ["matched", "Type matched"],
+      ["empty", "No match"],
+      ["absent", "No check recorded"],
     ],
   ],
   [
@@ -134,9 +134,20 @@ const menus = [
   ],
 ];
 function messageFilters(data) {
-  return `<form class="filters" role="search">${searchBox("Message, type, agent or ID")}
-    ${menus.map((m) => selectMenu(...m)).join("")}${buttons()}</form>${refinements(data)}`;
+  const active = menus.filter(([field]) => params.has(field)).length;
+  const expanded = active > 0;
+  return `<form class="filters messageSearch" role="search">${searchBox("Message, type, agent or ID")}
+    <button type="button" id="filters" aria-expanded="${expanded}" aria-controls="filterFields">${icon("tracks")} Filters${active ? " · " + active : ""}</button>
+    <div id="filterFields" ${expanded ? "" : "hidden"}>${menus.map((m) => selectMenu(...m)).join("")}</div>
+    ${buttons()}</form>${refinements(data)}`;
 }
+main.addEventListener("click", (event) => {
+  const button = event.target.closest("#filters");
+  if (!button) return;
+  const fields = $("#filterFields");
+  fields.hidden = !fields.hidden;
+  button.setAttribute("aria-expanded", String(!fields.hidden));
+});
 function resultCount(data, word) {
   return countText(data.total) + " " + word + (data.total === 1 ? "" : "s");
 }
@@ -169,21 +180,17 @@ function inferenceCell(row) {
       return row.inferred.map((t) => typeLink(t)).join(" · ");
     return '<span class="muted">No matching type</span>';
   }
-  return row.absent ? "No run recorded" : "—";
+  return row.absent ? "No check recorded" : "—";
 }
-function messageTable(items, detail = true) {
+function messageTable(items) {
   const q = params.get("q") || "";
   const rows = items.map((r) => {
-    const url = detail
-      ? messageUrl(r, { pin: null, pinAt: null })
-      : linkTo("conversations", { id: r.id, event: r.event });
-    const prompt = `<a class="preview" href="${url}">${textPreview(r, q, detail ? 240 : 122)}</a>`;
+    const url = messageUrl(r, { pin: null, pinAt: null });
+    const prompt = `<a class="preview" href="${url}">${textPreview(r, q, 240)}</a>`;
     const feedback = r.feedback?.length
       ? `<div class="detail">Feedback · ${textPreview({ body: r.feedback.join(" · ") }, q)}</div>`
       : "";
-    const record = detail
-      ? `<div class="ids">${formatText(r.id, q)} · ${formatText(r.mid, q)}</div>${compareLink(r)}`
-      : "";
+    const record = `<div class="ids">${formatText(r.id, q)} · ${formatText(r.mid, q)}</div>${compareLink(r)}`;
     const alerts = (r.alert_ids || [])
       .map(
         (id) =>
@@ -191,15 +198,11 @@ function messageTable(items, detail = true) {
       )
       .join(" ");
     return [
-      shortTime(r.ms, detail ? 3 : 0),
+      shortTime(r.ms, 3),
       senderLabel(r.sender),
       prompt + feedback + record,
-      ...(detail
-        ? [
-            clientLink(r.client),
-            typeLink({ norm: r.norm, type: r.kind }, "declared"),
-          ]
-        : []),
+      clientLink(r.client),
+      typeLink({ norm: r.norm, type: r.kind }, "declared"),
       resultLabel(r.result) +
         `<div class="detail">${r.delivered ? "Delivered" : "No delivery"}</div>`,
       inferenceCell(r) + (alerts ? `<div>${alerts}</div>` : ""),
@@ -210,13 +213,15 @@ function messageTable(items, detail = true) {
       "Received · UTC",
       "Sender",
       "Message",
-      ...(detail ? ["Client Agent", "Declared"] : []),
+      "Client Agent",
+      "Type from sender",
       "Firewall",
-      "Inferred",
+      "Harness match",
     ],
     rows,
     noRows,
-    detail ? "messagesTable" : "recentTable",
+    "messagesTable",
+    3,
   );
 }
 function conversationTable(items) {
@@ -228,7 +233,7 @@ function conversationTable(items) {
       "Messages",
       "From server",
       "Blocked",
-      "Inferred",
+      "Type matches",
       "Last · UTC",
     ],
     items.map((r) => {
@@ -240,12 +245,13 @@ function conversationTable(items) {
         `${r.received}${r.alerts ? `<div class="detail"><a class="alertLink" href="${linkTo("alerts", { conversation: r.id })}">${plural(r.alerts, "alert")}</a></div>` : ""}`,
         r.replies,
         r.blocked,
-        `${r.runs - r.empty}<div class="detail">${plural(r.runs, "run")}</div>`,
+        `${r.runs - r.empty}<div class="detail">${plural(r.runs, "check")}</div>`,
         shortTime(r.latest),
       ];
     }),
     noRows,
     "conversationsTable",
+    3,
   );
 }
 function clientTable(items) {
@@ -256,7 +262,7 @@ function clientTable(items) {
       "Messages",
       "From server",
       "Blocked",
-      "Inference runs",
+      "Type checks",
       "With alert",
       "Latest · UTC",
     ],
@@ -275,7 +281,24 @@ function clientTable(items) {
     }),
     noRows,
     "clientTable",
+    3,
   );
+}
+function typeCounts(summary) {
+  if (!summary?.messages) return "";
+  const { messages, matched, absent } = summary;
+  const groups = [
+    ["matched", matched, "Matched by harness"],
+    ["empty", messages - matched - absent, "No match"],
+    ["absent", absent, "No check recorded"],
+  ];
+  const link = ([run, n, label]) => {
+    const value = `<strong>${countText(n)}</strong> ${label}`;
+    return n
+      ? `<a href="${linkTo("explore", { ...messageQuery(), run })}">${value}</a>`
+      : `<span>${value}</span>`;
+  };
+  return `<div class="coverage"><b>${plural(messages, "delivered text message")}</b>${groups.map(link).join("")}</div>`;
 }
 function typeTable(items) {
   return table(
@@ -289,7 +312,7 @@ function typeTable(items) {
       "Conversations",
       "Latest · UTC",
     ],
-    items.map((t) => {
+    items.map((t, i) => {
       const dest = linkTo("explore", {
         ...messageQuery(),
         source: t.source,
@@ -297,9 +320,11 @@ function typeTable(items) {
         kind: t.kind,
       });
       return [
-        t.source === "inferred" ? "Inferred" : "Declared",
+        t.source === items[i - 1]?.source
+          ? `<span class="repeatSource">${typeSource(t.source)}</span>`
+          : typeSource(t.source),
         `<a class="typeRef" href="${dest}">${typeLabel({ norm: t.norm, type: t.kind })}</a>`,
-        `<a href="${dest}">${countText(t.received)}</a>`,
+        `<a href="${dest}">${countText(t.received)}<span class="countUnit">${t.received === 1 ? "message" : "messages"}</span></a>`,
         t.received - t.replies,
         t.replies,
         t.clients,
@@ -308,13 +333,19 @@ function typeTable(items) {
       ];
     }),
     noRows,
+    "typeTable",
+    3,
   );
 }
 function eventTable(items) {
   return table(
     ["Event", "Time · UTC", "Event type", "Conversation", "Message ID", "Data"],
     items.map((r) => {
-      const u = messageUrl(r, { panel: "events", record: r.event });
+      const u = messageUrl(r, {
+        panel: "events",
+        record: r.event,
+        only: "event",
+      });
       return [
         `<a href="${u}">${r.event}</a>`,
         shortTime(r.ms, 3),
@@ -333,6 +364,7 @@ function eventTable(items) {
     }),
     noRows,
     "eventTable",
+    3,
   );
 }
 function eventFilters(data) {
@@ -365,6 +397,7 @@ function explore(data, before, previous) {
     navGroups() +
     (group === "events" ? eventFilters(data) : messageFilters(data)) +
     (group === "messages" ? comparing() : "") +
+    (group === "types" ? typeCounts(data.coverage) : "") +
     (data.linked
       ? '<div class="tableMeta">Events linked to matching messages · Time range applies to receipt</div>'
       : "") +
@@ -378,7 +411,7 @@ function conversations(data, before, previous) {
     comparePeriod(before, previous, data.total) +
     messageFilters(data) +
     comparing() +
-    `<div class="tableMeta"><span>Counts reflect matching messages. Alerts and closure cover each full conversation.</span><a href="${linkTo("explore", pickParams(queryFields))}">View messages ${icon("arrow")}</a></div>` +
+    `<div class="tableMeta"><span>${params.has("q") || menus.some(([k]) => params.has(k)) || params.has("source") ? "Matching messages · alerts across the conversation" : ""}</span><a href="${linkTo("explore", pickParams(queryFields))}">View messages ${icon("arrow")}</a></div>` +
     (conflictingFilters() ? "" : conversationTable(data.items)) +
     pagination(data)
   );

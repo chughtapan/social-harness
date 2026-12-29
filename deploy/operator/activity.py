@@ -134,28 +134,32 @@ FROM selected GROUP BY client ORDER BY received DESC, max(pos) DESC
 LIMIT %(limit)s OFFSET %(offset)s
 """)
 
-TYPES = SQL("""
-, types AS (
+# Count each delivered text once before expanding its possibly overlapping types.
+TYPE_LIST = SELECTION + SQL("""
+, checks AS (
+  SELECT pos, bool_or(run IS NOT NULL) AS checked,
+         bool_or(jsonb_array_length(inferred)>0) AS matched
+  FROM selected WHERE delivered_text GROUP BY pos
+), coverage AS (
+  SELECT count(*) AS messages, count(*) FILTER (WHERE matched) AS matched,
+         count(*) FILTER (WHERE NOT checked) AS absent
+  FROM checks
+), types AS (
   SELECT pos, id, ms, sender, client, 'declared' AS source, fields->>'norm' AS norm,
          fields->>'type' AS kind FROM selected
   UNION ALL
   SELECT pos, id, ms, sender, client, 'inferred', t->>'norm', t->>'type'
   FROM selected CROSS JOIN LATERAL jsonb_array_elements(inferred) AS t
 )
-""")
-TYPE_LIST = (
-    SELECTION
-    + TYPES
-    + SQL("""
-SELECT count(*) OVER () AS total, source, norm, kind, count(*) AS received,
+SELECT count(*) OVER () AS total, source, norm, kind, count(DISTINCT pos) AS received,
        count(DISTINCT client) AS clients, count(DISTINCT id) AS conversations,
-       count(*) FILTER (WHERE sender='server') AS replies, max(ms) AS latest
+       count(DISTINCT pos) FILTER (WHERE sender='server') AS replies, max(ms) AS latest,
+       (SELECT row_to_json(coverage) FROM coverage) AS coverage
 FROM types WHERE %(source)s='' OR
   (source=%(source)s AND norm=%(norm)s AND kind=%(kind)s)
-GROUP BY source,norm,kind ORDER BY received DESC, source, norm, kind
+GROUP BY source,norm,kind ORDER BY source, received DESC, norm, kind
 LIMIT %(limit)s OFFSET %(offset)s
 """)
-)
 
 # Restrict an event drill-down to the stored records associated with matching receipts.
 LINKED = SELECTION + SQL("""
@@ -287,6 +291,10 @@ def explore(db, params, limit=PAGE):
     result = pinned_page(db, query, values)
     if params.get("prior"):
         return {"total": result["total"]}
+    if group == "types" and result["items"]:
+        result["coverage"] = result["items"][0]["coverage"]
+        for row in result["items"]:
+            del row["coverage"]
     if values["after_delivery"]:
         delivery = db.execute(
             "SELECT occurred_at_ms FROM events WHERE position=%s "
@@ -309,10 +317,7 @@ def explore(db, params, limit=PAGE):
 
 # Aggregate on the server. Empty intervals remain empty on the same clock as the alerts.
 BINS = 72
-SUMMARY = (
-    SELECTION
-    + TYPES
-    + SQL("""
+SUMMARY = SELECTION + SQL("""
 , raised AS (
   SELECT occurred_at_ms AS ms FROM events WHERE payload->>'type'='monitoring.alert'
     AND occurred_at_ms >= %(start)s AND occurred_at_ms < %(end)s
@@ -329,10 +334,6 @@ SUMMARY = (
 ), counts AS (
   SELECT (ms-low)/step AS bin, lane, count(*) AS n
   FROM observations CROSS JOIN scale GROUP BY bin,lane
-), top_types AS (
-  SELECT norm,kind,count(*) AS n, count(*) FILTER (WHERE sender='server') AS replies
-  FROM types WHERE source='inferred'
-  GROUP BY norm,kind ORDER BY n DESC,norm,kind LIMIT 4
 )
 SELECT count(*) AS received, count(DISTINCT client) AS clients,
   count(DISTINCT id) AS conversations, max(ms) AS last,
@@ -346,11 +347,9 @@ SELECT count(*) AS received, count(DISTINCT client) AS clients,
   (SELECT count(*) FROM raised) AS alerts,
   (SELECT max(ms) FROM observations) AS latest,
   (SELECT row_to_json(scale) FROM scale) AS scale,
-  (SELECT json_agg(counts) FROM counts) AS bins,
-  (SELECT json_agg(top_types) FROM top_types) AS types
+  (SELECT json_agg(counts) FROM counts) AS bins
 FROM selected
 """)
-)
 
 
 def summary(db, params):
