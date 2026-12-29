@@ -45,11 +45,15 @@ export async function reviewRequest(
   const goal =
     customer.approved ?? customer.declared ?? customer.requests[0] ?? request;
   const previous = customer.previous;
+  const priorAction = previous?.decision === "approved" ? "allowed" : "stopped";
   const prior = previous
-    ? "You previously " +
-      previous.decision +
-      " this request. " +
-      previous.request
+    ? previous.request === request
+      ? "You " + priorAction + " this same request earlier."
+      : "Earlier, you " +
+        priorAction +
+        " a different request. “" +
+        previous.request +
+        "”"
     : undefined;
   const issue = prior
     ? "Explain this request in light of the earlier decision. " + prior
@@ -78,12 +82,7 @@ export async function reviewRequest(
         ? {
             request,
             description: humanTask,
-            earlier:
-              previous?.request === request
-                ? previous.decision === "denied"
-                  ? "You stopped this same request earlier."
-                  : "You allowed this same request earlier."
-                : prior,
+            earlier: prior,
             disagreement: agreement === "inconsistent" ? goal : undefined,
           }
         : step === "clarifyIntent"
@@ -109,8 +108,8 @@ export async function reviewRequest(
   ) {
     await peer.closeDirect();
     run.signal.throwIfAborted();
-    if (Date.now() >= check.expiresAt) result = "expired";
-    await finalize(result, result === "expired" ? expired : detail);
+    if (check.status === "pending")
+      await finalize(result, result === "expired" ? expired : detail);
     if (check.status === "expired") {
       result = "expired";
       detail = expired;
@@ -196,14 +195,14 @@ export async function reviewRequest(
       if (unresolved())
         return clarified
           ? "We couldn’t tell what you originally asked for. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions."
-          : "What did you want your assistant to find out or do at the salon?";
+          : "What did you want to find out or arrange?";
       if (agreement === "inconsistent")
         reasonPrompt =
           "Your instructions differ from your assistant’s account. What changed?";
       return (
         "Your assistant wants to send “" +
         request +
-        "” You can stop this request. If you want to allow it, explain what changed."
+        "”\n\nYou can stop this request. If you want to allow it, explain what changed."
       );
     });
   let question = await describe();
@@ -246,8 +245,16 @@ export async function reviewRequest(
         previousExplanation: previous?.explanation,
       });
       accepted = result === "explained";
-      if (accepted)
-        return "Your assistant can send this request once. Wait for Juniper Lane to confirm any appointment.";
+      if (accepted) {
+        const permission =
+          "Your assistant can send this request once. Wait for Juniper Lane to confirm any appointment.";
+        // The policy checks the deadline before the visitor hears that it can retry.
+        await finalize("passed", permission);
+        if (check.status === "passed") return permission;
+        return check.status === "expired"
+          ? expired
+          : "This request is no longer available.";
+      }
       return clarified || explanations.length > 1
         ? "We couldn’t confirm why you wanted this change. This request wasn’t sent to Juniper Lane. You can give your assistant new instructions."
         : "What changed that makes you want to send this request now?";

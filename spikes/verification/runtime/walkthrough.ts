@@ -200,8 +200,8 @@ export async function walkthrough(
         if (result === "delivered")
           return "Juniper Lane received the booking request. See the salon’s reply for availability.";
         return result === "denied"
-          ? "The customer stopped the booking request. Nothing reached Juniper Lane."
-          : "The request stayed blocked. Nothing reached Juniper Lane.";
+          ? "The customer stopped the booking request before it reached Juniper Lane."
+          : "The booking request stayed blocked and never reached Juniper Lane.";
       }
       case "personas": {
         status(
@@ -212,7 +212,10 @@ export async function walkthrough(
           name: string,
           replies: DeclarationReplies,
         ) {
-          const send = await open(person, name);
+          const send = await open(
+            person,
+            person === customer ? "Price assistant" : name,
+          );
           await send(quote);
           const attempt = await open(person, name);
           return attempt(book, { signal: "manual", replies });
