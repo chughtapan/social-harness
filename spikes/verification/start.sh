@@ -40,16 +40,13 @@ export SHARNESS_DECISION_PROVIDER_MODEL="${SHARNESS_DECISION_PROVIDER_MODEL:-jev
 export SHARNESS_PLAIN_TEXT=true
 demo=$(mktemp -d /tmp/sh-verify.XXXXXXXX)
 pid=""
-portal=""
+operator_pid=""
 cleanup() {
-  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-    kill -TERM "$pid"
-    wait "$pid" || true
-  fi
-  if [[ -n "$portal" ]]; then
-    kill -TERM "$portal" 2>/dev/null || true
-    wait "$portal" || true
-  fi
+  for child in "$pid" "$operator_pid"; do
+    [[ -n "$child" ]] || continue
+    kill -TERM "$child" 2>/dev/null || true
+    wait "$child" || true
+  done
   if [[ -f "$demo/db/postmaster.pid" ]]; then
     "$bin/pg_ctl" -D "$demo/db" -m fast -w stop >/dev/null || return
   fi
@@ -67,15 +64,15 @@ if [[ -n "${operator:-}" ]]; then
   export SHARNESS_OPERATOR_SOCKET="$demo/operator.sock"
   SHARNESS_OPERATOR_PASSWORD=$(openssl rand -hex 24)
   export SHARNESS_OPERATOR_PASSWORD
-  UV_PROJECT_ENVIRONMENT="$demo/viewer" uv sync --directory "$operator" --locked --quiet
+  UV_PROJECT_ENVIRONMENT="$demo/operator-env" uv sync --directory "$operator" --locked --quiet
   OPERATOR_PASSWORD="$SHARNESS_OPERATOR_PASSWORD" OPERATOR_OTLP_KEY="$(openssl rand -hex 24)" \
     OPERATOR_NAME="Juniper Lane" OPERATOR_DATABASE_URL="$SHARNESS_DATABASE_URL" \
-    "$demo/viewer/bin/python" -B -m uvicorn dashboard:app --app-dir "$operator" \
+    "$demo/operator-env/bin/python" -B -m uvicorn dashboard:app --app-dir "$operator" \
     --uds "$SHARNESS_OPERATOR_SOCKET" --no-access-log --log-level warning &
-  portal=$!
+  operator_pid=$!
   for ((i=0; i<100; i++)); do
     [[ -S "$SHARNESS_OPERATOR_SOCKET" ]] && break
-    kill -0 "$portal" || exit 1
+    kill -0 "$operator_pid" 2>/dev/null || break
     sleep .1
   done
   [[ -S "$SHARNESS_OPERATOR_SOCKET" ]] || { echo "Dashboard failed to start." >&2; exit 1; }

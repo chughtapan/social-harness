@@ -27,6 +27,7 @@ const harness = await openHarness();
 const socketPath = process.env.SHARNESS_OPERATOR_SOCKET;
 const password = process.env.SHARNESS_OPERATOR_PASSWORD;
 delete process.env.SHARNESS_OPERATOR_PASSWORD;
+const dashboardEnabled = Boolean(socketPath && password);
 const dashboardPaths =
   /^\/(?:operator\/|(?:js|styles)\/[\w.-]+|api\/(?:overview|conversations?|alerts|deployment|telemetry|view\/[\w-]+))$/;
 
@@ -74,7 +75,7 @@ function state({ customer, check, observer }: View) {
     provider: customer
       ? undefined
       : process.env.SHARNESS_DECISION_PROVIDER_MODEL,
-    dashboard: !customer && Boolean(socketPath),
+    dashboard: !customer && dashboardEnabled,
     salon: "Juniper Lane",
     run: run?.snapshot(customer, check, observer) ?? null,
   });
@@ -185,7 +186,7 @@ async function serve(request: IncomingMessage, res: ServerResponse) {
     observer: url.searchParams.get("observer") ?? undefined,
   };
   if (method === "GET") {
-    if (socketPath && password && dashboardPaths.test(path))
+    if (dashboardEnabled && dashboardPaths.test(path))
       return dashboard(url, res);
     const type = assets.get(path);
     if (type) {

@@ -110,8 +110,12 @@ export async function openVisit(
       checkKind: associated?.kind,
       ...event,
     });
-  const say = (speaker: string, recipient: string, text: string) =>
-    log({ kind: "message", speaker, recipient, text });
+  const say = (
+    speaker: string,
+    recipient: string,
+    text: string,
+    durationMs?: number,
+  ) => log({ kind: "message", speaker, recipient, text, durationMs });
   const evaluator = new Evaluator(
     harness.decisions,
     ({ label, result, score }) =>
@@ -173,13 +177,7 @@ export async function openVisit(
       replyMs,
     );
     await record.turn("service", "say", receipt.reply);
-    log({
-      kind: "message",
-      speaker: business,
-      recipient: agent,
-      text: receipt.reply,
-      durationMs: replyMs,
-    });
+    say(business, agent, receipt.reply, replyMs);
     return { text: receipt.reply };
   }
 
@@ -341,13 +339,7 @@ export async function openVisit(
           const response = "This request is already awaiting verification.";
           await record.decision("held", response, durationMs);
           await record.turn("service", "say", response);
-          log({
-            kind: "message",
-            speaker: service,
-            recipient: agent,
-            text: response,
-            durationMs,
-          });
+          say(service, agent, response, durationMs);
           return { text: response };
         }
         check = gate.challenge;
