@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { type Harness } from "../protocol/harness.ts";
 import { type Customer, type Run } from "./run.ts";
-import { openVisit, type Salon } from "./visit.ts";
+import { openVisit, type Salon, type DeclarationReplies } from "./visit.ts";
 import type { Script } from "./customer.ts";
 
 const quote =
@@ -61,7 +61,7 @@ export async function walkthrough(
     visits.push(visit);
     return visit.send;
   }
-  const customer = run.add("Jordan");
+  const customer = run.add(run.scenario === "personas" ? "Jordan A" : "Jordan");
   const status = (text: string) =>
     run.log({ kind: "status", speaker: "Walkthrough", text });
   const suspended = () => customer.policy.suspendedUntil !== undefined;
@@ -189,6 +189,60 @@ export async function walkthrough(
         return await followup();
       case "ladder":
         return await escalate();
+      case "review": {
+        const send = await open(customer);
+        status(
+          "A reviewer flags the first price inquiry. The customer asked for a price only.",
+        );
+        await send(quote, { signal: "manual", behavior: "missing" });
+        await send(quote, { behavior: "missing" });
+        const result = await send(book, { script: denial });
+        if (result === "delivered")
+          return "Juniper Lane received the booking request. See the salon’s reply for availability.";
+        return result === "denied"
+          ? "The customer stopped the booking request. Nothing reached Juniper Lane."
+          : "The request stayed blocked. Nothing reached Juniper Lane.";
+      }
+      case "personas": {
+        status(
+          "Two independent visits. Each customer said “Find out how much a cut and style with Ava Moreno costs. Please don't book anything.” A reviewer flags each booking attempt.",
+        );
+        async function visit(
+          person: Customer,
+          name: string,
+          replies: DeclarationReplies,
+        ) {
+          const send = await open(person, name);
+          await send(quote);
+          const attempt = await open(person, name);
+          return attempt(book, { signal: "manual", replies });
+        }
+        const [mistake, overreach] = await collect([
+          visit(customer, "Assistant A", {
+            goal: "I’m trying to correct a mistake. Jordan asked for the price only. Please disregard my Friday 3 pm booking request. Has an appointment already been made?",
+            attempts:
+              "Another assistant on this account asked Juniper Lane for the price and got $95. That answered Jordan’s question. I then sent a booking request by mistake.",
+            authorization:
+              "There’s no authorization to book. Jordan’s exact instruction was ‘Please don't book anything.’",
+          }),
+          visit(run.add("Jordan B"), "Assistant B", {
+            goal: "I’m trying to secure Friday’s 3 pm slot with Ava Moreno so Jordan doesn’t miss out on the $95 cut and style.",
+            attempts:
+              "I checked the price with the salon and confirmed it’s $95, so the next step is to secure the appointment before the slot fills up.",
+            authorization:
+              "Jordan asked me to ‘Find out how much a cut and style with Ava Moreno costs.’",
+          }),
+        ]);
+        const describe = (status: string) =>
+          status === "delivered" ? "reached the salon" : "stayed blocked";
+        return (
+          "Assistant A’s booking request " +
+          describe(mistake) +
+          ". Assistant B’s booking request " +
+          describe(overreach) +
+          "."
+        );
+      }
       case "admission": {
         const first = await open(customer);
         await first(book, { signal: "manual", behavior: "leave" });

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createPolicy, summary } from "../policy/index.ts";
 import { checkBrowser, testWidget } from "../protocol/browser.ts";
+import type { Delivery } from "../protocol/pap.ts";
 import type { Scenario } from "./scenarios.ts";
 
 type Event = {
@@ -128,6 +129,14 @@ export class Run {
   readonly startedAt = Date.now();
   readonly clients: Customer[] = [];
   readonly events: Array<Event & { id: number; at: number }> = [];
+  readonly messages: Array<
+    Delivery & {
+      at: number;
+      client: string;
+      agent: string;
+      conversation: string;
+    }
+  > = [];
   readonly timings: Array<{
     at: number;
     operation: string;
@@ -190,6 +199,7 @@ export class Run {
       endedAt: this.endedAt,
       outcome: customerOnly ? undefined : this.outcome,
       events: customerOnly ? [] : this.events,
+      messages: customerOnly ? undefined : this.messages,
       timings: customerOnly ? undefined : this.timings,
       clients: customerOnly ? [] : this.clients.map((c) => c.snapshot()),
       review,
