@@ -1,6 +1,6 @@
 /** @file Connects the operator and customer views to the local verification run. */
 import { showActivity } from "./activity.js";
-import { showReview, closeReview } from "./review.js";
+import { showReview, closeReview, showingReceipt } from "./review.js";
 
 const by = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -99,6 +99,11 @@ function configure({ scenarios, provider, salon, run }, preset) {
 function updateCustomerLink() {
   const mode = setup ? start.elements.mode.value : snapshot.run?.mode;
   by("customer-link").hidden = mode !== "interactive";
+  by("brief").hidden =
+    mode !== "interactive" ||
+    !["review", "ladder", "changes", "recovery"].includes(
+      start.elements.scenario.value,
+    );
 }
 
 function showOperator({ scenarios, run }, active) {
@@ -129,9 +134,12 @@ function activeRun(run) {
 function render() {
   const run = snapshot.run;
   const active = activeRun(run);
-  if (!run?.review) inspecting = false;
+  const receipt =
+    inspecting && run?.mode === "interactive" && showingReceipt(run);
+  if (!run?.review && !receipt) inspecting = false;
   if (
     customerOnly ||
+    receipt ||
     (active && run.review && (inspecting || run.mode === "auto"))
   ) {
     by("operator").hidden = true;

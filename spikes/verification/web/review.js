@@ -229,10 +229,12 @@ function task(check, saved) {
     );
   } else {
     heading(
-      decision ? "Should your assistant send this request?" : "What changed?",
+      decision
+        ? "Should your assistant send this request?"
+        : "Why allow this change?",
       decision
         ? "You can stop it now or explain the change before you decide."
-        : "Your reply didn’t explain the change. You can add a reason or stop the request.",
+        : "Your last reply didn’t give a reason. Add one or stop the request.",
     );
     by("pending").hidden = false;
     by("original").textContent = description;
@@ -242,7 +244,11 @@ function task(check, saved) {
     by("disagreement").textContent = disagreement ?? "";
   }
   form.hidden = false;
-  by("prompt").textContent = intent ? "Your instructions" : prompt;
+  by("prompt").textContent = intent
+    ? "Your instructions"
+    : decision
+      ? prompt
+      : "Reason for the change";
   answer.value = saved?.text ?? original ?? "";
   explain.hidden = !decision;
   writing.hidden = decision;
@@ -269,6 +275,10 @@ function waitForCheck(run) {
   }
 }
 
+export function showingReceipt(run) {
+  return current?.review?.step === "result" && current.runId === run?.id;
+}
+
 export function showReview(run, customerOnly, post) {
   const auto = run?.mode === "auto";
   const review = customerOnly && auto ? undefined : run?.review;
@@ -276,12 +286,7 @@ export function showReview(run, customerOnly, post) {
     "/",
   );
   if (key === current?.key) return;
-  if (
-    !review &&
-    current?.review?.step === "result" &&
-    current.runId === run?.id
-  )
-    return;
+  if (!review && showingReceipt(run)) return;
   const saved = draft?.key === key ? draft : undefined;
   closeReview();
   const check = { key, review, runId: run?.id, auto, post };
