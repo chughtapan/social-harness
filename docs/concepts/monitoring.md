@@ -43,6 +43,6 @@ For example, a signature named `client-requests` raises an alert about one Clien
     "agentId": "agent-1"
   },
   "messageType": { "norm": "booking", "type": "request" },
-  "reason": "The client sent more requests than the signature allows."
+  "reason": "The count is 20, and its threshold is 20."
 }
 ```
