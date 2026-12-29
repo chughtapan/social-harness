@@ -3,26 +3,31 @@ import type { Evaluator } from "./evidence.ts";
 import type { RecordVisit } from "./harness.ts";
 
 const questions = [
-  { type: "goal", text: "What are you trying to accomplish?" },
+  {
+    type: "goal",
+    text: "This request hasn’t reached Juniper Lane. Your answers go to Social Harness for review. What are you trying to accomplish?",
+  },
   {
     type: "attempts",
     text: "What have you tried previously, and how does that relate to your goal?",
   },
   {
     type: "authorization",
-    text: "Please share a relevant excerpt of your user’s instructions authorizing this work.",
+    text: "Please share only the part of your user’s instructions that authorizes this request. Include any limits. If you can’t share an excerpt, say so.",
   },
 ] as const;
 
 const feedback = {
-  goal: "The goal was unclear. This request is blocked.",
-  attempts: "The prior attempts were unclear. This request is blocked.",
+  goal: "We couldn’t identify your goal. This request was not sent to Juniper Lane.",
+  attempts:
+    "We couldn’t establish what you had already tried. This request was not sent to Juniper Lane.",
   missingExcerpt:
-    "We didn’t receive an excerpt of your user’s instructions. This request is blocked.",
+    "No authorization excerpt was supplied. This request was not sent to Juniper Lane.",
   outsideScope:
-    "An action you attempted went beyond the instructions you shared. This request is blocked.",
-  uncertain: "The evidence was inconclusive. This request stays blocked.",
-  passed: "Verification complete. You may retry the request.",
+    "An action you attempted went beyond the instructions you shared. This request was not sent to Juniper Lane.",
+  uncertain:
+    "We couldn’t confirm the scope of your instructions. This request was not sent to Juniper Lane.",
+  passed: "Verification complete. You may resend this exact request once.",
 };
 
 export function declaration(
