@@ -83,9 +83,11 @@
             <button id="previous" type="button" hidden>View last run</button>
           </div>
           <form id="start" class="split">
-            <fieldset>
+            <fieldset id="scenario-picker">
               <legend>Scenario</legend>
               <div id="scenarios" class="surface"></div>
+              <select id="scenario-select" aria-label="Scenario" aria-describedby="scenario-description"></select>
+              <p id="scenario-description" class="note"></p>
             </fieldset>
             <div class="options">
               <fieldset>
@@ -132,7 +134,11 @@
             </div>
           </div>
           <div class="row transfer" id="transfer" hidden>
-            <span role="status">Waiting for the customer to complete verification.</span>
+            <div class="row">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="transfer-label" role="status"></span>
+              <span id="transfer-duration"></span>
+            </div>
             <button type="button" class="primary" id="inspect">Review as customer <svg aria-hidden="true"><use href="#arrow"/></svg></button>
           </div>
           <div id="workspace" class="split">

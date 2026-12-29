@@ -70,8 +70,21 @@ function scenarioOption(scenario) {
 }
 
 function configure({ scenarios, provider, salon, run }) {
-  by("scenarios").replaceChildren(...scenarios.map(scenarioOption));
-  start.elements.scenario.value = run?.scenario ?? scenarios[0].id;
+  const choices = scenarios.map(scenarioOption);
+  by("scenarios").replaceChildren(...choices);
+  const picker = by("scenario-select");
+  picker.replaceChildren(
+    ...scenarios.map(({ title, id }) => new Option(title, id)),
+  );
+  function selectScenario(id) {
+    picker.value = id;
+    choices[picker.selectedIndex].querySelector("input").checked = true;
+    by("scenario-description").textContent =
+      scenarios[picker.selectedIndex].description;
+  }
+  by("scenario-picker").onchange = (event) =>
+    selectScenario(event.target.value);
+  selectScenario(run?.scenario ?? scenarios[0].id);
   start.elements.mode.value = run?.mode ?? "auto";
   by("provider").textContent = provider;
   by("salon").textContent = salon;
@@ -96,8 +109,6 @@ function showOperator({ scenarios, run }, active) {
   by("stop").hidden = !active;
   by("new").hidden = active;
   by("rerun").hidden = active;
-  by("transfer").hidden =
-    !active || !run.review || run.review.step === "result";
   showActivity(run);
 }
 
