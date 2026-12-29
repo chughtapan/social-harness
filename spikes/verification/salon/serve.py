@@ -152,9 +152,10 @@ class Receptionist:
         diagnostic.stage = "invalid-tool"
         # The salon checks and executes each proposal. Only independent public
         # lookups may be proposed together, before either result is available.
-        if len(calls) > 1 and (
-            len(calls) != 2 or {call["name"] for call in calls} != {"list_services", "list_staff"}
-        ):
+        if len(calls) > 1 and sorted(call["name"] for call in calls) != [
+            "list_services",
+            "list_staff",
+        ]:
             raise ValueError("Only service and staff lookups can run together.")
         available = {tool["name"] for tool in tools}
         blocks = []
