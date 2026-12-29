@@ -37,7 +37,9 @@ let working: Promise<void> | undefined;
 function state({ customer, check, observer }: View) {
   return JSON.stringify({
     scenarios: customer ? [] : scenarios,
-    provider: process.env.SHARNESS_DECISION_PROVIDER_MODEL,
+    provider: customer
+      ? undefined
+      : process.env.SHARNESS_DECISION_PROVIDER_MODEL,
     salon: "Juniper Lane",
     run: run?.snapshot(customer, check, observer) ?? null,
   });
