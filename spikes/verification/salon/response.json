@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tool": { "type": ["string", "null"] },
+    "content": { "type": "string" }
+  },
+  "required": ["tool", "content"]
+}
