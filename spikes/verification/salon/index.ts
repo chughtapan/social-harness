@@ -1,4 +1,4 @@
-/** @file Delivers approved customer messages to a disposable local Salon. */
+/** @file Delivers approved customer messages to a local Salon. */
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -42,26 +42,6 @@ function unavailable() {
   );
 }
 
-// Only fixed labels and the HTTP status go to the local operator.
-const providerFailures = new Map([
-  ["provider", "Receptionist provider unavailable"],
-  ["cli-exit", "Receptionist CLI exited unsuccessfully"],
-  ["cli-timeout", "Receptionist CLI timed out"],
-  ["missing-output", "Receptionist CLI produced no output"],
-  ["invalid-output", "Receptionist reply did not match the output schema"],
-  ["invalid-tool", "Receptionist returned an invalid tool call"],
-]);
-
-function requestFailure(response: Response) {
-  const timeout = response.status === 408 || response.status === 504;
-  const stage = response.headers.get("X-Salon-Failure") ?? "";
-  const reason =
-    providerFailures.get(stage) ??
-    (timeout ? "Salon HTTP request timed out" : "Salon HTTP request failed");
-  console.warn(`${reason} (HTTP ${response.status}).`);
-  return timeout ? timedOut() : unavailable();
-}
-
 const readReceipt = Schema.decodeUnknownSync(
   Schema.Struct({
     chat_id: Schema.NonEmptyString,
@@ -71,7 +51,11 @@ const readReceipt = Schema.decodeUnknownSync(
   }),
 );
 
-function sender(port: number, token: string, lifetime: AbortSignal) {
+function sender(
+  port: number,
+  token: string | undefined,
+  lifetime: AbortSignal,
+) {
   const endpoint = `http://127.0.0.1:${port}/agent/chats`;
   const chats = new Map<string, string>();
   const busy = new Set<string>();
@@ -94,14 +78,14 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
         redirect: "error",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(body),
         signal: AbortSignal.any([lifetime, timeout]),
       });
       if (response.status === 429) throw limited(response.headers);
-      if (response.status === 408 || response.status >= 500)
-        throw requestFailure(response);
+      if (response.status === 408 || response.status === 504) throw timedOut();
+      if (response.status >= 500) throw unavailable();
       if (!response.ok)
         throw new SalonError("The salon couldn’t accept this request.");
       const {
@@ -120,11 +104,7 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
     } catch (error) {
       if (error instanceof SalonError) throw error;
       if (lifetime.aborted) throw new SalonError("The salon is closed.");
-      if (timeout.aborted) {
-        console.warn("The local salon request timed out.");
-        throw timedOut();
-      }
-      console.warn("Couldn’t obtain a valid reply from the local salon.");
+      if (timeout.aborted) throw timedOut();
       throw unavailable();
     } finally {
       busy.delete(conversationId);
@@ -132,34 +112,49 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
   };
 }
 
-/**
- * Aborting the visit stops the salon even during startup. Await close to finish cleanup.
- * The optional operator callback receives one timing as each Codex attempt finishes.
- */
-export async function startSalon(
-  checkout: string,
-  visit?: AbortSignal,
-  onTiming?: (operation: string, durationMs: number) => void,
-) {
+/** Only a Salon launched for this visit is stopped on close. */
+export async function startSalon(checkout: string, visit?: AbortSignal) {
   visit?.throwIfAborted();
+  const controller = new AbortController();
+  const lifetime = visit
+    ? AbortSignal.any([controller.signal, visit])
+    : controller.signal;
+  const url = process.env.SALON_URL;
+  if (url !== undefined) {
+    const port = Number(/^http:\/\/127\.0\.0\.1:(\d{1,5})\/?$/.exec(url)?.[1]);
+    if (!port || port > 65535) {
+      throw new SalonError("Set SALON_URL to http://127.0.0.1:<port>.");
+    }
+    return {
+      provider: "external" as const,
+      send: sender(port, process.env.SALON_AGENT_TOKEN, lifetime),
+      async close() {
+        controller.abort();
+      },
+    };
+  }
+
+  const provider = process.env.SALON_PROVIDER ?? "scripted";
+  if (provider !== "scripted" && provider !== "anthropic") {
+    throw new SalonError("Set SALON_PROVIDER to scripted or anthropic.");
+  }
   const python = resolve(checkout, ".venv/bin/python");
   const launcher = fileURLToPath(new URL("./serve.py", import.meta.url));
   const token = randomUUID();
-  const child = spawn(python, ["-I", "-B", launcher], {
+  const child = spawn(python, ["-I", "-B", launcher, provider], {
     // The parent handles terminal signals and closes the salon's pipe on shutdown.
     detached: true,
+    cwd: checkout,
     env: {
       HOME: process.env.HOME,
       PATH: process.env.PATH,
+      ANTHROPIC_API_KEY:
+        provider === "anthropic" ? process.env.ANTHROPIC_API_KEY : undefined,
       SALON_AGENT_TOKEN: token,
     },
     stdio: ["pipe", "pipe", "ignore"],
   });
   const lines = createInterface({ input: child.stdout });
-  const controller = new AbortController();
-  const lifetime = visit
-    ? AbortSignal.any([controller.signal, visit])
-    : controller.signal;
   lifetime.addEventListener(
     "abort",
     () => {
@@ -183,20 +178,12 @@ export async function startSalon(
     const signal = AbortSignal.any([lifetime, AbortSignal.timeout(30_000)]);
     const [line] = await once(lines, "line", { signal });
     const port = Schema.decodeUnknownSync(Schema.NumberFromString)(line);
-    if (onTiming) {
-      lines.on("line", (message) => {
-        const timing = /^timing ([a-z_]+(?:\+[a-z_]+)*) (\d{1,9})$/.exec(
-          message,
-        );
-        if (timing?.[1]) onTiming(timing[1], Number(timing[2]));
-      });
-    }
-    return { send: sender(port, token, lifetime), close };
+    return { provider, send: sender(port, token, lifetime), close };
   } catch {
     await close();
     visit?.throwIfAborted();
     throw new SalonError(
-      "The local salon couldn’t start. Check the salon setup and Codex installation.",
+      "The local salon couldn’t start. Check its Python environment and provider configuration.",
     );
   }
 }
