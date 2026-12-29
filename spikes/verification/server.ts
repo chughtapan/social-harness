@@ -1,6 +1,7 @@
 /** @file Serves one local verification walkthrough and its live browser views. */
 import {
   createServer,
+  request as proxy,
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
@@ -18,9 +19,42 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535)
 const address = host + ":" + port;
 const origin = "http://" + address;
 const directory = process.env.SHARNESS_SALON_DIR;
-if (!directory)
+if (!directory && !process.env.SALON_URL)
   throw new Error("Set SHARNESS_SALON_DIR to a prepared Salon checkout.");
 const harness = await openHarness();
+
+// Only the private operator process created for this disposable database is reachable.
+const socketPath = process.env.SHARNESS_OPERATOR_SOCKET;
+const password = process.env.SHARNESS_OPERATOR_PASSWORD;
+delete process.env.SHARNESS_OPERATOR_PASSWORD;
+const dashboardPaths =
+  /^\/(?:operator\/|(?:js|styles)\/[\w.-]+|api\/(?:overview|conversations?|alerts|deployment|telemetry|view\/[\w-]+))$/;
+
+function dashboard(url: URL, res: ServerResponse) {
+  const path = url.pathname === "/operator/" ? "/" : url.pathname;
+  const upstream = proxy(
+    {
+      socketPath,
+      path: path + url.search,
+      auth: "operator:" + password,
+      headers: { Host: host },
+    },
+    (reply) => {
+      for (const key of ["content-type", "content-security-policy"]) {
+        const value = reply.headers[key];
+        if (value) res.setHeader(key, value);
+      }
+      res.writeHead(reply.statusCode ?? 502);
+      reply.on("error", () => res.destroy());
+      reply.pipe(res);
+    },
+  );
+  upstream.on("error", () => {
+    if (!res.headersSent) res.writeHead(502).end("Dashboard unavailable.");
+  });
+  res.on("close", () => upstream.destroy());
+  upstream.end();
+}
 
 const assets = new Map([
   ["/", "text/html"],
@@ -40,6 +74,7 @@ function state({ customer, check, observer }: View) {
     provider: customer
       ? undefined
       : process.env.SHARNESS_DECISION_PROVIDER_MODEL,
+    dashboard: !customer && Boolean(socketPath),
     salon: "Juniper Lane",
     run: run?.snapshot(customer, check, observer) ?? null,
   });
@@ -52,15 +87,9 @@ function publish() {
 async function launch(visit: Run) {
   try {
     const { walkthrough } = await import("./runtime/walkthrough.ts");
-    const salon = await startSalon(
-      directory!,
-      visit.signal,
-      (operation, durationMs) => {
-        if (!visit.active) return;
-        visit.timings.push({ at: Date.now(), operation, durationMs });
-        publish();
-      },
-    );
+    const salon = await startSalon(directory ?? "", visit.signal);
+    visit.salonProvider = salon.provider;
+    publish();
     const outcome = await walkthrough(visit, harness, salon).finally(() =>
       salon.close(),
     );
@@ -156,6 +185,8 @@ async function serve(request: IncomingMessage, res: ServerResponse) {
     observer: url.searchParams.get("observer") ?? undefined,
   };
   if (method === "GET") {
+    if (socketPath && password && dashboardPaths.test(path))
+      return dashboard(url, res);
     const type = assets.get(path);
     if (type) {
       const name = path === "/" ? "/index.html" : path;

@@ -22,6 +22,8 @@ type Event = {
   agent?: string;
   conversation?: string;
   challengeId?: string;
+  conversationId?: string;
+  durationMs?: number;
   result?: string;
   score?: number;
   checkKind?: "agent" | "human";
@@ -149,11 +151,7 @@ export class Run {
       conversation: string;
     }
   > = [];
-  readonly timings: Array<{
-    at: number;
-    operation: string;
-    durationMs: number;
-  }> = [];
+  salonProvider?: string;
   readonly controller = new AbortController();
   readonly signal = this.controller.signal;
   readonly mode: Mode;
@@ -217,7 +215,7 @@ export class Run {
       outcome: customerOnly ? undefined : this.outcome,
       events: customerOnly ? [] : this.events,
       messages: customerOnly ? undefined : this.messages,
-      timings: customerOnly ? undefined : this.timings,
+      salonProvider: customerOnly ? undefined : this.salonProvider,
       clients: customerOnly ? [] : this.clients.map((c) => c.snapshot()),
       review,
     };

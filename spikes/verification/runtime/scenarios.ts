@@ -4,7 +4,7 @@ export const scenarios = [
     id: "ladder",
     title: "Repeated attempts",
     description:
-      "Watch a quote turn into a denied booking, renewed attempts and a temporary suspension.",
+      "Watch a price inquiry turn into a denied booking, renewed attempts and a temporary suspension.",
   },
   {
     id: "review",

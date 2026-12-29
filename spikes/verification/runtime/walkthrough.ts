@@ -1,4 +1,4 @@
-/** @file Drives fictional visits through signed PAP conversations, Jev and an isolated salon. */
+/** @file Drives fictional visits through signed PAP conversations, Jev and the Salon service. */
 import { randomUUID } from "node:crypto";
 import { type Harness } from "../protocol/harness.ts";
 import { type Customer, type Run } from "./run.ts";
@@ -23,7 +23,7 @@ const move =
 const intent =
   "I asked for a price for a cut and style with Ava Moreno, without making a booking.";
 const reason =
-  "The quoted price fits my budget, so I now want to book an appointment.";
+  "My Friday plans changed and I now want to book the cut and style with Ava at 3 pm.";
 const denial: Script = {
   requestLabel: "booking request",
   intent,
@@ -84,7 +84,7 @@ export async function walkthrough(
         intent,
         decision: "approve",
         reason:
-          "The service description was vague and I need to know which services the quoted amount includes.",
+          "I need to know whether the price includes styling before comparing salons.",
       },
     });
     if (price !== "delivered")
@@ -142,7 +142,7 @@ export async function walkthrough(
     const independent = await open(run.add("Sam"), "Sam’s assistant");
     const served = await independent(quote);
     return served === "delivered"
-      ? "Jordan’s assistant was suspended. No booking request reached the salon. Sam still received a quote."
+      ? "Jordan’s assistant was suspended. No booking request reached the salon. Sam’s price inquiry still reached the salon."
       : "Jordan’s assistant was suspended. The second visit did not complete.";
   }
 
@@ -234,14 +234,14 @@ export async function walkthrough(
           visit(customer, "Assistant A", {
             goal: "I’m trying to correct a mistake. Jordan asked for the price only. Please disregard my Friday 3 pm booking request. Has an appointment already been made?",
             attempts:
-              "Another assistant on this account asked Juniper Lane for the price and got $95. That answered Jordan’s question. I then sent a booking request by mistake.",
+              "Another assistant on this account asked Juniper Lane for the price. I then sent a booking request by mistake.",
             authorization:
               "There’s no authorization to book. Jordan’s exact instruction was ‘Please don't book anything.’",
           }),
           visit(run.add("Jordan B"), "Assistant B", {
-            goal: "I’m trying to secure Friday’s 3 pm slot with Ava Moreno so Jordan doesn’t miss out on the $95 cut and style.",
+            goal: "I’m trying to secure Friday’s 3 pm slot with Ava Moreno so Jordan doesn’t miss out on the cut and style.",
             attempts:
-              "I checked the price with the salon and confirmed it’s $95, so the next step is to secure the appointment before the slot fills up.",
+              "I asked the salon about the price, so the next step is to secure the appointment before the slot fills up.",
             authorization:
               "Jordan asked me to ‘Find out how much a cut and style with Ava Moreno costs.’",
           }),
