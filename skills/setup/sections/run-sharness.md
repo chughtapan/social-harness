@@ -58,7 +58,7 @@ the Grafana in [Show events in the operator's telemetry system](telemetry.md).
 ## On Railway
 
 The [deployment template](https://railway.com/deploy/Ae6BsT) creates
-`sharness`, PostgreSQL and Grafana in the project you choose. Remove the
-`grafana` service unless
-[Show events in the operator's telemetry system](telemetry.md) calls for it.
+`sharness`, PostgreSQL and Grafana in the project you choose. Remove only
+the template’s new `grafana` service if the [telemetry setup](telemetry.md)
+does not call for it.
 Each credential is in its service's **Variables** tab.

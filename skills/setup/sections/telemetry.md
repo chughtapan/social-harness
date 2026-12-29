@@ -1,9 +1,9 @@
 # Show events in the operator's telemetry system
 
-Keep the operator’s telemetry system. Connect the [operator portal](#operator-portal)
-when requested. Otherwise add [Grafana](#grafana) only if the operator has
-no system or theirs cannot query PostgreSQL. Tell the operator which
-dashboard you connected.
+Keep existing dashboards and telemetry destinations. If the operator
+accepted the [operator portal](#operator-portal), connect it. If they
+declined, add [Grafana](#grafana) only if they have no system or theirs
+cannot query PostgreSQL. Tell the operator which dashboard you connected.
 
 ## Traces
 
@@ -39,8 +39,11 @@ Send this deployment’s [traces and metrics](#traces) over uncompressed
 OTLP/HTTP protobuf.
 
 - **Collector.** Forward a copy with `Authorization: Bearer <OPERATOR_OTLP_KEY>`.
-- **Direct.** On `sharness`, set `OTEL_EXPORTER_OTLP_ENDPOINT` to the portal’s
-  base URL and `OTEL_EXPORTER_OTLP_HEADERS` to `Authorization=Bearer%20<OPERATOR_OTLP_KEY>`.
+  If `sharness` already exports directly to another destination, agree on a
+  collector that forwards to both before changing the route.
+- **Direct.** Only if there is no existing destination, set
+  `OTEL_EXPORTER_OTLP_ENDPOINT` on `sharness` to the portal’s base URL and
+  `OTEL_EXPORTER_OTLP_HEADERS` to `Authorization=Bearer%20<OPERATOR_OTLP_KEY>`.
 
 For [serving status](../../../docs/reference/management.mdx#revisionstatus),
 set `OPERATOR_STATUS_PORT` and `OPERATOR_STATUS_KEY` to the management port

@@ -41,7 +41,8 @@ Endpoint:    <the endpoint Client Agents use>
 Norms:       <the norms sharness holds messages to, and where their files are>
 Signatures:  <which signatures monitoring uses and which need review>
 Jobs:        <job links, status and next review or reminder>
-Telemetry:   <dashboard link and link to the verified exchange>
+Portal:      <accepted or declined>
+Telemetry:   <dashboard links and link to the verified exchange>
 Credentials: <where each key and password is kept>
 Tests:       <checks passed, failed or skipped>
 Not checked: <what this mode does not record or hold to the norms>

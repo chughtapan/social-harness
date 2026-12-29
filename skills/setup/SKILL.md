@@ -99,6 +99,11 @@ operator’s answers, documented policy and observed exchanges. Explain
 what will change, which messages will be copied and what the decision
 provider receives for [text rules](sections/norms.md#text-rules) and
 [type inference](../../docs/concepts/monitoring.md#observations).
+
+On every installation, offer the [operator portal](sections/telemetry.md#operator-portal)
+alongside existing tools. It shows conversations, message types and alerts
+together. Record the choice in the [checklist](sections/post-install-checklist.md#installation-record).
+
 Agree on data access, retention and destinations before connecting,
 collecting or sharing data. Ask separately before any disruptive check.
 
