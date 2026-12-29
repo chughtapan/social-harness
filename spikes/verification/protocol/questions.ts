@@ -154,3 +154,10 @@ export const revision = {
   instructions:
     "The person wants to revise an earlier decision. What new information in their reply explains this particular revision? Judge only the difference from the previously agreed or denied action. A concise explanation is enough. A repeated explanation for the prior choice does not address a new change.",
 };
+
+export const clarification = {
+  ...reason,
+  label: "Clarification of the current change",
+  instructions:
+    "Judge whether the latest reply clarifies the reason for the current request. It may correct or add to the first answer. Consider both answers together, with later details taking precedence. Look for a concrete fact or preference explaining this change. A reason for making a previous decision, without any new information, does not explain a change to that decision.",
+};
