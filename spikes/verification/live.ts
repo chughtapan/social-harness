@@ -55,26 +55,41 @@ const respond: CompanyAgent["respond"] = async (turn) => {
     throw new Error("Unexpected PAP conversation");
   const user = owner[1];
   const parentId = typeof parent === "string" ? parent : undefined;
-  if (turn.opening)
-    return [{ text: "What would you like to ask Juniper Lane?" }];
-  if (!turn.text) return [{ text: "Please send a text message." }];
-  await events.record(id, user, turn.author, turn.text, parentId);
-  try {
-    const { reply } = await salon.send(parentId ?? id, turn.text);
-    await events.record(id, user, "service", reply, parentId);
-    return [{ text: reply }];
-  } catch (error) {
-    console.error(
-      error instanceof SalonError
-        ? error.message
-        : "Could not record Salon reply.",
-    );
-    return [
-      {
-        text: "Social Harness could not confirm this exchange. Do not resend automatically.",
-      },
-    ];
+  if (!turn.opening && !turn.text)
+    return [{ text: "Please send a text message." }];
+  let reply: string;
+  if (turn.opening) {
+    reply = "What would you like to ask Juniper Lane?";
+  } else {
+    const text = turn.text!;
+    try {
+      await events.record(id, user, turn.author, text, parentId);
+    } catch {
+      return [
+        {
+          text: "Social Harness could not record the message. It was not sent.",
+        },
+      ];
+    }
+    try {
+      reply = (await salon.send(parentId ?? id, text)).reply;
+    } catch (error) {
+      console.error(
+        error instanceof SalonError ? error.message : "Salon unavailable.",
+      );
+      return [
+        {
+          text: "Social Harness could not confirm this exchange. Do not resend automatically.",
+        },
+      ];
+    }
   }
+  try {
+    await events.record(id, user, "service", reply, parentId);
+  } catch {
+    console.error("The reply arrived but could not be recorded.");
+  }
+  return [{ text: reply }];
 };
 const config = new CompanyConfig({
   name: "Social Harness",

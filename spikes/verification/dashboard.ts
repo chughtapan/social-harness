@@ -19,7 +19,13 @@ export function dashboard(url: URL, res: ServerResponse) {
       headers: { Host: host },
     },
     (reply) => {
-      for (const key of ["content-type", "content-security-policy"]) {
+      for (const key of [
+        "content-type",
+        "content-security-policy",
+        "cache-control",
+        "referrer-policy",
+        "x-content-type-options",
+      ]) {
         const value = reply.headers[key];
         if (value) res.setHeader(key, value);
       }
