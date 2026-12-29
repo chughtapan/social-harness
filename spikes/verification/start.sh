@@ -28,7 +28,7 @@ if [[ ! -x "$bin/initdb" || ! -x "$bin/pg_ctl" ]]; then
   echo "Set PGBIN to the PostgreSQL directory containing initdb and pg_ctl." >&2
   exit 1
 fi
-if [[ -z "${SHARNESS_DECISION_PROVIDER_KEY:-}" ]]; then
+if [[ "${1:-}" != live && -z "${SHARNESS_DECISION_PROVIDER_KEY:-}" ]]; then
   if [[ ! -r "$HOME/.config/social-harness/jev-api-key" ]]; then
     echo "Set SHARNESS_DECISION_PROVIDER_KEY to your Jev credential." >&2
     exit 1
@@ -78,6 +78,10 @@ if [[ -n "${operator:-}" ]]; then
   [[ -S "$SHARNESS_OPERATOR_SOCKET" ]] || { echo "Dashboard failed to start." >&2; exit 1; }
 fi
 echo "Preparing the Juniper Lane console…"
-node spikes/verification/server.ts &
+if [[ "${1:-}" == live ]]; then
+  SALON_PROVIDER=anthropic node spikes/verification/live.ts &
+else
+  node spikes/verification/server.ts &
+fi
 pid=$!
 wait "$pid"
