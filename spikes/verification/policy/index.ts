@@ -27,8 +27,6 @@ export interface Challenge extends Omit<Request, "now" | "signals"> {
   /** Each request can cause just one challenge, so they share an ID. */
   id: string;
   kind: Kind;
-  /** Number of human checks so far, including this one. Zero for agents. */
-  scrutiny: number;
   reasons: string[];
   status: "pending" | "expired" | Outcome;
   /** Issue and expiry on the demo clock in milliseconds. */
@@ -174,10 +172,6 @@ function nextCheck(
 
 function issue(state: Policy, entry: Attempt, kind: Kind): Challenge {
   const { requestId, agentId, conversationId, goal, action, now } = entry;
-  const scrutiny =
-    kind === "agent"
-      ? 0
-      : state.challenges.filter((check) => check.kind === "human").length + 1;
   const challenge: Challenge = {
     id: requestId,
     requestId,
@@ -186,7 +180,6 @@ function issue(state: Policy, entry: Attempt, kind: Kind): Challenge {
     goal,
     action,
     kind,
-    scrutiny,
     reasons: [...entry.reasons],
     issuedAt: now,
     expiresAt: now + limits.challengeMs,
@@ -252,9 +245,6 @@ function counts(state: Policy, kind: Kind) {
     unsolved: checks.length - succeeded,
   };
 }
-
-export type Counts = ReturnType<typeof counts>;
-export type Summary = ReturnType<typeof summary>;
 
 /** Totals span the customer's full history. Call expire first when showing an idle customer. */
 export function summary(state: Policy) {
