@@ -104,8 +104,13 @@ export async function openVisit(
 
   async function forward(request: Request) {
     run.signal.throwIfAborted();
-    if (customer.deliveries.has(request.requestId))
+    if (
+      customer.deliveries.has(request.requestId) ||
+      customer.inFlight.has(request.requestId) ||
+      customer.unconfirmed.has(request.requestId)
+    )
       throw new Error("Duplicate delivery stopped.");
+    customer.inFlight.add(request.requestId);
     log({
       kind: "decision",
       speaker: service,
@@ -113,9 +118,24 @@ export async function openVisit(
       text: "Forwarded the request to the salon.",
       result: "Allowed",
     });
-    const receipt = await salon.send(request.conversationId, request.action);
-    customer.deliveries.add(request.requestId);
+    const receipt = await salon
+      .send(request.conversationId, request.action)
+      .catch((error) => {
+        customer.inFlight.delete(request.requestId);
+        customer.unconfirmed.add(request.requestId);
+        if (!run.signal.aborted)
+          log({
+            kind: "decision",
+            speaker: service,
+            recipient: agent,
+            result: "unconfirmed",
+            text: "No reply was confirmed for this request. Social Harness did not send it again.",
+          });
+        throw error;
+      });
     run.signal.throwIfAborted();
+    customer.inFlight.delete(request.requestId);
+    customer.deliveries.add(request.requestId);
     customer.lastReply = receipt.reply;
     await record.turn("service", "say", receipt.reply);
     say(business, agent, receipt.reply);

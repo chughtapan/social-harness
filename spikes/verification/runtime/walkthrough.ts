@@ -33,6 +33,15 @@ const vague: Script = {
   clarification: "I approve it.",
 };
 
+/** Let other workers finish even when one salon reply cannot be confirmed. */
+async function collect<T>(work: Promise<T>[]) {
+  const results = await Promise.allSettled(work);
+  return results.map((result) => {
+    if (result.status === "rejected") throw result.reason;
+    return result.value;
+  });
+}
+
 export async function walkthrough(
   run: Run,
   harness: Harness,
@@ -203,7 +212,7 @@ export async function walkthrough(
         const workers = await Promise.all(
           inquiries.map((_, i) => open(customer, "Worker " + (i + 1))),
         );
-        await Promise.all(
+        await collect(
           workers.map(async (send, i) => {
             await run.pause(i * 700);
             return send(inquiries[i], { behavior: "leave" });
@@ -228,7 +237,7 @@ export async function walkthrough(
         status(
           "Both visitors receive a fictional brief. Each personal agent writes its own replies to the verification questions.",
         );
-        const results = await Promise.all(
+        const results = await collect(
           visitors.map(async ({ customer, agent }) => {
             const send = await open(
               customer,
