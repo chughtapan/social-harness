@@ -72,7 +72,7 @@ function scenarioOption(scenario) {
   return label;
 }
 
-function configure({ scenarios, provider, salon, run }) {
+function configure({ scenarios, provider, salon, run }, preset) {
   const choices = scenarios.map(scenarioOption);
   by("scenarios").replaceChildren(...choices);
   const picker = by("scenario-select");
@@ -87,17 +87,18 @@ function configure({ scenarios, provider, salon, run }) {
   }
   by("scenario-picker").onchange = (event) =>
     selectScenario(event.target.value);
-  const mode = query.get("mode");
-  const preset =
-    !snapshot && !activeRun(run) && (mode === "auto" || mode === "interactive");
   const requested =
     preset && scenarios.find((s) => s.id === query.get("scenario"));
-  if (preset) setup = true;
   selectScenario(requested?.id ?? run?.scenario ?? scenarios[0].id);
-  start.elements.mode.value = preset ? mode : (run?.mode ?? "auto");
+  start.elements.mode.value = preset ?? run?.mode ?? "auto";
   by("provider").textContent = provider;
   by("salon").textContent = salon;
   by("breadcrumb").textContent = salon + " · " + provider;
+}
+
+function updateCustomerLink() {
+  const mode = setup ? start.elements.mode.value : snapshot.run?.mode;
+  by("customer-link").hidden = mode !== "interactive";
 }
 
 function showOperator({ scenarios, run }, active) {
@@ -106,7 +107,7 @@ function showOperator({ scenarios, run }, active) {
   by("previous").hidden = !run;
   by("setup").hidden = !setup;
   by("run").hidden = setup;
-  by("customer-link").hidden = active && run.mode === "auto";
+  updateCustomerLink();
   document.title = "Adaptive verification · Social Harness";
   if (setup) return;
 
@@ -155,6 +156,7 @@ function stop() {
   control("stop", { runId: snapshot.run.id });
 }
 
+start.onchange = updateCustomerLink;
 start.onsubmit = (event) => {
   event.preventDefault();
   control("run", { ...Object.fromEntries(new FormData(start)), observer });
@@ -186,13 +188,20 @@ const stream = new EventSource(endpoint);
 stream.onmessage = (event) => {
   const data = JSON.parse(event.data);
   if (!snapshot || snapshot.run?.id !== data.run?.id) {
-    setup = !data.run;
+    const mode = query.get("mode");
+    const preset =
+      !snapshot &&
+      !activeRun(data.run) &&
+      (mode === "auto" || mode === "interactive")
+        ? mode
+        : undefined;
+    setup = !data.run || !!preset;
     inspecting = false;
     if (startingInteractive && data.run?.mode === "interactive") {
       sessionStorage.verificationVisit = data.run.id;
       startingInteractive = false;
     }
-    if (!customerOnly) configure(data);
+    if (!customerOnly) configure(data, preset);
     window.scrollTo(0, 0);
   }
   // Follow each new check once in the tab that started the visit.
