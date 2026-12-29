@@ -100,7 +100,7 @@ function eventView(event) {
   if (event.recipient) {
     header.append(
       icon("arrow"),
-      element("span", "to", "sr-only"),
+      element("span", " to ", "sr-only"),
       element("span", event.recipient),
     );
   }
@@ -167,8 +167,30 @@ function appendEvidence(event) {
   }
 }
 
-function visible({ kind, client, result }) {
+const channels = {
+  parent:
+    "PAP messages the assistant sent or received. The customer’s replies travel separately in the direct conversation.",
+  direct:
+    "PAP messages relayed by the assistant for the customer. The browser check and form labels appear only on the page. The salon doesn’t receive these replies.",
+};
+
+function chatMessage(message, index) {
+  const personal = message.channel === "direct";
+  const participant = personal ? clientName(message) : message.agent;
+  const incoming = message.sender === "service";
+  return {
+    ...message,
+    id: "pap-" + index,
+    kind: "message",
+    speaker: incoming ? "Social Harness" : participant,
+    recipient: incoming ? participant : "Social Harness",
+    result: message.type === "message" ? undefined : message.type,
+  };
+}
+
+function visible({ kind, client, result, channel }) {
   if (clientFilter.value && clientFilter.value !== client) return false;
+  if (channels[filter.value]) return channel === filter.value;
   if (filter.value === "all") return true;
   if (filter.value === "decision") {
     return (
@@ -214,9 +236,18 @@ function applyFilter() {
   events.replaceChildren();
   evidence = undefined;
   following = true;
-  appendEvents(current.events);
+  appendActivity();
 }
 
+function appendActivity(previous) {
+  const channel = channels[filter.value];
+  by("channel").textContent = channel ?? "";
+  if (!channel)
+    return appendEvents(current.events.slice(previous?.events.length ?? 0));
+  const start = previous?.messages?.length ?? 0;
+  const messages = current.messages ?? [];
+  appendEvents(messages.slice(start).map((m, i) => chatMessage(m, start + i)));
+}
 filter.onchange = applyFilter;
 clientFilter.onchange = applyFilter;
 
@@ -505,6 +536,32 @@ function updateElapsed() {
       : "";
 }
 
+const operations = {
+  list_services: "Services",
+  list_staff: "Stylists",
+  "list_services+list_staff": "Services and stylists",
+  "list_staff+list_services": "Services and stylists",
+  quote_price: "Price quote",
+  reply: "Draft reply",
+  failed: "Unfinished draft",
+};
+
+function updateTimings() {
+  const timings = current.timings ?? [];
+  const rows = by("timings");
+  by("drafts").hidden = !timings.length;
+  for (const { operation, durationMs } of timings.slice(
+    rows.childElementCount,
+  )) {
+    const row = element("div");
+    row.append(
+      element("dt", operations[operation] ?? "Salon lookup"),
+      element("dd", (durationMs / 1000).toFixed(1) + " s"),
+    );
+    rows.append(row);
+  }
+}
+
 function updateProgress() {
   // An earlier conversation can still be waiting when a later request is blocked.
   const pending = new Map();
@@ -530,10 +587,19 @@ function updateProgress() {
   by("progress").hidden = !oldest;
   waitingSince = oldest?.at;
   if (!oldest) return;
-  by("progress-label").textContent =
-    count === 1
-      ? "Waiting for " + oldest.recipient + " to reply"
-      : "Waiting for " + count + " replies from " + oldest.recipient;
+  const last = current.timings?.at(-1);
+  let message = "Waiting for " + oldest.recipient + " to reply";
+  if (count > 1)
+    message = "Waiting for " + count + " replies from " + oldest.recipient;
+  else if (last && last.at >= oldest.at && current.clients.length === 1) {
+    if (last.operation === "quote_price")
+      message = "Juniper Lane is preparing a price quote";
+    else if (last.operation.includes("list_"))
+      message = "Juniper Lane is checking its service menu and staff";
+    else if (last.operation === "failed")
+      message = "Waiting for the receptionist to finish the reply";
+  }
+  by("progress-label").textContent = message;
 }
 
 setInterval(() => {
@@ -545,6 +611,8 @@ export function showActivity(run) {
     events.replaceChildren();
     by("clients").replaceChildren();
     by("trail").replaceChildren();
+    by("drafts").open = false;
+    by("timings").replaceChildren();
     by("trail").closest("aside").scrollTop = 0;
     filter.value = "all";
     clientFilter.length = 1;
@@ -561,12 +629,13 @@ export function showActivity(run) {
   }
   clientFilter.hidden = run.clients.length < 2;
   events.classList.toggle("multiple", run.clients.length > 1);
-  const incoming = run.events.slice(current?.events.length ?? 0);
+  const previous = current;
   current = run;
   updateOutcome();
   run.clients.forEach(updateClient);
   updateTrail();
+  updateTimings();
   updateProgress();
   updateElapsed();
-  appendEvents(incoming);
+  appendActivity(previous);
 }

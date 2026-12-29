@@ -153,12 +153,14 @@
                   </select>
                   <select id="filter" aria-label="Filter activity">
                     <option value="all">All events</option>
-                    <option value="message">Messages</option>
+                    <option value="parent">Assistant chat</option>
+                    <option value="direct">Customer chat</option>
                     <option value="decision">Decisions</option>
                     <option value="checks">Verification</option>
                   </select>
                 </div>
               </div>
+              <p id="channel" class="note"></p>
               <div class="log">
                 <div id="scroll" tabindex="0" aria-label="Activity history">
                   <ol id="events" role="log" aria-label="Messages and checks"></ol>
@@ -180,6 +182,11 @@
                 <span id="mode"></span>
               </div>
               <div id="clients"></div>
+              <details id="drafts" hidden>
+                <summary>Salon response times</summary>
+                <p class="note">Time the receptionist spent choosing each lookup or drafting a reply. Concurrent chats can overlap.</p>
+                <dl id="timings"></dl>
+              </details>
               <section id="verification" hidden>
                 <div class="row">
                   <h2>Verification trail</h2>
