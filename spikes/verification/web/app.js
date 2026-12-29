@@ -1,0 +1,176 @@
+/** @file Connects the operator and customer views to the local verification run. */
+import { showActivity } from "./activity.js";
+import { showReview, closeReview } from "./review.js";
+
+const by = (id) => document.getElementById(id);
+const customerOnly =
+  new URLSearchParams(location.search).get("view") === "customer";
+const start = by("start");
+let snapshot;
+let setup = false;
+let inspecting = false;
+let busy = false;
+
+async function post(path, body) {
+  try {
+    const response = await fetch("/api/" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-verification": "1" },
+      body: JSON.stringify(body),
+    });
+    if (response.ok) return;
+    const data = await response.json();
+    return data.error ?? "The service couldn’t complete this action.";
+  } catch {
+    return "Couldn’t reach the local demo. Check your connection and try again.";
+  }
+}
+
+async function control(path, body) {
+  if (busy) return;
+  busy = true;
+  const buttons = [
+    by("run-scenario"),
+    by("stop"),
+    by("rerun"),
+    by("new"),
+    by("back"),
+  ];
+  for (const button of buttons) button.disabled = true;
+  by("problem").textContent = "";
+  by("review-error").textContent = "";
+  const error = await post(path, body);
+  if (error) {
+    const target = by("operator").hidden ? "review-error" : "problem";
+    by(target).textContent = error;
+  }
+  for (const button of buttons) button.disabled = false;
+  busy = false;
+}
+
+function scenarioOption(scenario) {
+  const label = document.createElement("label");
+  label.className = "option";
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "scenario";
+  radio.value = scenario.id;
+  radio.required = true;
+  const words = document.createElement("span");
+  const title = document.createElement("b");
+  title.textContent = scenario.title;
+  const description = document.createElement("small");
+  description.textContent = scenario.description;
+  words.append(title, description);
+  label.append(radio, words);
+  return label;
+}
+
+function configure({ scenarios, provider, salon, run }) {
+  by("scenarios").replaceChildren(...scenarios.map(scenarioOption));
+  start.elements.scenario.value = run?.scenario ?? scenarios[0].id;
+  start.elements.mode.value = run?.mode ?? "auto";
+  by("provider").textContent = provider;
+  by("salon").textContent = salon;
+  by("breadcrumb").textContent = salon + " · " + provider;
+}
+
+function showOperator({ scenarios, run }, active) {
+  closeReview();
+  by("operator").hidden = false;
+  by("previous").hidden = !run;
+  by("setup").hidden = !setup;
+  by("run").hidden = setup;
+  document.title = "Adaptive verification · Social Harness";
+  if (setup) return;
+
+  const scenario = scenarios.find(({ id }) => id === run.scenario);
+  by("scenario-title").textContent = scenario.title;
+  by("summary").textContent = run.outcome || scenario.description;
+  by("stop").hidden = !active;
+  by("new").hidden = active;
+  by("rerun").hidden = active;
+  by("transfer").hidden =
+    !active || !run.review || run.review.step === "result";
+  showActivity(run);
+}
+
+function activeRun(run) {
+  return run?.status === "running" || run?.status === "waiting";
+}
+
+function render() {
+  const run = snapshot.run;
+  const active = activeRun(run);
+  if (!run?.review) inspecting = false;
+  if (
+    customerOnly ||
+    (active && run.review && (inspecting || run.mode === "auto"))
+  ) {
+    by("operator").hidden = true;
+    by("back").hidden = customerOnly;
+    by("back").textContent =
+      run?.mode === "auto" && active ? "Stop run" : "Back to activity";
+    showReview(run, customerOnly, (body) => post("action", body));
+    return;
+  }
+  showOperator(snapshot, active);
+}
+
+function configureRun(showSetup) {
+  setup = showSetup;
+  by("problem").textContent = "";
+  render();
+  document.querySelector("#operator section:not([hidden]) h1").focus();
+  window.scrollTo(0, 0);
+}
+
+function stop() {
+  control("stop", { runId: snapshot.run.id });
+}
+
+start.onsubmit = (event) => {
+  event.preventDefault();
+  control("run", Object.fromEntries(new FormData(start)));
+};
+by("rerun").onclick = () => {
+  const { scenario, mode } = snapshot.run;
+  control("run", { scenario, mode });
+};
+by("stop").onclick = stop;
+by("new").onclick = () => configureRun(true);
+by("previous").onclick = () => configureRun(false);
+by("inspect").onclick = () => {
+  inspecting = true;
+  render();
+};
+by("back").onclick = () => {
+  if (snapshot.run.mode === "auto" && activeRun(snapshot.run)) return stop();
+  inspecting = false;
+  render();
+};
+
+const stream = new EventSource(
+  "/api/events" + (customerOnly ? "?view=customer" : ""),
+);
+stream.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  if (!snapshot || snapshot.run?.id !== data.run?.id) {
+    setup = !data.run;
+    inspecting = false;
+    if (!customerOnly) configure(data);
+    window.scrollTo(0, 0);
+  }
+  snapshot = data;
+  by("connection").hidden = true;
+  render();
+};
+by("reconnect").onclick = () => location.reload();
+stream.onerror = () => {
+  const closed = stream.readyState === EventSource.CLOSED;
+  by("notice").textContent = closed
+    ? "The local demo is unavailable."
+    : "Connection interrupted. Reconnecting to the local demo…";
+  by("reconnect").hidden = !closed;
+  by("connection").hidden = false;
+};
