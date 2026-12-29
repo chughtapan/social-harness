@@ -520,12 +520,10 @@ function updateProgress() {
       }
     }
   }
-  const count = current.clients.some((client) => client.inFlight != null)
-    ? current.clients.reduce(
-        (total, client) => total + (client.inFlight ?? 0),
-        0,
-      )
-    : pending.size;
+  const count = current.clients.reduce(
+    (total, client) => total + client.inFlight,
+    0,
+  );
   const oldest = count ? pending.values().next().value : undefined;
   by("progress").hidden = !oldest;
   waitingSince = oldest?.at;
