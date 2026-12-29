@@ -8,6 +8,7 @@ import signal
 import socket
 import sys
 import tempfile
+import time
 import uuid
 from contextlib import suppress
 from contextvars import ContextVar
@@ -78,6 +79,19 @@ class Receptionist:
             raise
 
     async def respond(self, system, tools, messages, diagnostic: ProviderFailure):
+        started = time.monotonic()
+        operation = "failed"
+        try:
+            response = await self.draft(system, tools, messages, diagnostic)
+            # Only validated tool names may reach the operator over the launch pipe.
+            names = [block["name"] for block in response.content if block["type"] == "tool_use"]
+            operation = "+".join(names) or "reply"
+            return response
+        finally:
+            elapsed = round((time.monotonic() - started) * 1000)
+            print("timing", operation, elapsed, flush=True)
+
+    async def draft(self, system, tools, messages, diagnostic: ProviderFailure):
         request = json.dumps({"system": system, "tools": tools, "messages": messages})
         with tempfile.TemporaryDirectory(dir=os.environ["SALON_RUNS_DIR"]) as directory:
             output = Path(directory) / "reply.json"
