@@ -48,7 +48,7 @@ export type Decision = { reasons: string[] } & (
 export interface Policy {
   attempts: Attempt[];
   challenges: Challenge[];
-  /** Only checks after the last suspension count toward another suspension. */
+  /** Suspension restarts the count of consecutive unsolved checks. Impersonations count across suspensions. */
   reviewFrom: number;
   /** End of the current suspension in demo milliseconds, absent otherwise. */
   suspendedUntil?: number;
@@ -256,7 +256,7 @@ function counts(state: Policy, kind: Kind) {
 export type Counts = ReturnType<typeof counts>;
 export type Summary = ReturnType<typeof summary>;
 
-/** Call expire first when showing an idle customer's totals on the demo clock. */
+/** Totals span the customer's full history. Call expire first when showing an idle customer. */
 export function summary(state: Policy) {
   return {
     agent: counts(state, "agent"),
