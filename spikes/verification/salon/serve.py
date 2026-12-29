@@ -60,7 +60,13 @@ class Receptionist:
         diagnostic.status = None
         diagnostic.stage = "provider"
         try:
-            return await self.respond(system, tools, messages, diagnostic)
+            # Codex only drafts the next reply or tool proposal. The Salon executes
+            # a proposal after complete returns, so a stalled draft can be replaced
+            # without resending the chat or repeating an earlier Salon tool call.
+            try:
+                return await self.respond(system, tools, messages, diagnostic, timeout=30)
+            except TimeoutError:
+                return await self.respond(system, tools, messages, diagnostic, timeout=60)
         except TimeoutError:
             diagnostic.status = HTTPStatus.GATEWAY_TIMEOUT
             diagnostic.stage = "cli-timeout"
@@ -69,7 +75,7 @@ class Receptionist:
             diagnostic.status = HTTPStatus.SERVICE_UNAVAILABLE
             raise
 
-    async def respond(self, system, tools, messages, diagnostic: ProviderFailure):
+    async def respond(self, system, tools, messages, diagnostic: ProviderFailure, *, timeout):
         request = json.dumps({"system": system, "tools": tools, "messages": messages})
         with tempfile.TemporaryDirectory(dir=os.environ["SALON_RUNS_DIR"]) as directory:
             output = Path(directory) / "reply.json"
@@ -101,7 +107,7 @@ class Receptionist:
                 stderr=asyncio.subprocess.DEVNULL,
             )
             try:
-                async with asyncio.timeout(90):
+                async with asyncio.timeout(timeout):
                     await process.communicate(f"{INSTRUCTIONS}\n{request}".encode())
             finally:
                 if process.returncode is None:
