@@ -49,7 +49,7 @@ function publish() {
 async function launch(visit: Run) {
   try {
     const { walkthrough } = await import("./runtime/walkthrough.ts");
-    const salon = await startSalon(directory!);
+    const salon = await startSalon(directory!, visit.signal);
     const outcome = await walkthrough(visit, harness, salon).finally(() =>
       salon.close(),
     );

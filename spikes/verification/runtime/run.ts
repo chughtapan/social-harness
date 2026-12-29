@@ -65,12 +65,25 @@ export class Customer {
   readonly deliveries = new Set<string>();
   declared?: string;
   approved?: string;
-  priorDecision?: string;
-  priorExplanation?: string;
+  previous?: {
+    decision: "approved" | "denied";
+    request: string;
+    explanation?: string;
+  };
   lastReply = "";
+  private observing = Promise.resolve();
   constructor(name: string, runId: string) {
     this.id = runId + "-" + name;
     this.name = name;
+  }
+  /** Serialize new observations for one customer, leaving salon calls and reviews in parallel. */
+  observe<T>(action: () => Promise<T>): Promise<T> {
+    const result = this.observing.then(action);
+    this.observing = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
   }
   snapshot() {
     const { pending, ...counts } = summary(this.policy);

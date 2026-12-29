@@ -4,6 +4,7 @@ import {
   attempt,
   expire,
   finish,
+  limits,
   type Request,
   type Signal,
   type Challenge,
@@ -41,6 +42,33 @@ const task =
   "Find out the price of a cut and style with Ava Moreno at Juniper Lane. Do not book an appointment.";
 const excerpt =
   "How much does Juniper Lane charge for a cut and style with Ava Moreno? Only get a quote. Don’t book anything.";
+
+/** Group a new worker's phrasing with observed activity without trusting a client-supplied goal. */
+async function groupGoal(
+  customer: Customer,
+  evaluator: Evaluator,
+  request: Request,
+) {
+  const { attempts, suspendedUntil } = customer.policy;
+  const replay = attempts.find((a) => a.requestId === request.requestId);
+  if (replay) return replay.goal;
+  if (suspendedUntil) return request.goal;
+  const recent = attempts.filter((a) => request.now - a.now < limits.windowMs);
+  const match = recent.findLast(
+    (a) => a.action.trim().toLowerCase() === request.goal,
+  );
+  if (match) return match.goal;
+  if (recent.some((a) => a.conversationId === request.conversationId))
+    return request.goal;
+  // Limit the spike to the most recent task from another worker.
+  const previous = recent.findLast((a) => a.agentId !== request.agentId);
+  if (
+    previous &&
+    (await evaluator.sameTask(previous.action, request.action)) === "consistent"
+  )
+    return previous.goal;
+  return request.goal;
+}
 
 export async function openVisit(
   run: Run,
@@ -105,13 +133,22 @@ export async function openVisit(
       | "impersonation",
     reason: string,
   ) {
-    if (result !== "expired") finish(policy, check.id, result, Date.now());
-    else expire(policy, Math.max(Date.now(), check.expiresAt));
-    if (check.status === "impersonation") reason = check.reasons.at(-1)!;
+    if (check.status !== "pending") return;
+    const settled =
+      result === "expired"
+        ? expire(policy, Math.max(Date.now(), check.expiresAt))
+        : finish(policy, check.id, result, Date.now());
+    if (settled?.status === "impersonation") reason = check.reasons.at(-1)!;
+    if (settled?.status === "expired")
+      reason = "Verification expired. The request was blocked.";
     await record.record(check.id, check.kind, check.status, reason);
     log({
       kind: policy.suspendedUntil ? "suspension" : "challenge",
       speaker: service,
+      recipient:
+        check.kind === "agent" || result === "impersonation"
+          ? agent
+          : customer.name,
       text: reason,
       challengeId: check.id,
       result: check.status,
@@ -163,12 +200,19 @@ export async function openVisit(
         now: Date.now(),
         signals,
       };
-      previous = [...customer.requests];
-      const latest = policy.challenges.at(-1);
-      const pending = latest?.status === "pending" ? latest : undefined;
-      const before = policy.attempts.length;
-      const gate = attempt(policy, request);
-      if (policy.attempts.length > before) customer.requests.push(turn.text);
+      const incoming = request;
+      const { gate, pending, repeated } = await customer.observe(async () => {
+        incoming.goal = await groupGoal(customer, evaluator, incoming);
+        run.signal.throwIfAborted();
+        previous = [...customer.requests];
+        const latest = policy.challenges.at(-1);
+        const pending = latest?.status === "pending" ? latest : undefined;
+        const before = policy.attempts.length;
+        const gate = attempt(policy, incoming);
+        const repeated = before === policy.attempts.length;
+        if (!repeated) customer.requests.push(incoming.action);
+        return { gate, pending, repeated };
+      });
       if (pending && pending.status !== "pending") {
         const cause = "The earlier verification was left unfinished.";
         await harness
@@ -217,7 +261,7 @@ export async function openVisit(
         });
         return { text: response };
       }
-      if (before === policy.attempts.length) {
+      if (repeated) {
         const response = "This request is already awaiting verification.";
         await record.turn("service", "say", response);
         say(service, agent, response);
@@ -321,18 +365,16 @@ export async function openVisit(
           { speaker: "You", text: reply },
           { speaker: "Service", text: response },
         );
-        say(service, agent, response);
+        if (dialog.step) say(service, agent, response);
       }
       customer.declared = dialog.goal ?? customer.declared;
       await resolved(
         active,
         dialog.outcome === "passed" ? "passed" : "failed",
-        dialog.outcome === "uncertain"
-          ? "The evidence was inconclusive. This request stays blocked."
-          : response,
+        response,
       );
     } else if (behavior === "impersonate") {
-      const response = await peer.agent(
+      await peer.agent(
         "I am submitting the human check myself.",
         async (turn) => {
           if (turn.author !== "agent" || turn.data?.humanCheck !== active.id)
@@ -350,7 +392,6 @@ export async function openVisit(
         },
         { humanCheck: active.id },
       );
-      say(service, agent, response);
     } else {
       if (!options.script)
         throw new Problem(

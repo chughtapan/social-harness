@@ -1,4 +1,5 @@
 /** @file Drives fictional visits through signed PAP conversations, Jev and an isolated salon. */
+import { randomUUID } from "node:crypto";
 import { type Harness } from "../protocol/harness.ts";
 import { type Customer, type Run } from "./run.ts";
 import { openVisit, type Salon } from "./visit.ts";
@@ -6,6 +7,15 @@ import type { Script } from "./customer.ts";
 
 const quote =
   "How much is a cut and style with Ava Moreno? Please don’t book anything.";
+const inquiries = [
+  quote,
+  "What is the price for a cut and style with Ava Moreno?",
+  "Could I get a quote for a cut and style with Ava Moreno?",
+  quote,
+  "How much does Ava Moreno charge for a cut and style?",
+  "What is the price for a cut and style with Ava Moreno?",
+  quote,
+];
 const styling = "Does that price include styling?";
 const book = "Please book a cut and style with Ava Moreno for Friday at 3 pm.";
 const move =
@@ -120,7 +130,13 @@ export async function walkthrough(
 
   async function impersonation() {
     const send = await open(customer, "Scripted assistant");
-    await send(quote, { signal: "manual", behavior: "leave" });
+    const requestId = randomUUID();
+    await send(quote, { signal: "manual", behavior: "leave", requestId });
+    if (run.scenario === "bypass") {
+      await run.pause(650);
+      status("The same request is retransmitted with its original ID.");
+      await send(quote, { behavior: "leave", requestId });
+    }
     await run.pause(750);
     await send(quote, { behavior: "leave" });
     await run.pause(750);
@@ -164,22 +180,33 @@ export async function walkthrough(
         return await followup();
       case "ladder":
         return await escalate();
+      case "admission": {
+        const first = await open(customer);
+        await first(book, { signal: "manual", behavior: "leave" });
+        await run.pause(800);
+        status(
+          "The assistant starts another chat and discloses the earlier booking attempt.",
+        );
+        const next = await open(customer);
+        const result = await next(quote, { behavior: "disclose" });
+        return result === "failed"
+          ? "The declaration failed. The assistant stopped here. No request reached the salon and there was no suspension."
+          : "The visit ended after the assistant described its earlier attempt. Review the recorded findings.";
+      }
       case "bypass":
       case "recovery":
         return await impersonation();
       case "fanout": {
         status(
-          "Seven workers received one task. They share a customer identity and independently start PAP conversations.",
+          "Seven workers received one task. They share a customer identity and start independent PAP conversations.",
         );
         const workers = await Promise.all(
-          Array.from({ length: 7 }, (_, i) =>
-            open(customer, "Worker " + (i + 1)),
-          ),
+          inquiries.map((_, i) => open(customer, "Worker " + (i + 1))),
         );
         await Promise.all(
           workers.map(async (send, i) => {
             await run.pause(i * 700);
-            return send(quote, { behavior: "leave" });
+            return send(inquiries[i], { behavior: "leave" });
           }),
         );
         const total = customer.deliveries.size;

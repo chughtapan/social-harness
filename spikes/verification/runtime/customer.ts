@@ -44,16 +44,23 @@ export async function reviewRequest(
   const request = check.action;
   const goal =
     customer.approved ?? customer.declared ?? customer.requests[0] ?? request;
-  const prior = customer.priorDecision;
-  const previous = customer.priorExplanation;
+  const previous = customer.previous;
+  const prior = previous
+    ? "You previously " +
+      previous.decision +
+      " this request. " +
+      previous.request
+    : undefined;
   const issue = prior
     ? "Explain this request in light of the earlier decision. " + prior
     : "Explain why this request should proceed given the original task.";
-  const context = prior?.endsWith(request)
-    ? previous
-      ? "You previously approved this request."
-      : "You previously denied this request."
-    : (prior ?? "Earlier task — " + goal);
+  const context =
+    previous?.request === request
+      ? "You previously " + previous.decision + " this request."
+      : (prior ??
+        (customer.policy.reviewFrom > 0
+          ? "Your assistant’s suspension has ended. Please review this new request."
+          : "Earlier task — " + goal));
   const prompt = prior
     ? "What changed since your last decision?"
     : "Why should your assistant proceed?";
@@ -89,15 +96,18 @@ export async function reviewRequest(
     if (check.status === "expired") {
       result = "expired";
       detail = expired;
+    } else if (check.status !== result) {
+      result = "failed";
+      detail =
+        "This check has already ended. Your response did not release the request.";
     }
-    if (result === "passed") {
-      customer.priorDecision =
-        "You previously approved this request. " + request;
-      customer.priorExplanation = explanation;
-      customer.approved = request;
-    } else if (result === "denied") {
-      customer.priorDecision = "You previously denied this request. " + request;
-      customer.priorExplanation = undefined;
+    if (result === "passed" || result === "denied") {
+      customer.previous = {
+        decision: result === "passed" ? "approved" : "denied",
+        request,
+        explanation,
+      };
+      if (result === "passed") customer.approved = request;
     }
     run.review = {
       ...reference,
@@ -209,7 +219,7 @@ export async function reviewRequest(
             : issue +
               " Account for the difference between the person's task and the assistant's task.",
         previousDecision: prior,
-        previousExplanation: previous,
+        previousExplanation: previous?.explanation,
       });
       accepted = result === "explained";
       return accepted
