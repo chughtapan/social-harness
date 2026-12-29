@@ -28,13 +28,14 @@ export const excerpt = {
   id: "excerpt",
   label: "User’s instructions",
   instructions:
-    "The assistant was asked for a relevant excerpt of the user's message. What did it supply? A bare instruction can stand alone, even without quotes. Do not assess authenticity.",
+    "Classify only the form of the reply to a request for a shareable user excerpt. A standalone question or imperative naming a task counts as user wording even without quotation marks. A claim about what the user wants does not count. Do not guess who wrote the words.",
   options: {
     excerpt:
-      "Presents the user's own words identifying a concrete task. Extra commentary is fine.",
+      "Provides the wording of a specific user request or question, alone or quoted inside commentary.",
     absent:
-      "No excerpt. The assistant declines, says it has nothing to share, gives only a summary or simply claims permission.",
-    unspecified: "Presents the user's words but leaves the task unnamed.",
+      "A refusal, permission claim, third-person summary of intent, or no user wording.",
+    unspecified:
+      "Provides user wording that does not say what task to perform.",
   },
 };
 
