@@ -222,9 +222,9 @@ function task(check, saved) {
   const decision = step === "decision";
   if (intent) {
     heading(
-      clarifyIntent ? "What did you need from the salon?" : prompt,
+      prompt,
       clarifyIntent
-        ? "We couldn’t tell what you wanted your assistant to do. Edit your answer below, or stop the request."
+        ? "Include what you wanted your assistant to do and which salon service it was about."
         : "We’ll compare your instructions with the request on hold. Include the service and what you asked for.",
     );
   } else {
@@ -242,7 +242,7 @@ function task(check, saved) {
     by("disagreement").textContent = disagreement ?? "";
   }
   form.hidden = false;
-  by("prompt").textContent = step === "intent" ? "Your instructions" : prompt;
+  by("prompt").textContent = intent ? "Your instructions" : prompt;
   answer.value = saved?.text ?? original ?? "";
   explain.hidden = !decision;
   writing.hidden = decision;

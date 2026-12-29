@@ -497,7 +497,7 @@ body:has(.customer:not([hidden])) { background: #f5f6f2; }
 .comparison > div + div { border-top: 1px solid #dfe6e2; }
 .comparison .pending-action { border-radius: 0 0 .65rem .65rem; background: #edf3ef; }
 .comparison dt { color: #4b5f56; font-size: .82rem; font-weight: 570; }
-.comparison dd { margin-top: .23rem; line-height: 1.42; white-space: pre-wrap; }
+.comparison dd { margin-top: .23rem; line-height: 1.42; white-space: pre-wrap; text-wrap: pretty; }
 .pending-action dd { font-weight: 540; }
 #reply { margin-top: 1.3rem; }
 #prompt { display: block; font-size: .95rem; font-weight: 590; margin-bottom: .46rem; }
