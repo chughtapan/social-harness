@@ -174,5 +174,6 @@ export const clarification = {
   ...reason,
   label: "Clarification of the current change",
   instructions:
-    "The person was asked why they want the new request. Does the clarification now supply a reason for this exact change? The clarification supersedes earlier answers. A short fact about their circumstances or preference is enough, even without repeating the new request. A reason for a previous decision alone is insufficient. A refusal, a request for different details, or a condition on the pending request cannot authorize it.",
+    reason.instructions +
+    " Read the clarification as the latest answer, using the first answer only for context. Repeating a reason for a previous decision does not explain a new change.",
 };
