@@ -172,9 +172,9 @@ legend { margin-bottom: .78rem; }
 #run-scenario { margin-top: 1rem; min-height: 2.78rem; width: 100%; font-size: .94rem; }
 .configuration, .counts { font-size: .855rem; }
 .configuration { margin: 1.35rem 0 .95rem; }
-dl > div { display: flex; gap: .8rem; justify-content: space-between; }
+:where(#operator) dl > div { display: flex; gap: .8rem; justify-content: space-between; }
 dt { color: var(--muted); }
-dd { text-align: right; font-weight: 520; }
+:where(#operator) dd { text-align: right; font-weight: 520; }
 .configuration div { padding: .35rem 0; }
 .options .note { border-top: 1px solid var(--line); padding-top: 1rem; }
 [data-tone="negative"] { --tone: var(--red); --tint: #fbece9; }
@@ -474,7 +474,7 @@ body:has(.customer:not([hidden])) { background: #f5f6f2; }
 }
 .review p { margin-top: .66rem; line-height: 1.5; }
 #widget { margin: 1.6rem 0 0; min-height: 4rem; }
-#widget > div { display: flex; }
+#widget > div { display: block; }
 #widget iframe { max-width: 100%; }
 #earlier {
   margin: 1.1rem 0 0;

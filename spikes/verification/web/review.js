@@ -180,6 +180,8 @@ form.onsubmit = (event) => {
 };
 
 function allowChange() {
+  by("description").textContent =
+    "If the check passes, your assistant can send this request once. The salon still needs to confirm any appointment.";
   explain.hidden = true;
   writing.hidden = false;
   submit.hidden = false;
@@ -223,13 +225,13 @@ function task(check, saved) {
       clarifyIntent ? "What did you need from the salon?" : prompt,
       clarifyIntent
         ? "We couldn’t tell what you wanted your assistant to do. Edit your answer below, or stop the request."
-        : "Mention the service and what you wanted your assistant to do. You’ll see the request before you decide.",
+        : "We’ll compare your instructions with the request on hold. Include the service and what you asked for.",
     );
   } else {
     heading(
       decision ? "Should your assistant send this request?" : "What changed?",
       decision
-        ? "You can stop it now. To allow it, explain what changed."
+        ? "You can stop it now or explain the change before you decide."
         : "Your reply didn’t explain the change. You can add a reason or stop the request.",
     );
     by("pending").hidden = false;
