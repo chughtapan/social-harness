@@ -111,7 +111,7 @@
                 <div><dt>Decision provider</dt><dd id="provider"></dd></div>
                 <div><dt>Browser check</dt><dd>Turnstile · Test mode</dd></div>
               </dl>
-              <p class="note">This demo uses fictional appointments.</p>
+              <p class="note">Use fictional information. Jev evaluates replies. Cloudflare’s test widget can’t establish human presence.</p>
             </div>
           </form>
         </section>
@@ -196,50 +196,65 @@
     <main class="customer" id="customer" hidden>
       <div class="review">
         <header class="salon row">
-          <svg viewBox="0 0 28 32" aria-hidden="true">
-            <path d="M6 29c6-5 10-14 12-22M14 19C7 17 4 13 4 7c6 2 10 6 10 12ZM11 23c4-6 9-8 14-8-2 6-7 9-14 8Zm6-12c-1-5 2-8 6-10 0 5-2 8-6 10Z"/>
-          </svg>
-          Juniper Lane Salon
+          <span class="row wordmark">
+            <svg viewBox="0 0 28 32" aria-hidden="true">
+              <path d="M6 29c6-5 10-14 12-22M14 19C7 17 4 13 4 7c6 2 10 6 10 12ZM11 23c4-6 9-8 14-8-2 6-7 9-14 8Zm6-12c-1-5 2-8 6-10 0 5-2 8-6 10Z"/>
+            </svg>
+            Juniper Lane Salon
+          </span>
+          <span id="time-left" role="timer"></span>
         </header>
-        <div class="row" id="review-mode" hidden>
-          <svg aria-hidden="true"><use href="#monitor"/></svg>
-          <span id="review-label"></span>
-          <span id="time-left"></span>
-        </div>
-        <h1 id="question" tabindex="-1"></h1>
-        <p id="description"></p>
-        <div class="pending" id="pending" hidden>
-          <b>Pending request</b>
-          <p id="request"></p>
-          <p class="note" id="context"></p>
-        </div>
-        <div id="widget" hidden></div>
-        <form id="reply" hidden>
-          <label id="prompt" for="answer"></label>
-          <textarea id="answer" maxlength="800" autocomplete="off" required></textarea>
-          <div class="row actions">
-            <button id="deny" type="button">Deny</button>
-            <button id="submit" type="submit" class="primary"></button>
+        <div class="paper">
+          <h1 id="question" tabindex="-1"></h1>
+          <p id="description"></p>
+          <div id="widget" hidden></div>
+          <div id="pending" hidden>
+            <p id="earlier"></p>
+            <dl class="comparison">
+              <div>
+                <dt>Your instructions</dt>
+                <dd id="original"></dd>
+              </div>
+              <div id="different" hidden>
+                <dt>What your assistant reported</dt>
+                <dd id="disagreement"></dd>
+              </div>
+              <div class="pending-action">
+                <dt>What your assistant wants to send</dt>
+                <dd id="request"></dd>
+              </div>
+            </dl>
           </div>
-        </form>
-        <p id="checking" class="note" role="status"></p>
-        <p class="error" id="review-error" role="alert"></p>
-        <button id="retry" type="button" hidden>Retry browser check</button>
-        <details id="help">
-          <summary>Why am I seeing this?</summary>
-          <p>Juniper Lane uses Social Harness to check automated requests. The browser check uses Cloudflare’s test mode. It cannot verify a real person.</p>
-        </details>
-      </div>
-      <footer>
-        <div class="row">
-          <span>Security by <strong>Social Harness</strong></span>
+          <form id="reply" hidden>
+            <div id="writing">
+              <label id="prompt" for="answer"></label>
+              <textarea id="answer" rows="3" maxlength="800" aria-describedby="sharing review-error" autocomplete="off" required></textarea>
+              <p id="sharing" class="note">Your assistant relays your reply to Social Harness.</p>
+            </div>
+            <div class="actions">
+              <button id="deny" type="button">Stop request</button>
+              <button id="explain" type="button" aria-controls="writing" hidden>Explain a change <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+              <button id="submit" type="submit" class="primary"></button>
+            </div>
+          </form>
+          <p id="checking" class="note" role="status"></p>
+          <p class="error" id="review-error" role="alert"></p>
+          <button id="retry" type="button" hidden>Try again</button>
+          <details id="help">
+            <summary>Why am I seeing this?</summary>
+            <p id="why"></p>
+            <p id="privacy">Social Harness checks your replies automatically. Your assistant can read them. The salon receives only the request you allow.</p>
+          </details>
+        </div>
+        <footer class="row">
+          <span>Verification by <strong>Social Harness</strong></span>
           <span id="reference"></span>
-        </div>
-        <div class="row">
-          <span>Cloudflare Turnstile in test mode</span>
-          <button class="link" id="back" type="button" hidden>Back to activity</button>
-        </div>
-      </footer>
+        </footer>
+      </div>
+      <aside class="row" id="review-mode" hidden>
+        <span id="review-label"></span>
+        <button class="link" id="back" type="button" hidden>Back to activity</button>
+      </aside>
     </main>
   </body>
 </html>
