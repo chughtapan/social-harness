@@ -199,9 +199,10 @@ function visible({ kind, client, result, channel }) {
       (kind === "challenge" && result !== "issued")
     );
   }
-  if (filter.value === "checks")
-    return !["message", "status", "decision"].includes(kind);
-  return filter.value === kind;
+  return (
+    filter.value === "checks" &&
+    !["message", "status", "decision"].includes(kind)
+  );
 }
 
 function showLatest() {
@@ -540,7 +541,6 @@ const operations = {
   list_services: "Services",
   list_staff: "Stylists",
   "list_services+list_staff": "Services and stylists",
-  "list_staff+list_services": "Services and stylists",
   quote_price: "Price quote",
   reply: "Draft reply",
   failed: "Unfinished draft",
@@ -591,7 +591,12 @@ function updateProgress() {
   let message = "Waiting for " + oldest.recipient + " to reply";
   if (count > 1)
     message = "Waiting for " + count + " replies from " + oldest.recipient;
-  else if (last && last.at >= oldest.at && current.clients.length === 1) {
+  else if (
+    last &&
+    last.at >= oldest.at &&
+    current.clients.length === 1 &&
+    current.scenario !== "fanout"
+  ) {
     if (last.operation === "quote_price")
       message = "Juniper Lane is preparing a price quote";
     else if (last.operation.includes("list_"))
