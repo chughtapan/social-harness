@@ -12,6 +12,7 @@ const start = by("start");
 let snapshot;
 let setup = false;
 let inspecting = false;
+let followChecks = false;
 let busy = false;
 
 async function post(path, body) {
@@ -42,8 +43,10 @@ async function control(path, body) {
   for (const button of buttons) button.disabled = true;
   by("problem").textContent = "";
   by("review-error").textContent = "";
+  if (path === "run") followChecks = body.mode === "interactive";
   const error = await post(path, body);
   if (error) {
+    if (path === "run") followChecks = false;
     const target = by("operator").hidden ? "review-error" : "problem";
     by(target).textContent = error;
   }
@@ -182,6 +185,16 @@ stream.onmessage = (event) => {
     if (!customerOnly) configure(data);
     window.scrollTo(0, 0);
   }
+  // Follow each new check once in the tab that started the visit.
+  // Back to activity stays put while that same check changes steps.
+  if (!activeRun(data.run)) followChecks = false;
+  if (
+    followChecks &&
+    data.run?.mode === "interactive" &&
+    data.run.review &&
+    data.run.review.challengeId !== snapshot?.run?.review?.challengeId
+  )
+    inspecting = true;
   snapshot = data;
   by("connection").hidden = true;
   render();

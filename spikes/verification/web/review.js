@@ -47,6 +47,8 @@ export function closeReview() {
   by("customer").hidden = true;
   if (!current) return;
   clearTimeout(current.expiry);
+  clearInterval(current.timer);
+  by("time-left").textContent = "";
   clearTimeout(current.delay);
   removeWidget();
   current = undefined;
@@ -240,6 +242,21 @@ export function showReview(run, customerOnly, post) {
   if (!review) return waitForCheck(run);
   if (review.step === "result")
     return heading(results[review.result], review.prompt);
+  if (!auto) {
+    const countdown = () => {
+      const seconds = Math.max(
+        0,
+        Math.ceil((review.expiresAt - Date.now()) / 1000),
+      );
+      by("time-left").textContent =
+        Math.floor(seconds / 60) +
+        ":" +
+        String(seconds % 60).padStart(2, "0") +
+        " left";
+    };
+    countdown();
+    check.timer = setInterval(countdown, 1000);
+  }
   check.expiry = setTimeout(
     () => {
       closeReview();

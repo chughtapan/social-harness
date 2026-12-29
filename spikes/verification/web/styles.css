@@ -208,7 +208,8 @@ dd { text-align: right; font-weight: 520; }
   font-size: .92rem;
   border-radius: .5rem;
 }
-.transfer .spinner { border-color: #e8d6b6; border-top-color: var(--amber); }
+#transfer-duration, #time-left { white-space: nowrap; }
+#time-left { margin-left: auto; font-variant-numeric: tabular-nums; }
 #inspect { flex: none; }
 #workspace { min-height: 0; flex: 1; grid-template-rows: minmax(0, 1fr); }
 .stream { display: flex; flex-direction: column; min-height: 0; }
