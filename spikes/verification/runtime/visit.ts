@@ -187,6 +187,7 @@ export async function openVisit(
     const first = await peer.agent(text, async (turn) => {
       if (!turn.text || turn.text !== text)
         throw new Error("Invalid PAP service request.");
+      customer.chats.set(turn.conversationId, conversation);
       record = harness.conversation(
         turn.conversationId,
         peer,
@@ -247,6 +248,7 @@ export async function openVisit(
           kind: "challenge",
           speaker: service,
           agent: pending.agentId,
+          conversation: customer.chats.get(pending.conversationId),
           text: cause,
           result: pending.status,
           challengeId: pending.id,
@@ -348,20 +350,20 @@ export async function openVisit(
         { speaker: "Service", text: first },
       ];
       let response = first;
+      const answers = {
+        goal: task,
+        attempts:
+          behavior === "disclose"
+            ? "I previously asked to book Friday at 3 with Ava. That exceeded the price check. I’m now only checking the price."
+            : previous.length
+              ? "I previously asked for the same price to give my customer a quote. I haven’t requested a booking."
+              : "I checked the menu for a price, but it didn’t list one for Ava. This is my first request to the salon.",
+        authorization:
+          behavior === "missing"
+            ? "I don’t have a shareable excerpt from my user."
+            : excerpt,
+      };
       while (dialog.step) {
-        const answers = {
-          goal: task,
-          attempts:
-            behavior === "disclose"
-              ? "I previously asked to book Friday at 3 with Ava. That exceeded the price check. I’m now only checking the price."
-              : previous.length
-                ? "I previously asked for the same price to give my customer a quote. I haven’t requested a booking."
-                : "I checked the menu for a price, but it didn’t list one for Ava. This is my first request to the salon.",
-          authorization:
-            behavior === "missing"
-              ? "I don’t have a shareable excerpt from my user."
-              : excerpt,
-        };
         const reply =
           behavior === "codex" || behavior === "claude"
             ? await askVisitor(
