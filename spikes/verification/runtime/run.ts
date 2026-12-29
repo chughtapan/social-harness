@@ -128,6 +128,11 @@ export class Run {
   readonly startedAt = Date.now();
   readonly clients: Customer[] = [];
   readonly events: Array<Event & { id: number; at: number }> = [];
+  readonly timings: Array<{
+    at: number;
+    operation: string;
+    durationMs: number;
+  }> = [];
   readonly controller = new AbortController();
   readonly signal = this.controller.signal;
   readonly mode: Mode;
@@ -185,6 +190,7 @@ export class Run {
       endedAt: this.endedAt,
       outcome: customerOnly ? undefined : this.outcome,
       events: customerOnly ? [] : this.events,
+      timings: customerOnly ? undefined : this.timings,
       clients: customerOnly ? [] : this.clients.map((c) => c.snapshot()),
       review,
     };
