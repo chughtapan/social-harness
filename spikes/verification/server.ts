@@ -56,19 +56,12 @@ async function launch(visit: Run) {
     visit.end("complete", outcome);
   } catch (error) {
     if (!visit.active) return;
-    // Keep provider diagnostics out of both browser views.
-    console.error(
-      "Walkthrough halted",
-      error instanceof Error
-        ? error.stack?.split("\n").slice(0, 5).join("\n")
-        : "Unavailable dependency",
-    );
-    visit.end(
-      "error",
+    const message =
       error instanceof Problem || error instanceof SalonError
         ? error.message
-        : "The visit stopped before the next request. Check the local server and try again.",
-    );
+        : "The visit stopped before the next request. Check the local server and try again.";
+    console.error("Walkthrough halted.", message);
+    visit.end("error", message);
   }
 }
 
