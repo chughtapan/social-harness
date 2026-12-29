@@ -107,13 +107,14 @@ function sender(port: number, token: string, lifetime: AbortSignal) {
   };
 }
 
-/** Start a local Salon checkout with its own Python environment. Close it when the demo ends. */
-export async function startSalon(checkout: string) {
+/** Aborting the visit stops the salon even during startup. Await close to finish cleanup. */
+export async function startSalon(checkout: string, visit?: AbortSignal) {
+  visit?.throwIfAborted();
   const python = resolve(checkout, ".venv/bin/python");
   const launcher = fileURLToPath(new URL("./serve.py", import.meta.url));
   const token = randomUUID();
   const child = spawn(python, ["-I", "-B", launcher], {
-    // The parent handles terminal signals. Only EOF on its pipe stops the salon.
+    // The parent handles terminal signals and closes the salon's pipe on shutdown.
     detached: true,
     env: {
       HOME: process.env.HOME,
@@ -123,23 +124,37 @@ export async function startSalon(checkout: string) {
     stdio: ["pipe", "pipe", "ignore"],
   });
   const lines = createInterface({ input: child.stdout });
-  const lifetime = new AbortController();
-  child.once("error", () => lifetime.abort());
-  child.once("exit", () => lifetime.abort());
+  const controller = new AbortController();
+  const lifetime = visit
+    ? AbortSignal.any([controller.signal, visit])
+    : controller.signal;
+  lifetime.addEventListener(
+    "abort",
+    () => {
+      if (child.stdin.writable) child.stdin.end();
+    },
+    { once: true },
+  );
+  child.once("error", () => controller.abort());
+  child.once("exit", () => controller.abort());
   const stopped = new Promise<void>((done) =>
     child.once("close", () => done()),
   );
   async function close() {
-    lifetime.abort();
-    if (child.stdin.writable) child.stdin.end();
+    controller.abort();
     await stopped;
   }
   try {
-    const [line] = await once(lines, "line", { signal: lifetime.signal });
+    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(30_000)]);
+    const [line] = await once(lines, "line", { signal });
     const port = Schema.decodeUnknownSync(Schema.NumberFromString)(line);
-    return { send: sender(port, token, lifetime.signal), close };
+    return { send: sender(port, token, lifetime), close };
   } catch {
+    // A stalled import can prevent Python from ever starting the pipe reader.
+    const deadline = setTimeout(() => child.kill("SIGKILL"), 3_000);
     await close();
+    clearTimeout(deadline);
+    visit?.throwIfAborted();
     throw new SalonError(
       "The local salon couldn’t start. Check the salon setup and Codex installation.",
     );

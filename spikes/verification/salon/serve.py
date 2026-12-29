@@ -4,10 +4,12 @@ import asyncio
 import json
 import os
 import shutil
+import signal
 import socket
 import sys
 import tempfile
 import uuid
+from contextlib import suppress
 from contextvars import ContextVar
 from dataclasses import dataclass
 from http import HTTPStatus
@@ -88,6 +90,7 @@ class Receptionist:
                 "-",
                 env={"HOME": os.environ["HOME"], "PATH": os.environ["PATH"], "TMPDIR": directory},
                 cwd=directory,
+                start_new_session=True,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
@@ -97,7 +100,9 @@ class Receptionist:
                     await process.communicate(f"{INSTRUCTIONS}\n{request}".encode())
             finally:
                 if process.returncode is None:
-                    process.kill()
+                    # Some CLI launchers spawn a separate worker. Stop only this call's group.
+                    with suppress(ProcessLookupError):
+                        os.killpg(process.pid, signal.SIGKILL)
                     await process.wait()
             if process.returncode:
                 raise RuntimeError("Codex could not respond. Check your local Codex login.")
