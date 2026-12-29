@@ -133,20 +133,28 @@ function searchBox(hint) {
 function buttons() {
   return '<button type="submit" class="go">Search</button><button type="reset" id="reset">Reset</button>';
 }
-function typeSource(source) {
-  return source === "declared" ? "Sender" : "Harness";
+function typeFilter(t) {
+  return { norm: t.norm, kind: t.type };
 }
-function typeLink(t, source = "inferred") {
-  if (!t) return "—";
-  const range =
+function typeUrl(t) {
+  const filters =
     view === "explore" || view === "conversations" ? messageQuery() : {};
-  const url = linkTo("explore", {
-    ...range,
-    source,
-    norm: t.norm,
-    kind: t.type,
-  });
-  return `<a class="typeRef" href="${url}" title="Message type from ${typeSource(source)}">${typeLabel(t)}</a>`;
+  return linkTo("explore", { ...filters, ...typeFilter(t) });
+}
+function typeLink(t, url) {
+  if (
+    !t.norm ||
+    !t.type ||
+    typeof t.norm !== "string" ||
+    typeof t.type !== "string"
+  )
+    return "";
+  return `<a class="typeRef" href="${url || typeUrl(t)}">${typeLabel(t)}</a>`;
+}
+function typeLinks(types) {
+  if (!types?.length) return "";
+  if (types.length === 1) return typeLink(types[0]);
+  return `<details class="typeList"><summary>${plural(types.length, "type")}</summary>${types.map((t) => typeLink(t)).join("")}</details>`;
 }
 function senderLabel(sender) {
   return sender
@@ -162,15 +170,15 @@ function resultLabel(type) {
     ? `<span class="result ${type === "firewall.blocked" ? "blocked" : ""}">${resultLabels[type] || escapeHTML(type)}</span>`
     : '<span class="muted">No result</span>';
 }
+function structuredText({ norm, type, ...fields }, includeType = false) {
+  const values = Object.entries(fields).map(
+    ([k, v]) => k + " = " + JSON.stringify(v),
+  );
+  if (includeType || !values.length) values.unshift([norm, type].join(" / "));
+  return values.join(" · ");
+}
 function textPreview(item, q = "", limit = 145) {
-  let body = item.body;
-  if (item.structured) {
-    const { norm, type, ...fields } = item.structured;
-    body =
-      Object.entries(fields)
-        .map(([k, v]) => k + " = " + JSON.stringify(v))
-        .join(" · ") || [norm, type].join(" / ");
-  }
+  const body = item.structured ? structuredText(item.structured) : item.body;
   if (!body) return "—";
   const s = body.replace(/\s+/g, " ").trim(),
     index = q ? s.toLowerCase().indexOf(q.toLowerCase()) : 0;

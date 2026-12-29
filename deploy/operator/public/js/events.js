@@ -4,8 +4,13 @@ function attachRecords(events) {
   $(".reading").addEventListener(
     "toggle",
     ({ target }) => {
+      if (!target.open) return;
+      if (target.matches(".log .typeList")) {
+        target.scrollIntoView({ block: "nearest" });
+        return;
+      }
       const event = records.get(target.dataset.position);
-      if (!target.open || !event || target.querySelector("pre")) return;
+      if (!event || target.querySelector("pre")) return;
       const pre = document.createElement("pre");
       pre.textContent = JSON.stringify(event, null, 2);
       target.append(pre);
@@ -19,17 +24,17 @@ function record(event) {
 function eventSummary(e) {
   switch (e.type) {
     case "monitoring.type-inference-run":
-      return (
-        e.messageTypes.map((t) => typeLink(t)).join(", ") || "No matching type"
-      );
+      return typeLinks(e.messageTypes) || "No matching type";
     case "firewall.blocked":
       return [e.rule, ...e.feedback].map(escapeHTML).join(" · ");
     case "monitoring.alert":
       return `<a class="alertLink" href="${linkTo("alerts", { id: e.conversationId, event: e.position })}">${escapeHTML(e.signature)} ↗</a>`;
-    case "conversation.message-received":
-      return (
-        senderLabel(e.message.sender) + " · " + typeLabel(e.message.fields)
-      );
+    case "conversation.message-received": {
+      const { sender, fields } = e.message;
+      return [senderLabel(sender), isSay(fields) ? "" : typeLink(fields)]
+        .filter(Boolean)
+        .join(" · ");
+    }
     default:
       return "";
   }
@@ -145,6 +150,7 @@ function drawEventTrack(width) {
   $("#eventCount").textContent =
     shown === visible.length ? countText(shown) : shown + "/" + visible.length;
   tx.eventGroups = groups;
+  fitTrackCounts(marks, groups, width);
   marks.innerHTML = groups
     .map((group, i) => {
       const cursor = group.find((r) => r.e.position === active);
@@ -220,7 +226,7 @@ function selectedEvent(e, m) {
   return `<div class="selectedEvent" tabindex="-1">
     <span class="eventId">Event ${escapeHTML(e.position)}</span>${record(e)}
     ${m ? `<a class="mTag" href="${path(view, selectionFor(m))}" data-jump="${m}">M${m}</a>` : ""}
-    ${detail ? `<span class="eventFact">${detail}</span>` : ""}
+    ${detail ? `<div class="eventFact">${detail}</div>` : ""}
     ${stamp(e.timestamp, 3)}<a data-clock href="${all}" class="eventScope">All events ${icon("arrow")}</a>
   </div>`;
 }

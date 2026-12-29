@@ -93,6 +93,13 @@ function unitsFor(signature) {
       return "";
   }
 }
+function windowLength(hours) {
+  if (hours >= 1) return plural(hours, "hour");
+  const minutes = hours * 60;
+  return Number.isInteger(minutes)
+    ? plural(minutes, "minute")
+    : duration(hours * 3600000);
+}
 function signatureRows(s) {
   const rows = [
     ["Signature type", escapeHTML(s.type)],
@@ -103,7 +110,7 @@ function signatureRows(s) {
   if (s.threshold !== undefined)
     rows.push(["Threshold", countText(s.threshold)]);
   if (s.windowHours !== undefined)
-    rows.push(["Window", escapeHTML(plural(s.windowHours, "hour"))]);
+    rows.push(["Window", escapeHTML(windowLength(s.windowHours))]);
   if (s.increaseThreshold !== undefined)
     rows.push(["Increase threshold", countText(s.increaseThreshold)]);
   if (s.usualAbandonment !== undefined)
@@ -126,7 +133,7 @@ function alertHeader(data) {
       : "";
   return `<div class="trail"><a href="${listUrl()}">← Alerts</a><a data-clock href="${path(view, { panel: "events", record: data.event, timeline: "open", only: "event", origin: null, msg: null, at: null })}" title="Open recorded alert on the timeline">Alert ${escapeHTML(data.event)}</a><span class="muted">${stamp(data.ms, 3)}</span>
     <div class="neighbors">${jump(n.previous, "← Earlier")}<a href="${all}">${plural(n.total, "alert")} for this signature</a>${jump(n.next, "Later →")}</div></div>
-    <div class="caseTitle"><h1>${escapeHTML(a.signature)}</h1><div class="subline">${subjectOf(a)} · ${a.client ? "One Client Agent" : "All Client Agents"}${a.msgId ? " · Firewall · " + resultLabel(data.observation?.result) : ""}</div></div>`;
+    <div class="caseTitle"><h1>${escapeHTML(a.signature)}</h1><div class="subline">${subjectOf(a)} · ${a.client ? "One Client Agent" : "All Client Agents"}${a.msgId && data.observation ? " · Firewall · " + resultLabel(data.observation.result) : ""}</div></div>`;
 }
 function signatureLink(data, short = false) {
   const r = data.published;
@@ -206,20 +213,14 @@ function matching(data, index) {
     const conversationLink = linkTo("conversations", { id: data.id });
     return `<div class="noData">${escapeHTML(note)}</div><div class="contextLinks"><a href="${conversationLink}">${escapeHTML(data.id)} ↗</a>
       ${data.payload.client ? clientLink(data.payload.client) : ""}
-      ${data.payload.messageType ? typeLink(data.payload.messageType, data.observation?.run ? "inferred" : "declared") : ""}</div>`;
+      ${data.payload.messageType ? typeLink(data.payload.messageType) : ""}</div>`;
   }
-  const window = plural(data.definition.windowHours, "hour");
+  const window = windowLength(data.definition.windowHours);
   const unit = unitsFor(data.definition);
   const countClients = data.definition.type.startsWith("message-type-clients");
   const measured = countClients ? w.clients : w.total;
   const subject = data.payload.messageType;
-  const filter = subject
-    ? {
-        source: data.observation.run ? "inferred" : "declared",
-        norm: subject.norm,
-        kind: subject.type,
-      }
-    : {};
+  const filter = subject ? typeFilter(subject) : {};
   const client = data.payload.client
     ? { client: clientKey(data.payload.client) }
     : {};
@@ -235,7 +236,7 @@ function matching(data, index) {
     eventRef: data.event,
   });
   return `<div class="matchGroup">
-    <div class="sectionTitle"><h2>${countText(measured)} ${escapeHTML(unit)} · ${escapeHTML(window)}</h2>${countClients ? "" : `<span>${plural(w.clients, "Client Agent")}</span>`}</div>
+    <div class="sectionTitle"><h2>${countText(measured)} ${escapeHTML(unit)} · ${escapeHTML(window)}</h2><span>${countClients ? plural(w.total, "delivered message") : plural(w.clients, "Client Agent")}</span></div>
     <p class="windowMeta">Reconstructed from ${signatureLink(data, true)} · serving revision unknown</p>
     <div class="matchList">${w.items.map((r, i) => matchCard(r, i, data, index)).join("") || '<p class="noData">No stored matches found in this window.</p>'}</div>
     ${pagination(w, "part")}

@@ -15,6 +15,8 @@ MESSAGES = SQL("""
 WITH receipts AS (
   SELECT position AS pos, conversation_id AS id, occurred_at_ms AS ms,
          payload->'client' AS client, payload->'message' AS msg,
+         payload#>>'{message,fields,norm}'='message'
+           AND payload#>>'{message,fields,type}'='say' AS say,
          payload#>>'{message,id}' AS mid, lead(position) OVER messages AS following,
          count(*) OVER (PARTITION BY conversation_id,payload#>>'{message,id}') AS uses
   FROM events WHERE payload->>'type'='conversation.message-received'
@@ -24,15 +26,25 @@ WITH receipts AS (
          array_agg(position::text ORDER BY position) AS alert_ids
   FROM events WHERE payload->>'type'='monitoring.alert' AND payload ? 'msgId'
   GROUP BY conversation_id,payload->>'msgId'
-), messages AS (
-  SELECT r.pos, r.id, r.ms, r.client, r.mid, r.uses, r.msg->'fields' AS fields,
+), checks AS (
+  SELECT DISTINCT ON (conversation_id, payload->>'messageCursor')
+         conversation_id AS id, payload->>'messageCursor' AS cursor,
+         position AS run, payload->'messageTypes' AS types
+  FROM events WHERE payload->>'type'='monitoring.type-inference-run'
+  ORDER BY conversation_id, payload->>'messageCursor', position
+), lifecycle AS (
+  SELECT r.pos, r.id, r.ms, r.client, r.mid, r.uses, r.say, a.alert_ids,
          CASE WHEN r.msg->>'sender'='server' THEN 'server' ELSE 'client' END AS sender,
          f.position AS decision, f.payload->>'type' AS result, f.payload->'feedback' AS feedback,
          d.position AS delivered, d.occurred_at_ms AS delivered_at,
-         i.position AS run, i.occurred_at_ms AS inferred_at,
-         i.payload->'messageTypes' AS inferred, a.alert_ids,
-         d.position IS NOT NULL AND r.msg#>>'{fields,norm}'='message'
-           AND r.msg#>>'{fields,type}'='say' AS delivered_text,
+         i.run,
+         CASE WHEN r.say THEN i.types
+              WHEN jsonb_typeof(r.msg#>'{fields,norm}')='string'
+               AND jsonb_typeof(r.msg#>'{fields,type}')='string'
+               AND r.msg#>>'{fields,norm}'<>'' AND r.msg#>>'{fields,type}'<>''
+              THEN jsonb_build_array(jsonb_build_object(
+                'norm',r.msg#>>'{fields,norm}','type',r.msg#>>'{fields,type}'))
+         END AS message_types,
          CASE WHEN NOT (r.msg->'fields' ? 'text') AND length(r.msg#>>'{fields}')<=320
               THEN r.msg->'fields' END AS structured,
          coalesce(r.msg#>>'{fields,text}',(r.msg->'fields')::text) AS body
@@ -43,10 +55,15 @@ WITH receipts AS (
   LEFT JOIN events d ON d.conversation_id=r.id AND d.payload#>>'{message,id}'=r.mid
     AND d.payload->>'type'='conversation.message-delivered'
     AND d.position>r.pos AND (r.following IS NULL OR d.position<r.following)
-  LEFT JOIN events i ON i.conversation_id=d.conversation_id
-    AND i.payload->>'type'='monitoring.type-inference-run'
-    AND i.payload->>'messageCursor'=d.position::text
+  LEFT JOIN checks i ON r.say AND i.id=d.conversation_id AND i.cursor=d.position::text
   LEFT JOIN alerts a ON a.id=r.id AND a.mid=r.mid AND r.uses=1
+), messages AS (
+  SELECT *, CASE WHEN jsonb_array_length(message_types)>0 THEN 'typed'
+                 WHEN run IS NOT NULL THEN 'empty'
+                 WHEN say AND delivered IS NOT NULL THEN 'absent'
+                 WHEN say THEN 'undelivered'
+                 ELSE 'untyped' END AS type_status
+  FROM lifecycle
 )
 """)
 
@@ -67,26 +84,20 @@ SELECTION = MESSAGES + SQL("""
     AND (%(alerts)s='' OR (%(alerts)s='yes')=(alert_ids IS NOT NULL))
     AND CASE %(run)s
       WHEN 'recorded' THEN run IS NOT NULL
-      WHEN 'matched' THEN jsonb_array_length(inferred)>0
-      WHEN 'empty' THEN inferred='[]'::jsonb
-      WHEN 'absent' THEN run IS NULL AND delivered_text
-      ELSE true END
-    AND (%(source)s='' OR
-      (%(source)s='declared' AND fields->>'norm'=%(norm)s AND fields->>'type'=%(kind)s) OR
-      (%(source)s='inferred' AND inferred @> %(type_filter)s::jsonb))
-    AND (%(q)s='' OR strpos(lower(concat_ws(' ',id,mid,client::text,body,feedback::text,
-          fields->>'norm' || ' / ' || (fields->>'type'),
-          fields->>'norm' || '.' || (fields->>'type'))),lower(%(q)s))>0
+      WHEN 'matched' THEN run IS NOT NULL AND type_status='typed'
+      ELSE %(run)s='' OR type_status=%(run)s END
+    AND (%(kind)s='' OR message_types @> %(type_filter)s::jsonb)
+    AND (%(q)s=''
+      OR strpos(lower(concat_ws(' ',id,mid,client::text,body,feedback::text)),lower(%(q)s))>0
       OR EXISTS (
-        SELECT FROM jsonb_array_elements(inferred) t
+        SELECT FROM jsonb_array_elements(message_types) t
         WHERE strpos(lower((t->>'norm') || ' / ' || (t->>'type')),lower(%(q)s))>0
            OR strpos(lower((t->>'norm') || '.' || (t->>'type')),lower(%(q)s))>0))
 )
 """)
 PREVIEW = SQL("""
   pos::text AS event, id, mid, ms, client, sender, result, feedback, alert_ids, structured,
-  delivered::text, delivered_at, run::text, inferred_at, inferred,
-  fields->>'norm' AS norm, fields->>'type' AS kind, run IS NULL AND delivered_text AS absent
+  delivered::text, delivered_at, run::text, message_types, type_status
 """)
 
 MESSAGE_LIST = (
@@ -103,10 +114,10 @@ FROM selected ORDER BY pos DESC LIMIT %(limit)s OFFSET %(offset)s
 
 CONVERSATION_LIST = SELECTION + SQL("""
 , grouped AS (
-  SELECT id, count(*) AS received, count(run) AS runs,
+  SELECT id, count(*) AS received,
          count(*) FILTER (WHERE result='firewall.blocked') AS blocked,
          count(*) FILTER (WHERE sender='server') AS replies,
-         count(*) FILTER (WHERE inferred='[]'::jsonb) AS empty,
+         count(*) FILTER (WHERE type_status='typed') AS typed,
          min(pos) AS first, max(pos) AS last, min(ms) AS started, max(ms) AS latest
   FROM selected GROUP BY id
 ), activity AS (
@@ -115,7 +126,7 @@ CONVERSATION_LIST = SELECTION + SQL("""
   FROM events WHERE payload->>'type' IN ('monitoring.alert','conversation.closed')
   GROUP BY conversation_id
 )
-SELECT count(*) OVER () AS total, g.id, g.received, g.runs, g.blocked, g.replies, g.empty,
+SELECT count(*) OVER () AS total, g.id, g.received, g.typed, g.blocked, g.replies,
        g.started, g.latest, s.client, s.sender, s.pos::text AS event, s.structured,
        substr(s.body,s.preview_start+1,180) AS body, s.preview_start>0 AS has_prefix,
        length(s.body)>s.preview_start+180 AS shortened,
@@ -134,31 +145,27 @@ FROM selected GROUP BY client ORDER BY received DESC, max(pos) DESC
 LIMIT %(limit)s OFFSET %(offset)s
 """)
 
-# Count each delivered text once before expanding its possibly overlapping types.
+# One receipt can match multiple types. Count it once before expanding its types.
 TYPE_LIST = SELECTION + SQL("""
-, checks AS (
-  SELECT pos, bool_or(run IS NOT NULL) AS checked,
-         bool_or(jsonb_array_length(inferred)>0) AS matched
-  FROM selected WHERE delivered_text GROUP BY pos
-), coverage AS (
-  SELECT count(*) AS messages, count(*) FILTER (WHERE matched) AS matched,
-         count(*) FILTER (WHERE NOT checked) AS absent
-  FROM checks
+, coverage AS (
+  SELECT count(*) AS messages,
+         count(*) FILTER (WHERE type_status='typed') AS typed,
+         count(*) FILTER (WHERE type_status='empty') AS empty,
+         count(*) FILTER (WHERE type_status='absent') AS absent,
+         count(*) FILTER (WHERE type_status='undelivered') AS undelivered,
+         count(*) FILTER (WHERE type_status='untyped') AS untyped
+  FROM selected
 ), types AS (
-  SELECT pos, id, ms, sender, client, 'declared' AS source, fields->>'norm' AS norm,
-         fields->>'type' AS kind FROM selected
-  UNION ALL
-  SELECT pos, id, ms, sender, client, 'inferred', t->>'norm', t->>'type'
-  FROM selected CROSS JOIN LATERAL jsonb_array_elements(inferred) AS t
+  SELECT t->>'norm' AS norm, t->>'type' AS kind, count(DISTINCT pos) AS received,
+         count(DISTINCT client) AS clients, count(DISTINCT id) AS conversations,
+         count(DISTINCT pos) FILTER (WHERE sender='server') AS replies, max(ms) AS latest
+  FROM selected CROSS JOIN LATERAL jsonb_array_elements(message_types) AS t
+  WHERE %(kind)s='' OR (t->>'norm'=%(norm)s AND t->>'type'=%(kind)s)
+  GROUP BY t->>'norm',t->>'type'
 )
-SELECT count(*) OVER () AS total, source, norm, kind, count(DISTINCT pos) AS received,
-       count(DISTINCT client) AS clients, count(DISTINCT id) AS conversations,
-       count(DISTINCT pos) FILTER (WHERE sender='server') AS replies, max(ms) AS latest,
-       (SELECT row_to_json(coverage) FROM coverage) AS coverage
-FROM types WHERE %(source)s='' OR
-  (source=%(source)s AND norm=%(norm)s AND kind=%(kind)s)
-GROUP BY source,norm,kind ORDER BY source, received DESC, norm, kind
-LIMIT %(limit)s OFFSET %(offset)s
+SELECT count(kind) OVER () AS total, types.*, row_to_json(coverage) AS coverage
+FROM coverage LEFT JOIN types ON true
+ORDER BY received DESC, norm, kind LIMIT %(limit)s OFFSET %(offset)s
 """)
 
 # Restrict an event drill-down to the stored records associated with matching receipts.
@@ -231,7 +238,7 @@ def interval(params):
 
 
 def filters(params, limit=PAGE):
-    keys = ("q", "sender", "result", "delivery", "alerts", "run", "source", "norm", "kind", "event")
+    keys = ("q", "sender", "result", "delivery", "alerts", "run", "norm", "kind", "event")
     values = {key: params.get(key, "") for key in keys}
     values["q"] = values["q"].strip()
     client = params.get("client") or None
@@ -285,7 +292,7 @@ def explore(db, params, limit=PAGE):
         values["event_q"] = values["q"]
         values["number"] = values["event_q"].lower().removeprefix("event ").removeprefix("#")
         values["q"] = params.get("messageQ", "")
-        scope = ("q", "sender", "result", "delivery", "alerts", "run", "source", "after_delivery")
+        scope = ("q", "sender", "result", "delivery", "alerts", "run", "kind", "after_delivery")
         if any(values[key] for key in scope):
             query = LINKED_EVENTS
     result = pinned_page(db, query, values)
@@ -293,6 +300,8 @@ def explore(db, params, limit=PAGE):
         return {"total": result["total"]}
     if group == "types" and result["items"]:
         result["coverage"] = result["items"][0]["coverage"]
+        if not result["total"]:
+            result["items"] = []
         for row in result["items"]:
             del row["coverage"]
     if values["after_delivery"]:
@@ -340,9 +349,7 @@ SELECT count(*) AS received, count(DISTINCT client) AS clients,
   count(delivered) AS delivered, count(*) FILTER (WHERE result='firewall.allowed') AS allowed,
   count(*) FILTER (WHERE result='firewall.blocked') AS blocked,
   count(*) FILTER (WHERE result IS NULL) AS unchecked,
-  count(*) FILTER (WHERE delivered_text) AS text_delivered,
-  count(run) AS runs, count(*) FILTER (WHERE inferred='[]'::jsonb) AS empty,
-  count(*) FILTER (WHERE run IS NULL AND delivered_text) AS absent,
+  count(run) AS runs,
   count(*) FILTER (WHERE sender='server') AS replies,
   (SELECT count(*) FROM raised) AS alerts,
   (SELECT max(ms) FROM observations) AS latest,

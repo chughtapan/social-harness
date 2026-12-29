@@ -20,7 +20,7 @@ function statusLine() {
   const { name, revision, serving, reloadFailure, status } = deployment;
   const changed = revision && serving && String(revision) !== String(serving);
   const notice = reloadFailure
-    ? "Reload failed"
+    ? "Configuration update failed"
     : changed
       ? "Published and serving revisions differ"
       : status;
@@ -107,6 +107,7 @@ async function loadSelection(get) {
   }
 }
 function restoreFilters() {
+  params.delete("source");
   const old = params.get("filter");
   if (!old) return;
   if (Object.hasOwn(resultLabels, old)) params.set("result", old);

@@ -365,6 +365,12 @@ function drawSessions(w) {
     }
   }
 }
+function fitTrackCounts(lane, groups, width) {
+  lane.classList.toggle(
+    "denseTrack",
+    groups.length >= 6 && width < 52 * groups.length,
+  );
+}
 function drawDots(lane, ts, w, mirror = false) {
   const groups = [];
   const diam = compact() ? 24 : 16;
@@ -382,6 +388,7 @@ function drawDots(lane, ts, w, mirror = false) {
       prev.items.push(t);
     } else groups.push({ a, items: [t] });
   }
+  fitTrackCounts(lane, groups, w);
   lane.replaceChildren();
   for (const { a, items } of groups) {
     const first = items[0],
@@ -888,7 +895,7 @@ function inspectMark(dot, keyboard) {
           row("UTC", timeLabel(first, true, 3));
       const evidence = items.filter((t) => t.key).map((t) => "M" + t.m);
       const key = evidence.length ? row("Alert", evidence.join(", ")) : "";
-      const text = logs[tx.i][positions[tx.i][first.m - 1]][4];
+      const text = previewText(first.m);
       tip.innerHTML = `${keyboard ? '<button class="closePreview" type="button" tabindex="-1" aria-label="Close preview">×</button>' : ""}<div id="messageTip" role="tooltip"><b>${multi ? items.length + " messages" : "M" + first.m} · ${who[first.role]}</b><dl>${detail}${timestamp}${key}</dl>
     <p>${multi ? "Select to choose a message." : excerpt(text, keyboard ? 115 : 170)}</p>${keyboard ? "<small>← → Preview · Enter " + (multi ? "open group" : "select") + " · Esc close</small>" : ""}</div>`;
       const close = tip.querySelector(".closePreview");
@@ -1077,14 +1084,17 @@ function restoreView() {
   updatePlot();
   syncOptions();
 }
+function previewText(m) {
+  const { receipt, text } = tx.trace.messages[m - 1];
+  const { fields } = receipt.message;
+  return typeof fields.text === "string" ? text : structuredText(fields, true);
+}
 function dotChooser(node, ids) {
   const rows = ids.map((id) => tx.data[id - 1]);
   const title = ids.length + " messages at this zoom";
   const html = `<div class="pickHead"><b>${title}</b><button data-done>Close</button></div><div class="msgChoices" role="group" aria-label="Choose a message"><small>↑ ↓ Browse · Enter select · Esc close</small>${rows
     .map((t) => {
-      const text = logs[tx.i][positions[tx.i][t.m - 1]][4]
-        .replace(/\s+/g, " ")
-        .trim();
+      const text = previewText(t.m);
       return `<button tabindex="${t === rows[0] ? 0 : -1}" data-pick="${t.m}"><b>M${t.m}</b><span>Conversation ${t.s} · ${timeLabel(t, tx.mode === "utc")}</span><span>${excerpt(text, 125)}</span></button>`;
     })
     .join("")}</div>`;

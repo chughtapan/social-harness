@@ -19,7 +19,8 @@ header #refresh,.smallButton,#share{border:1px solid var(--border);background:va
 #deployment b{font-weight:600;color:var(--light)}
 #deployment a,#deployment a:visited{color:var(--muted);text-decoration:none}
 #deployment a:hover{text-decoration:underline}
-#deployment strong{color:var(--hit)}
+#deployment strong,.reloadNotice strong{color:var(--hit)}
+.reloadNotice pre{max-height:42vh;overflow:auto}
 .mode{display:inline-block}
 .mode:first-letter{text-transform:uppercase}
 .viewActions{flex-shrink:0}
@@ -77,6 +78,8 @@ button.go:enabled:hover{background:#fff}
 .records .ids{max-width:46ch}
 .typeRef,.typeRef:visited,.clientLink,.clientLink:visited{font-weight:500;color:var(--light);text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
 .typeRef:hover,.clientLink:hover{text-decoration-color:var(--ink)}
+.typeList summary{font-weight:500;color:var(--light);cursor:pointer}
+.typeList .typeRef{display:block;width:fit-content;margin-top:6px}
 .alertLink,.alertLink:visited,.records a.alertLink,.records a.alertLink:visited{color:var(--gold)}
 .speaker,.result{font:550 13px/1.5 var(--font)}
 .speaker.client{color:var(--client)}
@@ -84,8 +87,8 @@ button.go:enabled:hover{background:#fff}
 .result.blocked{color:var(--hit)}
 .pagination{margin:16px auto;justify-content:center;font-size:13px;color:var(--muted)}
 @media(min-width:971px){
- .messagesTable td:nth-child(3){width:34%}
- .messagesTable td:nth-child(4),.messagesTable td:nth-child(7){width:13%}
+ .messagesTable td:nth-child(3){width:38%}
+ .messagesTable td:nth-child(4),.messagesTable td:nth-child(5){width:16%}
  .conversationsTable td:first-child{width:21%}
  .conversationsTable td:nth-child(2){width:36%}
  .alertTable td:nth-child(2){width:20%}
@@ -162,6 +165,8 @@ button.go:enabled:hover{background:#fff}
 #eventMarks:before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--hair)}
 #eventMarks .eventMark{position:absolute;top:0;left:clamp(0px,calc(var(--x) - 12px),calc(100% - 24px));display:grid;place-items:center;width:24px;height:100%;min-height:0;background:none;border:0;padding:0;color:var(--muted);font:500 12px/1 var(--font)}
 .eventMark i{font:600 11px/1.3 var(--font);min-width:18px;text-align:center;background:#39393f;border:1px solid var(--border);color:var(--light);padding:1px 3px;border-radius:4px}
+.denseTrack .node.cluster:not(:hover,:focus-visible,.marked,.match,.chosen){font-size:0;opacity:.8;box-shadow:none;background-clip:content-box;padding:2px 1px}
+.denseTrack .eventMark:not(:hover,:focus-visible,.notable,[aria-current]) i:not(:empty){min-width:12px;height:8px;padding:0;border-radius:2px;font-size:0;background:#64646c}
 .eventMark i:empty{background:currentColor;min-width:0;width:7px;height:7px;border-radius:50%;padding:0;border:0}
 .eventMark.u i:empty{color:var(--client)}
 .eventMark.a i:empty{color:var(--gold)}
@@ -224,7 +229,7 @@ button.go:enabled:hover{background:#fff}
 .logRow,.logHead{display:grid;grid-template-columns:minmax(40px,6%) 132px minmax(74px,13%) minmax(82px,18%) minmax(0,1fr) 62px;align-items:start;padding:6px 9px;gap:8px;border-bottom:1px solid var(--hair);font:400 13px/1.5 var(--font);font-variant-numeric:tabular-nums}
 .logRow summary{min-height:20px;padding:0;color:var(--light)}
 .logHead{color:var(--muted);background:var(--panel);font-weight:550}
-.logRow:has(details[open]){background:var(--panel)}
+.logRow:has(details[data-position][open]){background:var(--panel)}
 .logRow pre,.source pre,.fileSource pre,.fileDiff pre{font:400 13px/1.6 var(--code,monospace);background:var(--surface);padding:12px;border:1px solid var(--hair);border-radius:4px;overflow-wrap:anywhere;white-space:pre-wrap;margin:8px 0}
 .logRow time{font-size:12px;white-space:nowrap}
 /* Revision history, files and differences */
@@ -354,6 +359,7 @@ button.go:enabled:hover{background:#fff}
 .investigation .paper .message{padding-inline:14px}
 .investigation .paper .bodyText{font-size:15px;line-height:1.5}
 .paper .annotation{display:inline-flex;align-items:center;vertical-align:middle;margin-right:14px}
+.paper .annotation:has(.typeList[open]){align-items:baseline;vertical-align:baseline}
 .annotation .messageEvents,.annotation .messageEvents:visited{font-weight:450;color:var(--dim);text-decoration:none}
 .annotation .messageEvents:hover{color:var(--ink);text-decoration:underline}
 .chrono.single .groupRow{display:none}
@@ -466,11 +472,11 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
 .logHead .spanScale{text-align:center}
 .eventDetail{grid-column:5}
 .atMessage{justify-self:end;grid-column:6}
-.logRow:has(details[open]) .eventDetail{grid-column:5/-1}
-.logRow:has(details[open]) .atMessage{grid-row:1}
-.logRow:has(details[open]) summary{padding-right:66px}
+.logRow:has(details[data-position][open]) .eventDetail{grid-column:5/-1}
+.logRow:has(details[data-position][open]) .atMessage{grid-row:1}
+.logRow:has(details[data-position][open]) summary{padding-right:66px}
 .logRow .eventFact{margin:3px 0 0 14px;font-size:12px;color:var(--muted)}
-.logRow:has(details[open]) .eventFact{display:none}
+.logRow:has(details[data-position][open]) .eventFact{display:none}
 .eventScale{height:19px;position:relative;margin-inline:7px;color:var(--light);background:linear-gradient(transparent 9px,var(--line) 9px,var(--line) 10px,transparent 10px)}
 .eventScale:before{content:"";position:absolute;left:var(--reference);top:-7px;bottom:-7px;border-left:1px dashed var(--border)}
 .eventScale:after{content:"";position:absolute;left:var(--since);width:var(--distance);top:9px;border-top:1px solid currentColor}
@@ -483,9 +489,9 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
 }
 @media(max-width:760px){
  .logRow{grid-template-columns:38px minmax(0,1fr) auto auto}
- .logRow .eventDetail,.logRow:has(details[open]) .eventDetail{grid-column:1/-1;grid-row:2}
+ .logRow .eventDetail,.logRow:has(details[data-position][open]) .eventDetail{grid-column:1/-1;grid-row:2}
  .logRow .atMessage{grid-column:4;grid-row:1}
- .logRow:has(details[open]) summary{padding-right:0}
+ .logRow:has(details[data-position][open]) summary{padding-right:0}
  .logLegend>div{gap:2px 9px}
  .logLegend .logHint{font-size:11px}
  .logRow .eventScale{display:none}
@@ -522,11 +528,7 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
 .coverage a,.coverage a:visited{color:var(--muted);text-decoration:none}
 .coverage a:hover{text-decoration:underline;text-underline-offset:3px}
 @media(min-width:971px){
- .typeTable td:first-child{color:var(--muted);width:10%}
- .typeTable td:nth-child(2){width:25%}
- .typeTable .repeatSource{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .typeTable tbody tr:hover .repeatSource,.typeTable tr:focus-within .repeatSource{position:static;clip-path:none}
- .typeTable tr:has(.repeatSource) td:first-child{border-color:transparent}
+ .typeTable td:first-child{width:30%}
 }
 @media(max-width:760px){
  .coverage{gap:4px 14px;font-size:13px}
@@ -563,17 +565,16 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
  .records .rowDetails:hover{background:var(--raised);color:var(--ink)}
  .rowDetails[aria-expanded=true] svg{transform:rotate(180deg)}
  .records.typeTable tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 12px;gap:2px 8px;align-items:center}
- .records.typeTable tr:has(.rowDetails) td:nth-child(-n+3){display:block;padding:0}
+ .records.typeTable tr:has(.rowDetails) td:nth-child(-n+2){display:block;padding:0}
  .records.conversationsTable tr:has(.rowDetails) td:nth-child(-n+2){display:block}
  .records.conversationsTable td:nth-child(-n+2):before{display:none}
  .records.conversationsTable tr:has(.rowDetails) td:nth-child(3){display:flex;gap:12px}
- .records.typeTable td:first-child,.records.typeTable td:nth-child(2){grid-column:1;min-width:0}
- .records.typeTable td:first-child{font-size:12px;color:var(--muted)}
- .records.typeTable td:nth-child(-n+3):before,.records.messagesTable td:nth-child(-n+3):before{display:none}
- .records.typeTable td:nth-child(3){grid-column:2;grid-row:1/3;margin-right:38px;text-align:right;font-size:16px}
+ .records.typeTable td:first-child{min-width:0}
+ .records.typeTable td:nth-child(-n+2):before,.records.messagesTable td:nth-child(-n+3):before{display:none}
+ .records.typeTable td:nth-child(2){grid-column:2;grid-row:1;margin-right:38px;text-align:right;font-size:16px}
  .records.typeTable .countUnit{display:block;color:var(--muted);font-size:12px;font-weight:400}
  .records.typeTable .extraField{grid-column:1/-1;padding-inline:0}
- .records.typeTable .extraField:nth-child(4){border-top:1px solid var(--hair);margin-top:6px;padding-top:8px}
+ .records.typeTable .extraField:nth-child(3){border-top:1px solid var(--hair);margin-top:6px;padding-top:8px}
  .records.typeTable .typeRef{font-size:14px}
  .records.messagesTable tr:has(.rowDetails) td:nth-child(-n+3){display:block}
  .records.messagesTable tr:has(.rowDetails) td:first-child,.records.messagesTable tr:has(.rowDetails) td:nth-child(2){display:inline-block;padding-right:0}
@@ -582,6 +583,9 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
 }
 @media(max-width:540px){
  .chrono.single{--side:94px}
+ #eventToggle{display:grid;grid-template-columns:auto 1fr;gap:0 4px;line-height:1;white-space:nowrap}
+ #eventToggle svg{grid-row:1/3}
+ #eventCount{grid-column:2;font-size:11px}
  .chrono:not(.single){--side:122px}
  .chrono .ruler{font-size:12px}
  .full .message .byline small{flex-basis:auto;white-space:nowrap;margin-left:auto}

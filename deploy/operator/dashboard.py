@@ -11,6 +11,7 @@ from secrets import compare_digest
 
 import psycopg
 from psycopg.rows import DictRow, dict_row
+from psycopg.sql import SQL
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -72,20 +73,18 @@ def connect():
 
 
 def observed_types(db):
-    return db.execute("""
-        WITH types AS (
-          SELECT 'Declared' AS source, payload#>>'{message,fields,norm}' AS norm,
-                 payload#>>'{message,fields,type}' AS kind, position, conversation_id
-          FROM events WHERE payload->>'type'='conversation.message-received'
-          UNION ALL
-          SELECT 'Inferred', t->>'norm', t->>'type', position, conversation_id
-          FROM events CROSS JOIN LATERAL jsonb_array_elements(payload->'messageTypes') AS t
-          WHERE payload->>'type'='monitoring.type-inference-run'
+    return db.execute(
+        activity.MESSAGES
+        + SQL("""
+        , types AS (
+          SELECT DISTINCT t->>'norm' AS norm, t->>'type' AS kind, pos, id
+          FROM messages CROSS JOIN LATERAL jsonb_array_elements(message_types) AS t
         )
-        SELECT DISTINCT ON (source,norm,kind) source,norm,kind, conversation_id,
-               position::text AS event, count(*) OVER (PARTITION BY source,norm,kind) AS count
-        FROM types ORDER BY source,norm,kind,position DESC
-    """).fetchall()
+        SELECT DISTINCT ON (norm,kind) norm,kind,id AS conversation_id,
+               pos::text AS event, count(*) OVER (PARTITION BY norm,kind) AS count
+        FROM types ORDER BY norm,kind,pos DESC
+    """)
+    ).fetchall()
 
 
 def overview(request):

@@ -60,8 +60,7 @@ MATCHES = (
   SELECT *, max(delivered_at) OVER (ORDER BY delivered DESC) AS newest FROM messages
   WHERE delivered <= %(anchor)s AND delivered_at > %(low)s
     AND (%(client)s::jsonb IS NULL OR client=%(client)s::jsonb)
-    AND CASE WHEN run IS NOT NULL THEN run<%(alert)s AND inferred @> %(type_filter)s::jsonb
-        ELSE fields @> %(declared)s::jsonb END
+    AND (run IS NULL OR run<%(alert)s) AND message_types @> %(type_filter)s::jsonb
 ), matches AS (
   SELECT * FROM candidates WHERE newest-delivered_at < %(window_ms)s
 )
@@ -167,7 +166,6 @@ def window(db, alert, params):
         "anchor": int(item.get("delivered", item["event"])),
         "alert": int(alert["event"]),
         "client": json.dumps(payload["client"]) if payload.get("client") else None,
-        "declared": json.dumps(message_type),
         "type_filter": json.dumps([message_type]),
         "offset": number(params, "offset", 0),
         "limit": PAGE,

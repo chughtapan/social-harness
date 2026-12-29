@@ -12,7 +12,6 @@ const queryFields = [
   "delivery",
   "alerts",
   "run",
-  "source",
   "norm",
   "kind",
   "client",
@@ -31,11 +30,11 @@ function refinements(data) {
       `<a class="chip" aria-label="Remove ${escapeHTML(text)}" href="${nextQuery(clear)}">${escapeHTML(text)} <span aria-hidden="true">×</span></a>`,
     );
   }
-  if (params.has("source")) {
-    chip(
-      `${typeSource(params.get("source"))} · ${params.get("norm")} / ${params.get("kind")}`,
-      { source: null, norm: null, kind: null },
-    );
+  if (params.has("kind")) {
+    chip(`${params.get("norm")} / ${params.get("kind")}`, {
+      norm: null,
+      kind: null,
+    });
   }
   if (view !== "alerts" && params.has("client")) {
     const c = JSON.parse(params.get("client"));
@@ -80,7 +79,7 @@ function refinements(data) {
     }
   }
   const problem = conflictingFilters()
-    ? `<div class="filterConflict" role="status">A type from the harness requires a match. <a href="${nextQuery({ source: null, norm: null, kind: null })}">Remove the type filter</a> or <a href="${nextQuery({ run: null })}">clear the type check filter</a>.</div>`
+    ? `<div class="filterConflict" role="status">These filters exclude the selected message type. <a href="${nextQuery({ norm: null, kind: null })}">Remove the type filter</a> or <a href="${nextQuery({ run: null })}">clear the type status filter</a>.</div>`
     : "";
   return (
     (tags.length ? `<div class="chips">${tags.join("")}</div>` : "") + problem
@@ -88,10 +87,17 @@ function refinements(data) {
 }
 function conflictingFilters() {
   return (
-    params.get("source") === "inferred" &&
-    ["empty", "absent"].includes(params.get("run"))
+    params.has("kind") &&
+    ["empty", "absent", "undelivered", "untyped"].includes(params.get("run"))
   );
 }
+const typeStatuses = {
+  typed: "With a type",
+  empty: "No match",
+  absent: "No check recorded",
+  undelivered: "Undelivered text",
+  untyped: "No type supplied",
+};
 const menus = [
   [
     "sender",
@@ -114,13 +120,12 @@ const menus = [
   ],
   [
     "run",
-    "Type check",
+    "Type status",
     [
       ["", "All messages"],
+      ...Object.entries(typeStatuses),
       ["recorded", "Check recorded"],
-      ["matched", "Type matched"],
-      ["empty", "No match"],
-      ["absent", "No check recorded"],
+      ["matched", "Text with a match"],
     ],
   ],
   [
@@ -174,13 +179,10 @@ function navGroups() {
     .join("")}</div>`;
 }
 const noRows = "No matches. Change the time range or reset the filters.";
-function inferenceCell(row) {
-  if (row.run) {
-    if (row.inferred.length)
-      return row.inferred.map((t) => typeLink(t)).join(" · ");
-    return '<span class="muted">No matching type</span>';
-  }
-  return row.absent ? "No check recorded" : "—";
+function messageTypeCell(row) {
+  const types = typeLinks(row.message_types);
+  if (types) return types;
+  return `<span class="muted">${typeStatuses[row.type_status] || "—"}</span>`;
 }
 function messageTable(items) {
   const q = params.get("q") || "";
@@ -202,10 +204,10 @@ function messageTable(items) {
       senderLabel(r.sender),
       prompt + feedback + record,
       clientLink(r.client),
-      typeLink({ norm: r.norm, type: r.kind }, "declared"),
+      messageTypeCell(r),
       resultLabel(r.result) +
-        `<div class="detail">${r.delivered ? "Delivered" : "No delivery"}</div>`,
-      inferenceCell(r) + (alerts ? `<div>${alerts}</div>` : ""),
+        `<div class="detail">${r.delivered ? "Delivered" : "No delivery"}</div>` +
+        (alerts ? `<div>${alerts}</div>` : ""),
     ];
   });
   return table(
@@ -214,9 +216,8 @@ function messageTable(items) {
       "Sender",
       "Message",
       "Client Agent",
-      "Type from sender",
+      "Message type",
       "Firewall",
-      "Harness match",
     ],
     rows,
     noRows,
@@ -233,7 +234,7 @@ function conversationTable(items) {
       "Messages",
       "From server",
       "Blocked",
-      "Type matches",
+      "With a type",
       "Last · UTC",
     ],
     items.map((r) => {
@@ -245,7 +246,7 @@ function conversationTable(items) {
         `${r.received}${r.alerts ? `<div class="detail"><a class="alertLink" href="${linkTo("alerts", { conversation: r.id })}">${plural(r.alerts, "alert")}</a></div>` : ""}`,
         r.replies,
         r.blocked,
-        `${r.runs - r.empty}<div class="detail">${plural(r.runs, "check")}</div>`,
+        r.typed,
         shortTime(r.latest),
       ];
     }),
@@ -286,24 +287,19 @@ function clientTable(items) {
 }
 function typeCounts(summary) {
   if (!summary?.messages) return "";
-  const { messages, matched, absent } = summary;
-  const groups = [
-    ["matched", matched, "Matched by harness"],
-    ["empty", messages - matched - absent, "No match"],
-    ["absent", absent, "No check recorded"],
-  ];
-  const link = ([run, n, label]) => {
-    const value = `<strong>${countText(n)}</strong> ${label}`;
-    return n
-      ? `<a href="${linkTo("explore", { ...messageQuery(), run })}">${value}</a>`
-      : `<span>${value}</span>`;
-  };
-  return `<div class="coverage"><b>${plural(messages, "delivered text message")}</b>${groups.map(link).join("")}</div>`;
+  const filters = messageQuery();
+  const checked = ["recorded", "matched"].includes(filters.run);
+  const groups = Object.entries(typeStatuses).map(([status, label]) => {
+    if (!summary[status]) return "";
+    const run = checked && status === "typed" ? "matched" : status;
+    const url = linkTo("explore", { ...filters, run });
+    return `<a href="${url}"><strong>${countText(summary[status])}</strong> ${label}</a>`;
+  });
+  return `<div class="coverage"><b>${plural(summary.messages, "message")}</b>${groups.join("")}</div>`;
 }
 function typeTable(items) {
   return table(
     [
-      "Source",
       "Message type",
       "Messages",
       "Client",
@@ -312,18 +308,11 @@ function typeTable(items) {
       "Conversations",
       "Latest · UTC",
     ],
-    items.map((t, i) => {
-      const dest = linkTo("explore", {
-        ...messageQuery(),
-        source: t.source,
-        norm: t.norm,
-        kind: t.kind,
-      });
+    items.map((t) => {
+      const type = { norm: t.norm, type: t.kind };
+      const dest = typeUrl(type);
       return [
-        t.source === items[i - 1]?.source
-          ? `<span class="repeatSource">${typeSource(t.source)}</span>`
-          : typeSource(t.source),
-        `<a class="typeRef" href="${dest}">${typeLabel({ norm: t.norm, type: t.kind })}</a>`,
+        typeLink(type, dest),
         `<a href="${dest}">${countText(t.received)}<span class="countUnit">${t.received === 1 ? "message" : "messages"}</span></a>`,
         t.received - t.replies,
         t.replies,
@@ -332,9 +321,9 @@ function typeTable(items) {
         shortTime(t.latest),
       ];
     }),
-    noRows,
+    "No message types in this selection.",
     "typeTable",
-    3,
+    2,
   );
 }
 function eventTable(items) {
@@ -355,7 +344,7 @@ function eventTable(items) {
         r.signature
           ? `<a class="alertLink" href="${linkTo("alerts", { event: r.event, id: r.id })}">${escapeHTML(r.signature)}</a>`
           : r.inferred
-            ? r.inferred.map((t) => typeLink(t)).join(", ") ||
+            ? typeLinks(r.inferred) ||
               '<span class="muted">No matching type</span>'
             : r.feedback?.length
               ? formatText(r.feedback.join(" · "), params.get("q") || "")
@@ -411,7 +400,7 @@ function conversations(data, before, previous) {
     comparePeriod(before, previous, data.total) +
     messageFilters(data) +
     comparing() +
-    `<div class="tableMeta"><span>${params.has("q") || menus.some(([k]) => params.has(k)) || params.has("source") ? "Matching messages · alerts across the conversation" : ""}</span><a href="${linkTo("explore", pickParams(queryFields))}">View messages ${icon("arrow")}</a></div>` +
+    `<div class="tableMeta"><span>${params.has("q") || menus.some(([k]) => params.has(k)) || params.has("kind") ? "Matching messages · alerts across the conversation" : ""}</span><a href="${linkTo("explore", pickParams(queryFields))}">View messages ${icon("arrow")}</a></div>` +
     (conflictingFilters() ? "" : conversationTable(data.items)) +
     pagination(data)
   );

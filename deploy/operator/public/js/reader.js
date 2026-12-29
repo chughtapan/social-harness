@@ -1,4 +1,4 @@
-/** @file Links the recorded decisions, deliveries, inferred types and alerts to a conversation’s messages. */
+/** @file Links decisions, deliveries, message types and alerts to the conversation transcript. */
 function findButton(trace) {
   if (!trace.messages.length) return "";
   return `<button type="button" id="findMessage" aria-label="Find or go to a message" aria-expanded="false" aria-controls="readerTools" aria-keyshortcuts="/">${icon("find")} Find</button>`;
@@ -66,6 +66,9 @@ function collectMessages(events) {
   }
   return { messages, other };
 }
+function isSay(fields) {
+  return fields.norm === "message" && fields.type === "say";
+}
 function typeLabel(fields) {
   return [fields.norm, fields.type].filter(Boolean).map(escapeHTML).join(" / ");
 }
@@ -88,9 +91,7 @@ function messageBody(text, fields, q = "") {
       ([key, value]) =>
         `<dt>${formatText(key, q)}</dt><dd>${formatText(JSON.stringify(value), q)}</dd>`,
     );
-  return rows.length
-    ? `<dl class="payloadFields">${rows.join("")}</dl>`
-    : typeLabel(fields);
+  return rows.length ? `<dl class="payloadFields">${rows.join("")}</dl>` : "";
 }
 function messageMarkup(m, pos, comparing = false) {
   const { receipt, decision, delivery, runs, alerts, role, text } = m;
@@ -101,19 +102,13 @@ function messageMarkup(m, pos, comparing = false) {
     : decision
       ? "Allowed"
       : "No decision recorded";
-  const declared = typeLabel(fields) ? typeLink(fields, "declared") : "—";
-  const matched = runs
-    .flatMap((run) => run.messageTypes)
-    .map((t) => typeLink(t))
-    .join(", ");
-  const textCheck =
-    delivery && fields.norm === "message" && fields.type === "say";
-  const check =
-    matched ||
-    (runs.length ? "No matching type" : textCheck ? "No check recorded" : "");
-  const label =
-    (comparing ? check : matched) ||
-    (!textCheck && !blocked && typeof fields.text !== "string" ? declared : "");
+  const say = isSay(fields);
+  const type = say ? typeLinks(runs[0]?.messageTypes) : typeLink(fields);
+  let missing = "";
+  if (!type && !say) missing = "No type supplied";
+  if (!type && say && delivery)
+    missing = runs.length ? "No matching type" : "No check recorded";
+  const label = type || (comparing ? missing : "");
   const outcome =
     decision && delivery && !blocked
       ? ""
@@ -136,8 +131,7 @@ function messageMarkup(m, pos, comparing = false) {
     ...agentFields(receipt.client),
     ["Received", stamp(receipt.timestamp, 3)],
     ["Firewall", decisionLabel],
-    ["Type from sender", declared],
-    ["Harness match", check],
+    ["Message type", comparing ? "" : missing],
     [
       "Delivered",
       delivery ? stamp(delivery.timestamp, 3) : "No delivery recorded",

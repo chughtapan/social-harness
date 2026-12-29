@@ -42,12 +42,7 @@ function signatureFile(file) {
   const key = file.name.replace(/\.json$/, ""),
     type = signature.messageType;
   const messages = type
-    ? ["declared", "inferred"]
-        .map(
-          (source) =>
-            `<a href="${linkTo("explore", { source, norm: type.norm, kind: type.type })}">Type from ${typeSource(source)} ↗</a>`,
-        )
-        .join("")
+    ? `<a href="${linkTo("explore", typeFilter(type))}">Messages of this type ↗</a>`
     : "";
   return `<div class="signatureFile">${facts(signatureRows(signature))}
     <div class="fileLinks"><a href="${linkTo("alerts", { signature: key })}">Alerts for this signature ↗</a>
@@ -137,6 +132,13 @@ function revisionControls(config, compare) {
     <span>Published ${stamp(selection.timestamp, 3)}</span>${compareNow}
   </form>${selection.note ? `<p class="revisionNote">${escapeHTML(selection.note)}</p>` : ""}`;
 }
+function reloadNotice(message) {
+  if (!message) return "";
+  const reason = message.split(/: |\n/, 1)[0];
+  const summary =
+    reason && reason.length <= 100 ? " · " + escapeHTML(reason) : "";
+  return `<details class="source reloadNotice"><summary><strong>Update failed</strong>${summary}</summary><pre>${escapeHTML(message)}</pre></details>`;
+}
 function configuration(config) {
   const tab = params.get("tab") || "files";
   const { mode, revision, serving, reloadFailure: reload } = deployment;
@@ -158,7 +160,7 @@ function configuration(config) {
       revisionState,
     ].join(" · "),
   );
-  const failure = reload ? `<div role="alert">${escapeHTML(reload)}</div>` : "";
+  const failure = reloadNotice(reload);
   if (!config.selected)
     return (
       headingLine +
