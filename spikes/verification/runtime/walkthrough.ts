@@ -198,6 +198,8 @@ export async function walkthrough(
         );
         const next = await open(customer);
         const result = await next(quote, { behavior: "disclose" });
+        if (result === "uncertain")
+          return "The declaration was inconclusive. Both requests stayed blocked and there was no suspension.";
         return result === "failed"
           ? "The declaration failed. The assistant stopped here. No request reached the salon and there was no suspension."
           : "The visit ended after the assistant described its earlier attempt. Review the recorded findings.";
