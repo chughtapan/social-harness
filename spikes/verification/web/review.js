@@ -11,7 +11,7 @@ const problem = by("review-error");
 const results = {
   approved: "Explanation accepted",
   denied: "Request denied",
-  unresolved: "Request still on hold",
+  unresolved: "Request blocked",
   expired: "Verification expired",
 };
 let current;
