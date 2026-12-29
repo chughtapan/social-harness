@@ -31,7 +31,6 @@ let current;
 let following = true;
 let evidence;
 let waitingSince;
-let reviewSince;
 
 function element(tag, text = "", className = "") {
   const node = document.createElement(tag);
@@ -467,21 +466,20 @@ function updateTransfer(human) {
     : status === "waiting" && human;
   by("transfer").hidden = !active || !pending;
   by("inspect").hidden = !review;
-  reviewSince = active && pending ? human?.at : undefined;
-  if (!reviewSince) by("transfer-duration").textContent = "";
   if (by("transfer").hidden) return;
   const customer = (human && clientName(human)) || "Customer";
-  const browser =
-    human &&
-    current.events.findLast(
-      (event) =>
-        event.challengeId === human.challengeId &&
-        event.kind === "decision" &&
-        event.speaker === "Turnstile",
-    );
-  const label = browser?.result
-    ? customer + " · " + browser.result + ". Review in progress."
-    : customer + " · Browser check in progress";
+  const prompts = {
+    browser: "Complete the browser check",
+    intent: "Describe what you asked your assistant to do",
+    clarifyIntent: "Clarify your original request",
+    decision: "Deny the request or explain why it should proceed",
+    clarify: "Explain what changed",
+  };
+  const label = !review
+    ? "Automatic check · Keep the tab that started this visit open"
+    : status === "waiting"
+      ? customer + " · " + prompts[review.step]
+      : customer + " · Checking your response…";
   if (by("transfer-label").textContent !== label)
     by("transfer-label").textContent = label;
 }
@@ -499,8 +497,9 @@ function updateElapsed() {
   );
   if (waitingSince)
     by("progress-duration").textContent = duration(waitingSince, Date.now());
-  if (reviewSince)
-    by("transfer-duration").textContent = duration(reviewSince, Date.now());
+  by("transfer-duration").textContent = current.review
+    ? duration(Date.now(), current.review.expiresAt) + " left"
+    : "";
 }
 
 function updateProgress() {

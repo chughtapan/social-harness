@@ -95,11 +95,11 @@
                 <div class="surface">
                   <label class="option">
                     <input type="radio" name="mode" value="auto" checked />
-                    <span><b>Automatic</b><small>Use scripted answers for each customer check.</small></span>
+                    <span><b>Automatic</b><small>Watch the full visit. This tab answers each customer check for you.</small></span>
                   </label>
                   <label class="option">
                     <input type="radio" name="mode" value="interactive" />
-                    <span><b>Interactive</b><small>Answer the checks yourself or open the customer view in a separate tab.</small></span>
+                    <span><b>Interactive</b><small>Answer as the customer. Each check opens here and waits for your reply.</small></span>
                   </label>
                 </div>
               </fieldset>
@@ -135,11 +135,11 @@
           </div>
           <div class="row transfer" id="transfer" hidden>
             <div class="row">
-              <span class="spinner" aria-hidden="true"></span>
+              <svg aria-hidden="true"><use href="#challenge"/></svg>
               <span id="transfer-label" role="status"></span>
               <span id="transfer-duration"></span>
             </div>
-            <button type="button" class="primary" id="inspect">Review as customer <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <button type="button" class="primary" id="inspect">Open customer check <svg aria-hidden="true"><use href="#arrow"/></svg></button>
           </div>
           <div id="workspace" class="split">
             <section class="surface stream" aria-label="Run activity">
@@ -204,6 +204,7 @@
         <div class="row" id="review-mode" hidden>
           <svg aria-hidden="true"><use href="#monitor"/></svg>
           <span id="review-label"></span>
+          <span id="time-left"></span>
         </div>
         <h1 id="question" tabindex="-1"></h1>
         <p id="description"></p>
