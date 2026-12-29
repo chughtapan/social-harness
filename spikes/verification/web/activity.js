@@ -605,7 +605,8 @@ export function showActivity(run, dashboard) {
     by("dashboard").hidden = !dashboard;
     if (dashboard)
       by("dashboard").href =
-        "/operator/#explore?group=events&q=" + encodeURIComponent(run.id);
+        "/operator/#explore?group=events&eventType=verification.decision&q=" +
+        encodeURIComponent(run.id);
     by("trail").closest("aside").scrollTop = 0;
     filter.value = "all";
     clientFilter.length = 1;
