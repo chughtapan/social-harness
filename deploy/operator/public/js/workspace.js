@@ -58,8 +58,7 @@ function identity(client) {
 }
 function clientLink(client) {
   if (!client) return "—";
-  const scope = view === "investigate" ? messageQuery() : {};
-  return `<a class="clientLink" href="${messageResults({ ...scope, client: clientKey(client) })}">${identity(client)}</a>`;
+  return `<a class="clientLink" href="${messageResults({ ...messageQuery(), client: clientKey(client) })}">${identity(client)}</a>`;
 }
 function stamp(value, precision = 0) {
   const iso = new Date(value).toISOString();
@@ -89,7 +88,7 @@ function duration(ms) {
 function heading(title, extra = "", tools = "") {
   return `<div class="headrow"><h1>${escapeHTML(title)}</h1>${extra ? `<span class="overviewStats">${extra}</span>` : ""}${tools}</div>`;
 }
-function sectionTitle(title, target, label = "View all") {
+function sectionTitle(title, target, label) {
   return `<div class="sectionTitle"><h2>${escapeHTML(title)}</h2>${target ? `<a href="${target}">${escapeHTML(label)} ${icon("arrow")}</a>` : ""}</div>`;
 }
 function table(labels, rows, empty, classes = "", preview = 0) {
@@ -130,8 +129,7 @@ function typeFilter(t) {
   return { norm: t.norm, kind: t.type };
 }
 function typeUrl(t) {
-  const filters = view === "investigate" ? messageQuery() : {};
-  return messageResults({ ...filters, ...typeFilter(t) });
+  return messageResults({ ...messageQuery(), ...typeFilter(t) });
 }
 function typeLink(t, url) {
   if (

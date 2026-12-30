@@ -163,6 +163,7 @@ function resultCount(data, word) {
   return countText(data.total) + " " + word + (data.total === 1 ? "" : "s");
 }
 function messageQuery() {
+  if (view !== "investigate") return {};
   const args = pickParams(queryFields);
   if (params.get("group") === "events") {
     args.q = args.messageQ || null;
@@ -277,10 +278,11 @@ function clientTable(items) {
     ],
     items.map((r) => {
       const args = { ...messageQuery(), client: clientKey(r.client) };
+      const messages = messageResults(args);
       return [
-        `<a href="${messageResults(args)}">${identity(r.client)}</a>`,
+        `<a href="${messages}">${identity(r.client)}</a>`,
         `<a href="${linkTo("investigate", args)}">${r.conversations}</a>`,
-        `<a href="${messageResults(args)}">${r.received}</a>`,
+        `<a href="${messages}">${r.received}</a>`,
         r.replies,
         r.blocked,
         r.runs,
@@ -371,10 +373,7 @@ function eventFilters(data) {
 function investigate(data, before, previous) {
   const group = resultGroup();
   const { unit, table: renderTable } = resultGroups[group];
-  const filtered =
-    params.has("q") ||
-    menus.some(([key]) => params.has(key)) ||
-    params.has("kind");
+  const filtered = queryFields.some((key) => params.has(key));
   return (
     heading(pages[view].title, resultCount(data, unit), rangePicker()) +
     comparePeriod(before, previous, data.total) +
@@ -383,7 +382,7 @@ function investigate(data, before, previous) {
     (group === "messages" || group === "conversations" ? comparing() : "") +
     (group === "types" ? typeCounts(data.coverage) : "") +
     (group === "conversations" && filtered
-      ? '<div class="tableMeta">Matching messages · alerts across the conversation</div>'
+      ? '<div class="tableMeta">Message counts reflect filters · Alerts cover the whole conversation</div>'
       : "") +
     (data.linked
       ? '<div class="tableMeta">Events linked to matching messages · Time range applies to receipt</div>'

@@ -230,9 +230,9 @@ function overview(data, before, previous) {
     (!data.bins
       ? `<p class="noData">No messages or alerts recorded in this interval. ${params.has("period") || params.has("start") ? '<a href="#overview">Show all time</a>' : ""}</p>`
       : histogram(data) +
-        `<div class="overviewGrid"><section>${sectionTitle("Recent alerts", linkTo("alerts", pickParams(rangeFields)))}
+        `<div class="overviewGrid"><section>${sectionTitle("Recent alerts", linkTo("alerts", pickParams(rangeFields)), "All alerts")}
      ${data.raised.length ? data.raised.map(alertPreview).join("") : '<p class="noData">No alerts recorded in this interval.</p>'}</section>
-     <section>${sectionTitle("Latest messages", messageResults(pickParams(rangeFields)))}
+     <section>${sectionTitle("Latest messages", messageResults(pickParams(rangeFields)), "All messages")}
     ${recentMessages(data.recent)}</section></div>`)
   );
 }

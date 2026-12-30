@@ -165,6 +165,9 @@ function display({ data, chats, evidence, before, previous }, refresh) {
   restorePlace();
   document.title =
     (evidence ? "Alert " + evidence.event + " · " : "") +
+    (view === "investigate" && !trace
+      ? resultGroups[resultGroup()].title + " · "
+      : "") +
     ($("h1")?.textContent || pages[view].title) +
     " · " +
     deployment.name +
