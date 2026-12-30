@@ -100,9 +100,10 @@ what will change, which messages will be copied and what the decision
 provider receives for [text rules](sections/norms.md#text-rules) and
 [type inference](../../docs/concepts/monitoring.md#observations).
 
-On every installation, offer the [operator portal](sections/telemetry.md#operator-portal)
-alongside existing tools. It shows conversations, message types and alerts
-together. Record the choice in the [checklist](sections/post-install-checklist.md#installation-record).
+Setup includes the [operator portal](sections/telemetry.md#operator-portal)
+for conversations, message types and alerts. Agree on how the operator
+will sign in and reach it. Offer to connect their existing telemetry
+system as well.
 
 Agree on data access, retention and destinations before connecting,
 collecting or sharing data. Ask separately before any disruptive check.
@@ -126,7 +127,7 @@ Do not offer a stand-in for the agent, model or interface.
 - For another interface, propose the integration and get approval before
   building it. Continue with step 3.
 
-### 3. Run `sharness` and connect the telemetry system
+### 3. Run `sharness` and the operator portal
 
 For approved plain text in shadow mode, configure the
 [decision provider](../../docs/reference/configuration.mdx#decision-provider-variables)
@@ -135,10 +136,8 @@ separately from the Server Agent’s model provider. Enable
 at startup, even before signatures are available. Preserve
 [structured-only deployments](../../docs/reference/configuration.mdx#norm-variables).
 
-Follow [Run Social Harness](sections/run-sharness.md). Connect the dashboard
-to the [operator’s telemetry system](sections/telemetry.md). Ask before
-using a different destination. Use the terminal only if no visual interface
-is possible.
+Follow [Run Social Harness](sections/run-sharness.md). Connect the
+[portal and any agreed destinations](sections/telemetry.md).
 
 ### 4. Connect
 
@@ -228,7 +227,7 @@ Send each message with the operator's own Client Agent, or as the
   interruption. Stop `sharness` and check that the Client Agent still
   receives its reply. Restart `sharness` even if the check fails.
 
-**The operator's telemetry system shows the exchange.**
+**The operator portal shows the exchange.**
 
 - The client message, from the Client Agent's `clientId` and `userId`, then
   the reply, each followed by its result.
@@ -239,19 +238,19 @@ Send each message with the operator's own Client Agent, or as the
 - Check [norm discovery](sections/proxy.md#norm-discovery) and open the
   advertised `norms` skill.
 - Send a client message that violates its norm. The Client Agent reads the
-  feedback as the reply, and nothing from the Server Agent. The telemetry
-  system shows the message blocked, with its feedback.
+  feedback as the reply, and nothing from the Server Agent. The portal
+  shows the message blocked, with its feedback.
 - Send the agreed message under one of the operator’s norms. Confirm
   that the Server Agent acts on it. The Server Agent answers with a
   message the norm permits, structured where the norm says so, and the
-  telemetry system shows each message allowed. Verify the
+  portal shows each message allowed. Verify the
   [hook](sections/hook.md#replies) from the reply’s events.
 
 ### 6. Report
 
 If a check failed during setup, fix or undo your change. For verification
 alone, report the failure. Show both turns and their results in the
-dashboard. Update the [installation record](sections/post-install-checklist.md#installation-record).
+portal. Update the [installation record](sections/post-install-checklist.md#installation-record).
 
 Show the bar above these four lines. Keep each under 72 visible
 characters, including expanded links. Omit empty lines. Use paths relative

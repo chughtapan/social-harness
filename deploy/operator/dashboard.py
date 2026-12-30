@@ -34,7 +34,11 @@ def secret(key):
 
 
 DATABASE = secret("OPERATOR_DATABASE_URL")
-READER = "Basic " + base64.b64encode(("operator:" + secret("OPERATOR_PASSWORD")).encode()).decode()
+USERNAME = os.getenv("OPERATOR_USERNAME", "operator")
+if not USERNAME.strip() or ":" in USERNAME:
+    raise RuntimeError("Set OPERATOR_USERNAME to a nonblank name without a colon.")
+credentials = f"{USERNAME}:{secret('OPERATOR_PASSWORD')}"
+READER = "Basic " + base64.b64encode(credentials.encode()).decode()
 WRITER = "Bearer " + secret("OPERATOR_OTLP_KEY")
 NAME = os.getenv("OPERATOR_NAME", "Social Harness")
 receiver = Receiver(os.getenv("OTEL_SERVICE_NAME", "sharness"))
@@ -229,10 +233,6 @@ def telemetry(_request):
     return JSONResponse(receiver.snapshot())
 
 
-async def ingest(request):
-    return await receiver.ingest(request)
-
-
 async def store_unavailable(_request, _error):
     return Response("The event store could not complete this request.", status_code=503)
 
@@ -247,8 +247,8 @@ app = Starlette(
         Route("/api/deployment", deployment),
         Route("/api/telemetry", telemetry),
         Route("/api/view/{view}", read_view),
-        Route("/v1/traces", ingest, methods=["POST"]),
-        Route("/v1/metrics", ingest, methods=["POST"]),
+        Route("/v1/traces", receiver.ingest, methods=["POST"]),
+        Route("/v1/metrics", receiver.ingest, methods=["POST"]),
         Mount("/", app=StaticFiles(directory=Path(__file__).with_name("public"), html=True)),
     ],
 )
@@ -264,7 +264,11 @@ async def authorize(request, call_next):
     if not compare_digest(request.headers.get("authorization", "").encode(), expected.encode()):
         return Response(
             status_code=401,
-            headers={"WWW-Authenticate": "Bearer" if ingesting else 'Basic realm="Social Harness"'},
+            headers={
+                "WWW-Authenticate": "Bearer"
+                if ingesting
+                else 'Basic realm="Social Harness", charset="UTF-8"'
+            },
         )
     response = await call_next(request)
     response.headers.update(

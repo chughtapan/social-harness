@@ -33,5 +33,5 @@ offers two times. Both messages are delivered as usual, and the proxy sends
 ```
 
 The PAP adapter maps both messages to `say` under the `message` norm.
-With the default configuration, Grafana counts one incoming message, one outgoing
-message and two allowed results.
+In the portal, open **Conversations** and select `meeting-1` to see both
+messages and their results.

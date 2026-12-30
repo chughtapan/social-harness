@@ -30,6 +30,9 @@
         },
         "POSTGRES_USER": {
           "defaultValue": "postgres"
+        },
+        "OPERATOR_READER_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
         }
       },
       "volumeMounts": {
@@ -64,6 +67,12 @@
         },
         "SHARNESS_DATABASE_URL": {
           "defaultValue": "${{postgres.DATABASE_URL}}"
+        },
+        "OTEL_EXPORTER_OTLP_ENDPOINT": {
+          "defaultValue": "http://${{portal.RAILWAY_PRIVATE_DOMAIN}}:7438"
+        },
+        "OTEL_EXPORTER_OTLP_HEADERS": {
+          "defaultValue": "Authorization=Bearer%20${{portal.OPERATOR_OTLP_KEY}}"
         }
       }
     },
@@ -72,42 +81,35 @@
         "restartPolicyMaxRetries": 10,
         "restartPolicyType": "ON_FAILURE"
       },
-      "name": "grafana",
-      "networking": {
-        "serviceDomains": {
-          "<hasDomain>:3000": {
-            "port": 3000
-          }
-        }
-      },
+      "name": "portal",
       "source": {
         "branch": "main",
         "repo": "chughtapan/social-harness"
       },
       "variables": {
-        "GF_SECURITY_ADMIN_PASSWORD": {
+        "OPERATOR_USERNAME": {
+          "defaultValue": "operator"
+        },
+        "OPERATOR_PASSWORD": {
           "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
         },
-        "PGDATABASE": {
-          "defaultValue": "${{postgres.POSTGRES_DB}}"
+        "OPERATOR_OTLP_KEY": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}"
         },
-        "PGHOST": {
-          "defaultValue": "${{postgres.PGHOST}}"
+        "OPERATOR_DATABASE_URL": {
+          "defaultValue": "postgresql://sharness_reader:${{postgres.OPERATOR_READER_PASSWORD}}@${{postgres.PGHOST}}:${{postgres.PGPORT}}/${{postgres.POSTGRES_DB}}"
         },
-        "PGPASSWORD": {
-          "defaultValue": "${{postgres.POSTGRES_PASSWORD}}"
+        "OPERATOR_HOSTS": {
+          "defaultValue": "127.0.0.1,localhost,${{RAILWAY_PRIVATE_DOMAIN}}"
         },
-        "PGPORT": {
-          "defaultValue": "${{postgres.PGPORT}}"
-        },
-        "PGUSER": {
-          "defaultValue": "${{postgres.POSTGRES_USER}}"
+        "OPERATOR_MODE": {
+          "defaultValue": "shadow"
         },
         "PORT": {
-          "defaultValue": "3000"
+          "defaultValue": "7438"
         },
         "RAILWAY_DOCKERFILE_PATH": {
-          "defaultValue": "deploy/grafana/Dockerfile"
+          "defaultValue": "deploy/operator/Dockerfile"
         }
       }
     }

@@ -21,7 +21,7 @@ results separately. Neither replays nor isolated runs prove live behavior.
 | Approved [signatures](configuration.md#monitoring) and source of each threshold. Link calibration inputs and output where used. | Pending | | | | |
 | Each signature raises an [alert](../../../docs/concepts/monitoring.md#alerts) when its conditions first hold and none while they do not | Pending | | | | |
 | Expected [revision](configuration.md#directory) serving and reload status if applicable | Pending | | | | |
-| Operator can reach both messages, firewall results, message types and alerts from dashboard counts. Refresh adds no events. | Pending | | | | |
+| Operator can sign in to the [portal](telemetry.md#operator-portal) and open both messages, firewall results, message types and alerts. Refresh adds no events. | Pending | | | | |
 | Fresh [traces and metrics](telemetry.md#traces) at each destination and read-only [event access](telemetry.md#events) | Pending | | | | |
 | [Recurring review](background-jobs.md#recurring-review) confirmed on the platform with its next run time, if accepted | Pending | | | | |
 | [Reminder](background-jobs.md#resume-after-a-pause) confirmed with its due time if setup paused | Pending | | | | |
@@ -41,8 +41,8 @@ Endpoint:    <the endpoint Client Agents use>
 Norms:       <the norms sharness holds messages to, and where their files are>
 Signatures:  <which signatures monitoring uses and which need review>
 Jobs:        <job links, status and next review or reminder>
-Portal:      <accepted or declined>
-Telemetry:   <dashboard links and link to the verified exchange>
+Portal:      <sign-in URL and link to the verified exchange>
+Telemetry:   <additional destinations, if any>
 Credentials: <where each key and password is kept>
 Tests:       <checks passed, failed or skipped>
 Not checked: <what this mode does not record or hold to the norms>

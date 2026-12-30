@@ -1,7 +1,7 @@
 # Run Social Harness
 
-Social Harness is one process, `sharness`, and a PostgreSQL database. Run
-both on the platform the operator already uses, beside the PAP Server.
+Run `sharness`, PostgreSQL and the [operator portal](telemetry.md#operator-portal)
+on the platform the operator already uses, beside the PAP Server.
 
 - **`sharness`**: build the `Dockerfile` at the root of the
   [Social Harness repository](https://github.com/chughtapan/social-harness).
@@ -41,7 +41,11 @@ docker run --rm -v <directory>:/server:ro <image> validate-config /server
 ## On one machine
 
 From the repository root, copy `.env.example` to `.env` if it is missing.
-The Compose file passes only the database URL and PAP key to `sharness`.
+Set the [portal credentials](telemetry.md#operator-portal) and generate a
+separate alphanumeric `OPERATOR_READER_PASSWORD`. Compose runs
+`portal-reader` to grant read access. For a collector, override both
+OTLP variables on `sharness` together and forward a copy to the portal.
+
 For custom norms, mount the deployment directory and set `SHARNESS_DIRECTORY`
 to its path inside the container. Pass that variable and any other overrides,
 such as `SHARNESS_PLAIN_TEXT` and decision provider variables, through the
@@ -49,16 +53,16 @@ service’s `environment` in `compose.yaml`. Adding them to `.env` alone has
 no effect.
 
 ```sh
-docker compose up -d postgres sharness
+docker compose up -d postgres sharness portal
 ```
 
-`sharness` is at `http://localhost:4319`. Add `grafana` to the command for
-the Grafana in [Show events in the operator's telemetry system](telemetry.md).
+`sharness` is at `http://localhost:4319`. Open the portal at
+`http://localhost:7438`.
 
 ## On Railway
 
-The [deployment template](https://railway.com/deploy/Ae6BsT) creates
-`sharness`, PostgreSQL and Grafana in the project you choose. Remove only
-the template’s new `grafana` service if the [telemetry setup](telemetry.md)
-does not call for it.
-Each credential is in its service's **Variables** tab.
+Use the [deployment template](../../../deploy/railway-template.json) for
+`sharness`, PostgreSQL and the private portal. Once `sharness` starts,
+run [reader.sql](../../../deploy/operator/reader.sql) in the PostgreSQL
+service with `psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB"`. Use the
+portal service’s **Variables** for sign-in and [access](telemetry.md#operator-portal).
