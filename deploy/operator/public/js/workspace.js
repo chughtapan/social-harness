@@ -2,10 +2,9 @@
 const pages = {
   overview: { title: "Overview", icon: "table" },
   alerts: { title: "Alerts", icon: "alerts" },
-  conversations: { title: "Conversations", icon: "traces" },
-  explore: { title: "Explore", icon: "zoomIn" },
-  configuration: { title: "Configuration", icon: "tracks" },
-  telemetry: { title: "Telemetry", icon: "pulse" },
+  investigate: { title: "Investigate", icon: "find" },
+  configuration: { title: "Configuration", icon: "tracks", system: true },
+  telemetry: { title: "Telemetry", icon: "pulse", system: true },
 };
 const main = $("main");
 const listLinks = {};
@@ -32,8 +31,8 @@ function pickParams(keys, source = params) {
     keys.filter((k) => source.has(k)).map((k) => [k, source.get(k)]),
   );
 }
-function seeMessages(extra = {}) {
-  return linkTo("explore", { ...pickParams(rangeFields), ...extra });
+function messageResults(filters = {}) {
+  return linkTo("investigate", { group: "messages", ...filters });
 }
 function messageUrl(row, edits = {}) {
   return path(view, {
@@ -59,9 +58,8 @@ function identity(client) {
 }
 function clientLink(client) {
   if (!client) return "—";
-  const scope =
-    view === "explore" || view === "conversations" ? messageQuery() : {};
-  return `<a class="clientLink" href="${linkTo("explore", { ...scope, client: clientKey(client) })}">${identity(client)}</a>`;
+  const scope = view === "investigate" ? messageQuery() : {};
+  return `<a class="clientLink" href="${messageResults({ ...scope, client: clientKey(client) })}">${identity(client)}</a>`;
 }
 function stamp(value, precision = 0) {
   const iso = new Date(value).toISOString();
@@ -132,9 +130,8 @@ function typeFilter(t) {
   return { norm: t.norm, kind: t.type };
 }
 function typeUrl(t) {
-  const filters =
-    view === "explore" || view === "conversations" ? messageQuery() : {};
-  return linkTo("explore", { ...filters, ...typeFilter(t) });
+  const filters = view === "investigate" ? messageQuery() : {};
+  return messageResults({ ...filters, ...typeFilter(t) });
 }
 function typeLink(t, url) {
   if (

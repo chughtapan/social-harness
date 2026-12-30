@@ -8,7 +8,7 @@ function configNav(config) {
   ];
   return `<div class="tabs">
   ${views.map(([key, label]) => `<a href="${path(view, { tab: key, file: null })}" ${tab === key ? 'aria-current="page"' : ""}>${label}</a>`).join("")}
-  <a href="#explore?group=types">Message types ↗</a></div>`;
+  <a href="#investigate?group=types">Message types ↗</a></div>`;
 }
 function configHistory(config) {
   const neighbors = (r) =>
@@ -42,7 +42,7 @@ function signatureFile(file) {
   const key = file.name.replace(/\.json$/, ""),
     type = signature.messageType;
   const messages = type
-    ? `<a href="${linkTo("explore", typeFilter(type))}">Messages of this type ↗</a>`
+    ? `<a href="${messageResults(typeFilter(type))}">Messages of this type ↗</a>`
     : "";
   return `<div class="signatureFile">${facts(signatureRows(signature))}
     <div class="fileLinks"><a href="${linkTo("alerts", { signature: key })}">Alerts for this signature ↗</a>

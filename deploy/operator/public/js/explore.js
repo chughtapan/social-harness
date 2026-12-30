@@ -1,10 +1,19 @@
 /** @file Shows filtered messages, Client Agents, conversations and stored events. */
-const groupNames = {
-  messages: "Messages",
-  types: "Message types",
-  clients: "Clients",
-  events: "Events",
+const resultGroups = {
+  conversations: {
+    title: "Conversations",
+    unit: "conversation",
+    table: conversationTable,
+  },
+  messages: { title: "Messages", unit: "message", table: messageTable },
+  types: { title: "Message types", unit: "message type", table: typeTable },
+  clients: { title: "Clients", unit: "Client Agent", table: clientTable },
+  events: { title: "Events", unit: "event", table: eventTable },
 };
+function resultGroup() {
+  const group = params.get("group");
+  return Object.hasOwn(resultGroups, group) ? group : "conversations";
+}
 const queryFields = [
   "q",
   "sender",
@@ -19,8 +28,6 @@ const queryFields = [
   "after",
   "eventRef",
   "messageQ",
-  "pin",
-  "pinAt",
   ...rangeFields,
 ];
 function refinements(data) {
@@ -164,18 +171,20 @@ function messageQuery() {
   return args;
 }
 function navGroups() {
-  const selected = params.get("group") || "messages";
+  const selected = resultGroup();
   const messages = messageQuery();
-  const events =
-    selected === "events"
-      ? { ...pickParams([...queryFields, "eventType"]) }
-      : { ...messages, messageQ: messages.q || null, q: null };
-  return `<div class="tabs">${Object.entries(groupNames)
-    .map(([group, title]) => {
-      const args = group === "events" ? events : messages;
-      return `<a href="${linkTo("explore", { ...args, group })}" ${selected === group ? 'aria-current="page"' : ""}>${title}</a>`;
-    })
-    .join("")}</div>`;
+  const events = { ...messages, messageQ: messages.q || null, q: null };
+  const links = Object.entries(resultGroups).map(([group, { title }]) => {
+    const args = group === "events" ? events : messages;
+    const current = selected === group;
+    const url = current ? listUrl() : linkTo("investigate", { group, ...args });
+    const label =
+      group === "types"
+        ? `<span class="wideLabel">${title}</span><span class="stackLabel">Types</span>`
+        : title;
+    return `<a href="${url}" aria-label="${title}" ${current ? 'aria-current="page"' : ""}>${label}</a>`;
+  });
+  return `<div class="tabs resultGroups" role="navigation" aria-label="Investigate by">${links.join("")}</div>`;
 }
 const noRows = "No matches. Change the time range or reset the filters.";
 function messageTypeCell(row) {
@@ -269,9 +278,9 @@ function clientTable(items) {
     items.map((r) => {
       const args = { ...messageQuery(), client: clientKey(r.client) };
       return [
-        `<a href="${linkTo("explore", args)}">${identity(r.client)}</a>`,
-        `<a href="${linkTo("conversations", args)}">${r.conversations}</a>`,
-        `<a href="${linkTo("explore", args)}">${r.received}</a>`,
+        `<a href="${messageResults(args)}">${identity(r.client)}</a>`,
+        `<a href="${linkTo("investigate", args)}">${r.conversations}</a>`,
+        `<a href="${messageResults(args)}">${r.received}</a>`,
         r.replies,
         r.blocked,
         r.runs,
@@ -291,7 +300,7 @@ function typeCounts(summary) {
   const groups = Object.entries(typeStatuses).map(([status, label]) => {
     if (!summary[status]) return "";
     const run = checked && status === "typed" ? "matched" : status;
-    const url = linkTo("explore", { ...filters, run });
+    const url = messageResults({ ...filters, run });
     return `<a href="${url}"><strong>${countText(summary[status])}</strong> ${label}</a>`;
   });
   return `<div class="coverage"><b>${plural(summary.messages, "message")}</b>${groups.join("")}</div>`;
@@ -359,52 +368,30 @@ function eventFilters(data) {
   const menu = [["", "All events"], ...data.events.map((k) => [k, k])];
   return `<form class="filters" role="search">${searchBox("Event number, text or ID")}${selectMenu("eventType", "Event type", menu)}${buttons()}</form>${refinements(data)}`;
 }
-function explore(data, before, previous) {
-  const group = params.get("group") || "messages";
-  const renderers = {
-    messages: messageTable,
-    clients: clientTable,
-    types: typeTable,
-    events: eventTable,
-  };
+function investigate(data, before, previous) {
+  const group = resultGroup();
+  const { unit, table: renderTable } = resultGroups[group];
+  const filtered =
+    params.has("q") ||
+    menus.some(([key]) => params.has(key)) ||
+    params.has("kind");
   return (
-    heading(
-      "Explore",
-      resultCount(
-        data,
-        {
-          clients: "Client Agent",
-          types: "message type",
-          messages: "message",
-          events: "event",
-        }[group],
-      ),
-      rangePicker(),
-    ) +
+    heading(pages[view].title, resultCount(data, unit), rangePicker()) +
     comparePeriod(before, previous, data.total) +
     navGroups() +
     (group === "events" ? eventFilters(data) : messageFilters(data)) +
-    (group === "messages" ? comparing() : "") +
+    (group === "messages" || group === "conversations" ? comparing() : "") +
     (group === "types" ? typeCounts(data.coverage) : "") +
+    (group === "conversations" && filtered
+      ? '<div class="tableMeta">Matching messages · alerts across the conversation</div>'
+      : "") +
     (data.linked
       ? '<div class="tableMeta">Events linked to matching messages · Time range applies to receipt</div>'
       : "") +
-    (conflictingFilters() ? "" : renderers[group](data.items)) +
+    (conflictingFilters() ? "" : renderTable(data.items)) +
     pagination(data)
   );
 }
-function conversations(data, before, previous) {
-  return (
-    heading("Conversations", resultCount(data, "conversation"), rangePicker()) +
-    comparePeriod(before, previous, data.total) +
-    messageFilters(data) +
-    comparing() +
-    `<div class="tableMeta"><span>${params.has("q") || menus.some(([k]) => params.has(k)) || params.has("kind") ? "Matching messages · alerts across the conversation" : ""}</span><a href="${linkTo("explore", pickParams(queryFields))}">View messages ${icon("arrow")}</a></div>` +
-    (conflictingFilters() ? "" : conversationTable(data.items)) +
-    pagination(data)
-  );
-}
-
 function comparing() {
   const id = params.get("pin"),
     event = params.get("pinAt");
@@ -417,7 +404,7 @@ function comparing() {
 function compareLink(r) {
   const pin = params.get("pin"),
     first = params.get("pinAt");
-  const candidate = view === "explore" ? r.event : null;
+  const candidate = resultGroup() === "messages" ? r.event : null;
   if (pin === r.id && first === candidate)
     return '<span class="selectedRow">Selected for comparison</span>';
   if (pin === r.id && !first) return "";

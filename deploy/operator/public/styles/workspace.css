@@ -338,6 +338,7 @@ button.go:enabled:hover{background:#fff}
  .alertTitle{flex-wrap:wrap;gap:4px}
  .matchList{grid-template-columns:1fr}
  .tabs{gap:12px}
+ .resultGroups{gap:6px;justify-content:space-between}
  .tabs a,.tabs a:visited{font-size:13px}
  .facts,.paper .facts{font-size:13px;grid-template-columns:fit-content(33%) minmax(0,1fr);gap:3px 10px}
  .facts dt{font-size:13px}
@@ -440,6 +441,7 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
 @media(max-width:359px){
  body header nav{gap:4px}
  body header nav a,body header nav a:visited,.moreNav summary{font-size:12px}
+ .resultGroups a,.resultGroups a:visited{font-size:12px}
  .moreNav summary svg{display:none}
 }
 
