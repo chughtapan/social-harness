@@ -204,7 +204,7 @@ export const manageDirectory = Effect.fn("manageDirectory")(function* <
         duration: "60 seconds",
         onTimeout: () => "Reload timed out.",
       });
-      // Once the revision is saved, finish switching before admitting another send.
+      // After publication, finish switching before admitting another revision-dependent conversation operation.
       const commit = Effect.gen(function* () {
         const revision = yield* publishRevision(parent, files, note);
         if (!revision) {
@@ -306,7 +306,10 @@ interface RevisionStatus {
   readonly published: string;
   /** The revision ID the server uses for new messages. */
   readonly serving: string;
-  /** The last reload error. A successful publication clears it. */
+  /**
+   * The `error` from the latest `422` response to `PUT /revision` since
+   * startup. A successful publication clears it.
+   */
   readonly reloadFailure: string | null;
 }
 
