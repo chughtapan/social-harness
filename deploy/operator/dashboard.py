@@ -152,8 +152,10 @@ def conversations(request):
           SELECT g.*, c.client, c.preview FROM grouped g LEFT JOIN LATERAL (
             SELECT concat_ws(' · ',payload#>>'{client,clientId}',payload#>>'{client,userId}',
                              payload#>>'{client,agentId}') AS client,
-              left(coalesce(payload#>>'{message,fields,text}',payload#>>'{message,fields}'),200)
-                AS preview
+              left(CASE WHEN payload#>>'{message,fields,norm}'='message'
+                         AND payload#>>'{message,fields,type}'='say'
+                        THEN payload#>>'{message,fields,text}'
+                        ELSE payload#>>'{message,fields}' END,200) AS preview
             FROM events WHERE conversation_id=g.id
              AND payload->>'type'='conversation.message-received'
             ORDER BY position LIMIT 1

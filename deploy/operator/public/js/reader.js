@@ -24,10 +24,9 @@ function collectMessages(events) {
   for (const event of events) {
     if (event.type === "conversation.message-received") {
       const { id, sender, fields } = event.message;
-      const text =
-        typeof fields.text === "string"
-          ? fields.text
-          : JSON.stringify(fields, null, 2);
+      const text = isSay(fields)
+        ? fields.text
+        : JSON.stringify(fields, null, 2);
       const m = {
         receipt: event,
         role: sender === "server" ? "a" : "u",
@@ -83,8 +82,7 @@ function alertDetails(event) {
     <p>${escapeHTML(event.reason)}</p></div>`;
 }
 function messageBody(text, fields, q = "") {
-  if (typeof fields.text === "string")
-    return presentMessage(formatText(text, q));
+  if (isSay(fields)) return presentMessage(formatText(text, q));
   const rows = Object.entries(fields)
     .filter(([key]) => key !== "norm" && key !== "type")
     .map(
@@ -164,7 +162,7 @@ function messageMarkup(m, pos, comparing = false) {
   return `<article class="message ${role}" id="event-${pos}" data-sid="${m.session}" data-receipt="${receipt.position}" data-pos="${pos}" data-m="${pos + 1}" tabindex="-1">
   <div class="byline"><b>${who[role]}</b>
    ${outcome}
-   ${typeof fields.text !== "string" || /\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60/.test(text) ? `<button class="sourceToggle" aria-label="Original text of M${pos + 1}" aria-pressed="false">Original</button>` : ""}
+   ${!say || /\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60/.test(text) ? `<button class="sourceToggle" aria-label="Original text of M${pos + 1}" aria-pressed="false">Original</button>` : ""}
    ${stampMarkup(0, pos, pos + 1)}
   </div>
   <div class="bodyText">${messageBody(text, fields)}</div>

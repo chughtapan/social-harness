@@ -45,9 +45,9 @@ WITH receipts AS (
               THEN jsonb_build_array(jsonb_build_object(
                 'norm',r.msg#>>'{fields,norm}','type',r.msg#>>'{fields,type}'))
          END AS message_types,
-         CASE WHEN NOT (r.msg->'fields' ? 'text') AND length(r.msg#>>'{fields}')<=320
+         CASE WHEN NOT r.say AND length(r.msg#>>'{fields}')<=320
               THEN r.msg->'fields' END AS structured,
-         coalesce(r.msg#>>'{fields,text}',(r.msg->'fields')::text) AS body
+         CASE WHEN r.say THEN r.msg#>>'{fields,text}' ELSE r.msg#>>'{fields}' END AS body
   FROM receipts r
   LEFT JOIN events f ON f.conversation_id=r.id AND f.payload->>'msgId'=r.mid
     AND f.payload->>'type' IN ('firewall.allowed','firewall.blocked')
@@ -180,12 +180,17 @@ SELECT count(*) OVER () AS total, position::text AS event, conversation_id AS id
        coalesce(payload->>'msgId', payload#>>'{message,id}') AS mid,
        payload->'client' AS client, payload->>'signature' AS signature,
        payload->'messageTypes' AS inferred, payload->'feedback' AS feedback,
-       CASE WHEN NOT (payload#>'{message,fields}' ? 'text')
+       CASE WHEN NOT m.say
               AND length(payload#>>'{message,fields}')<=320
             THEN payload#>'{message,fields}' END AS structured,
-       left(coalesce(payload#>>'{message,fields,text}',payload#>>'{message,fields}',
-                     payload->>'reason',payload->>'feedback',payload->>'messageTypes'),200) AS body
+       left(CASE WHEN m.say THEN payload#>>'{message,fields,text}'
+                 ELSE coalesce(payload#>>'{message,fields}',payload->>'reason',
+                               payload->>'feedback',payload->>'messageTypes') END,200) AS body
 FROM events
+CROSS JOIN LATERAL (
+  SELECT payload#>>'{message,fields,norm}'='message'
+     AND payload#>>'{message,fields,type}'='say' AS say
+) m
 WHERE position <= %(through)s
   AND (%(event_q)s='' OR strpos(lower(conversation_id),lower(%(event_q)s))>0
        OR position::text=%(number)s OR strpos(lower(payload::text),lower(%(event_q)s))>0)

@@ -1087,7 +1087,7 @@ function restoreView() {
 function previewText(m) {
   const { receipt, text } = tx.trace.messages[m - 1];
   const { fields } = receipt.message;
-  return typeof fields.text === "string" ? text : structuredText(fields, true);
+  return isSay(fields) ? text : structuredText(fields, true);
 }
 function dotChooser(node, ids) {
   const rows = ids.map((id) => tx.data[id - 1]);

@@ -147,6 +147,9 @@ def window_query(alert, signature):
         return None
     if not payload.get("messageType") or payload["messageType"] != signature.get("messageType"):
         return None
+    # A declared say type can trigger monitoring without a recorded inference run.
+    if payload["messageType"] not in (alert["observation"]["message_types"] or []):
+        return None
     if (kind == "client-messages-delivered") != bool(payload.get("client")):
         return None
     return MATCHES
