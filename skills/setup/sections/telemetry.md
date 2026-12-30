@@ -1,24 +1,71 @@
-# Show events in the operator's telemetry system
+# Connect the operator portal
 
-Use the operator's telemetry system. Add the Grafana below only when they have
-none, or when theirs cannot query PostgreSQL: the messages and their results
-are in the database, not in the traces. Tell the operator which you did.
+Keep existing dashboards and telemetry destinations. Send traces and
+metrics to the portal and any additional destinations the operator chose.
 
 ## Traces
 
 `sharness` exports OpenTelemetry traces and metrics when
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and reads the other standard `OTEL_*`
-variables. Point it at the operator's collector. `OTEL_SERVICE_NAME` defaults to
-`sharness`.
+variables. `OTEL_SERVICE_NAME` defaults to `sharness`.
 
 A trace times each `send` and each firewall `check`. It does not carry the
 message, its sender or the result: those are in the events.
 
+## Operator portal
+
+Run one portal per deployment. Use `OPERATOR_NAME` to distinguish deployments.
+Set `OPERATOR_MODE` to the verified mode (`shadow` or `full-enforcement`).
+Set `OPERATOR_DATABASE_URL` to a connection URL for a reader with only
+`SELECT` on `events` and, if present, `sharness_revisions` (deployment files
+and history). Use a separate reader for each deployment. The
+[reader script](../../../deploy/operator/reader.sql) is for the dedicated
+PostgreSQL instances in Compose and Railway. It reads `OPERATOR_READER_PASSWORD`
+from the environment and leaves an existing role’s password unchanged.
+
+Set `OPERATOR_USERNAME` (default `operator`, no colon). Have the operator set
+`OPERATOR_PASSWORD` in their secret store or generate it there. Generate a
+separate `OPERATOR_OTLP_KEY`. Use localhost, a private tunnel or HTTPS for
+sign-in.
+
+For local access, run this from [deploy/operator](../../../deploy/operator).
+
+```sh
+uv run --locked --no-dev uvicorn dashboard:app --host 127.0.0.1 --port 7438 --no-access-log
+```
+
+For containers, build the [image](../../../deploy/operator/Dockerfile)
+from the repository root. Keep port 7438 private. List the portal’s hostnames
+in `OPERATOR_HOSTS` with commas and no spaces.
+
+If `sharness` overrides `OTEL_SERVICE_NAME`, match it on the portal.
+Send this deployment’s [traces and metrics](#traces) over uncompressed
+OTLP/HTTP protobuf.
+
+- **Collector.** Forward a copy with `Authorization: Bearer <OPERATOR_OTLP_KEY>`.
+  If `sharness` already exports directly to another destination, agree on a
+  collector that forwards to both before changing the route.
+- **Direct.** Only if there is no existing destination, set
+  `OTEL_EXPORTER_OTLP_ENDPOINT` on `sharness` to the portal’s base URL and
+  `OTEL_EXPORTER_OTLP_HEADERS` to `Authorization=Bearer%20<OPERATOR_OTLP_KEY>`.
+
+For [serving status](../../../docs/reference/management.mdx#revisionstatus),
+set `OPERATOR_STATUS_PORT` and `OPERATOR_STATUS_KEY` to the management port
+and key only if the portal can reach `sharness` over loopback and may
+hold the key. Anyone with that key can publish revisions.
+
+Sign in with the configured username and password. In **Conversations**, open
+the conversation with both turns. Use **Copy link** for the
+[report](../SKILL.md#6-report). Verify the [checklist](post-install-checklist.md)
+in **Explore → Message types** and **Alerts**. Check published revisions in
+**System → Configuration** when available.
+In **System → Telemetry**, use **Refresh** to check for both new spans
+and metric points. These counts restart with the portal.
+
 ## Events
 
-`sharness` appends every event to the `events` table of its database. Give
-the operator’s tool read-only access to `events`. Include `pap_aliases` only
-when the `pap` adapter runs.
+`sharness` appends every event to the `events` table of its database. For an additional tool that queries events, grant read-only access
+to `events`. Include `pap_aliases` only when the `pap` adapter runs.
 
 | Column | Holds |
 | --- | --- |
@@ -110,14 +157,3 @@ WHERE result->>'type' = 'firewall.blocked'
 ORDER BY position DESC
 LIMIT 20;
 ```
-
-## Grafana
-
-`deploy/grafana/Dockerfile`, built from the root of the Social Harness
-repository, gives a Grafana with a dashboard over these events: messages in
-each direction, results, each Client Agent's activity and alerts. Give it
-`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` and a new
-`GF_SECURITY_ADMIN_PASSWORD`. It is ready when `GET /api/health` reports
-`database: ok`. Sign in as `admin` and open the Social Harness dashboard.
-The dashboard counts messages and results. To show the operator one exchange,
-run the conversation query above in Grafana's Explore view.

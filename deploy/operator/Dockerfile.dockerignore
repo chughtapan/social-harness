@@ -1,0 +1,7 @@
+*
+!deploy/operator/Dockerfile
+!deploy/operator/pyproject.toml
+!deploy/operator/uv.lock
+!deploy/operator/*.py
+!deploy/operator/public/
+!deploy/operator/public/**

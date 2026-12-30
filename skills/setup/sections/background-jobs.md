@@ -52,7 +52,7 @@ For a review alone, relay the verified report as written.
 > in response to an alert.
 >
 > Verify the serving [revision](configuration.md#directory) and affected
-> checks in `<dashboard>`. Update the affected checklist rows and
+> checks in `<portal>`. Update the affected checklist rows and
 > [installation record](post-install-checklist.md#installation-record)
 > with evidence and next actions. Verify each updated row against its
 > linked output here in the background. Return just the

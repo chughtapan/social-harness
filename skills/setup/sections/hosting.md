@@ -4,7 +4,7 @@ Use the `mcp` adapter when the Server Agent connects directly to
 `sharness`. Run one replica with PostgreSQL and the operator’s
 [norms](norms.md#norm-files). Set the [server and database variables](../../../docs/reference/configuration.mdx#server-variables)
 and the [MCP variables](../../../docs/reference/configuration.mdx#mcp-variables).
-Connect the operator’s [telemetry system](telemetry.md).
+Connect the [operator portal and any agreed destinations](telemetry.md).
 
 ## Local MCP
 
