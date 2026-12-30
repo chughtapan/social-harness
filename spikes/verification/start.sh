@@ -80,6 +80,8 @@ fi
 echo "Preparing the Juniper Lane console…"
 if [[ "${1:-}" == live ]]; then
   SALON_PROVIDER=anthropic node spikes/verification/live.ts &
+elif [[ "${1:-}" == device ]]; then
+  SALON_PROVIDER=anthropic node spikes/verification/device/service.mjs &
 else
   node spikes/verification/server.ts &
 fi
