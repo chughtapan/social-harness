@@ -21,7 +21,7 @@ function alerts(data, before, previous) {
   const navigation = `<div class="tabs">
     <a href="${nextQuery({ group: null })}" ${groups ? "" : 'aria-current="page"'}>Alerts</a>
     <a href="${nextQuery({ group: "signature" })}" ${groups ? 'aria-current="page"' : ""}>By signature</a></div>`;
-  const search = `<form role="search" class="filters">${searchBox("Alert number, signature, message, agent or ID")}${buttons()}</form>${refinements()}`;
+  const search = `<form role="search" class="filters">${searchBox("Alert #, signature, text, agent or ID")}${buttons()}</form>${refinements()}`;
   const grouped = () =>
     table(
       ["Signature", "Alerts", "Conversations", "First · UTC", "Latest · UTC"],

@@ -417,5 +417,5 @@ function compareLink(r) {
       })
     : path(view, { pin: r.id, pinAt: candidate });
   const label = pin ? "Compare →" : "Compare…";
-  return `<a class="compareLink" href="${u}" aria-label="Compare ${candidate ? "receipt " + candidate : "conversation " + escapeHTML(r.id)}">${label}</a>`;
+  return `<a class="compareLink" href="${u}" aria-label="Compare ${candidate ? "receipt " + candidate : "conversation " + escapeHTML(r.id)}">${icon("compare")} ${label}</a>`;
 }

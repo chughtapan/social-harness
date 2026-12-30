@@ -226,7 +226,7 @@ function overview(data, before, previous) {
     ) +
     comparePeriod(before, previous) +
     counters(indicators, data, before, previous) +
-    `<details class="breakdown"><summary>Activity details</summary>${counters(breakdown, data, before, previous)}<a class="quietLink" href="${linkTo("investigate", { ...pickParams(rangeFields), group: "types" })}">Message types ${icon("arrow")}</a></details>` +
+    `<details class="breakdown"><summary>${icon("down")} Activity details</summary>${counters(breakdown, data, before, previous)}<a class="quietLink" href="${linkTo("investigate", { ...pickParams(rangeFields), group: "types" })}">Message types ${icon("arrow")}</a></details>` +
     (!data.bins
       ? `<p class="noData">No messages or alerts recorded in this interval. ${params.has("period") || params.has("start") ? '<a href="#overview">Show all time</a>' : ""}</p>`
       : histogram(data) +

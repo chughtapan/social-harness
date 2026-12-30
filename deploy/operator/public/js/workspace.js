@@ -120,7 +120,7 @@ function selectMenu(name, label, items, value = params.get(name) || "") {
   return `<label>${escapeHTML(label)}<select name="${name}">${items.map(([id, title]) => `<option value="${escapeHTML(id)}"${String(id) === value ? " selected" : ""}>${escapeHTML(title)}</option>`).join("")}</select></label>`;
 }
 function searchBox(hint) {
-  return `<label class="searchBox"><span>Search</span><input type="search" autocomplete="off" name="q" value="${escapeHTML(params.get("q") || "")}" placeholder="${escapeHTML(hint)}"></label>`;
+  return `<label class="searchBox"><span class="sr">Search</span>${icon("find")}<input type="search" autocomplete="off" name="q" value="${escapeHTML(params.get("q") || "")}" placeholder="${escapeHTML(hint)}"></label>`;
 }
 function buttons() {
   return '<button type="submit" class="go">Search</button><button type="reset" id="reset">Reset</button>';
