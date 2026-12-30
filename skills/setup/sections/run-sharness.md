@@ -53,7 +53,7 @@ service’s `environment` in `compose.yaml`. Adding them to `.env` alone has
 no effect.
 
 ```sh
-docker compose up -d postgres sharness portal
+docker compose up -d
 ```
 
 `sharness` is at `http://localhost:4319`. Open the portal at

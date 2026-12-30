@@ -113,8 +113,7 @@ const menus = [
     "Firewall",
     [
       ["", "Any result"],
-      ["firewall.allowed", "Allowed"],
-      ["firewall.blocked", "Blocked"],
+      ...Object.entries(resultLabels),
       ["unknown", "No result"],
     ],
   ],

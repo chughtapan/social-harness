@@ -247,10 +247,9 @@ function matching(data, index) {
     </div>
     </div>`;
 }
-function alertEvidence(data, messages) {
+function alertEvidence(data, index) {
   const a = data.payload,
     s = data.definition;
-  const index = new Map(messages.map((m, i) => [m.receipt.position, i + 1]));
   const rows = [
     ["Publication", signatureLink(data)],
     ...(!data.window ? [["Serving at alert time", "Unknown"]] : []),

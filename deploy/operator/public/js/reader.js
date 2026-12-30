@@ -302,7 +302,7 @@ function conversation(trace, evidence) {
       ${alertHeader(evidence)}
       ${chronology}
       <div class="inspection">
-        ${alertEvidence(evidence, messages)}
+        ${alertEvidence(evidence, trace.index)}
         <div class="dialogue"><div class="sectionTitle"><h2>${plural(trace.chats.length, "conversation")}${partial ? " shown" : ""}</h2>${findButton(trace)}</div>${body}</div>
       </div></div>`;
   }

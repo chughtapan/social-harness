@@ -2,10 +2,6 @@
 !deploy/operator/Dockerfile
 !deploy/operator/pyproject.toml
 !deploy/operator/uv.lock
-!deploy/operator/receiver.py
-!deploy/operator/dashboard.py
-!deploy/operator/activity.py
-!deploy/operator/evidence.py
-!deploy/operator/history.py
+!deploy/operator/*.py
 !deploy/operator/public/
 !deploy/operator/public/**

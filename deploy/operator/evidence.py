@@ -7,7 +7,7 @@ from psycopg.sql import SQL
 from starlette.exceptions import HTTPException
 
 import history
-from activity import MESSAGES, PAGE, PREVIEW, filters, number, page, pinned_page
+from activity import EVENT_ORDER, MESSAGES, PAGE, PREVIEW, filters, number, page, pinned_page
 
 ALERTS = MESSAGES + SQL("""
 , raised AS (
@@ -28,11 +28,14 @@ ALERTS = MESSAGES + SQL("""
          lower(%(q)s))>0)
 )
 """)
-ALERT_ROWS = ALERTS + SQL("""
+ALERT_ROWS = (
+    ALERTS
+    + SQL("""
 SELECT count(*) OVER () AS total, position::text AS event, id, ms, signature,
        payload, mid, sender, client, result, structured, body, shortened FROM raised
-ORDER BY (position::text=%(number)s) DESC, position DESC LIMIT %(limit)s OFFSET %(offset)s
 """)
+    + EVENT_ORDER
+)
 BY_SIGNATURE = ALERTS + SQL("""
 SELECT count(*) OVER () AS total, signature, count(*) AS alerts,
        count(DISTINCT id) AS conversations,
