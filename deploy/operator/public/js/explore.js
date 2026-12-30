@@ -164,7 +164,7 @@ function resultCount(data, word) {
 }
 function messageQuery() {
   if (view !== "investigate") return {};
-  const args = pickParams(queryFields);
+  const args = pickParams([...queryFields, "pin", "pinAt"]);
   if (params.get("group") === "events") {
     args.q = args.messageQ || null;
     delete args.messageQ;
@@ -379,7 +379,7 @@ function investigate(data, before, previous) {
     comparePeriod(before, previous, data.total) +
     navGroups() +
     (group === "events" ? eventFilters(data) : messageFilters(data)) +
-    (group === "messages" || group === "conversations" ? comparing() : "") +
+    comparing() +
     (group === "types" ? typeCounts(data.coverage) : "") +
     (group === "conversations" && filtered
       ? '<div class="tableMeta">Message counts reflect filters · Alerts cover the whole conversation</div>'
@@ -391,8 +391,12 @@ function investigate(data, before, previous) {
     pagination(data)
   );
 }
+function comparisonPin() {
+  const group = params.has("pinAt") ? "messages" : "conversations";
+  return resultGroup() === group ? params.get("pin") : null;
+}
 function comparing() {
-  const id = params.get("pin"),
+  const id = comparisonPin(),
     event = params.get("pinAt");
   if (!id) return "";
   const item = event ? "receipt " + escapeHTML(event) + " in " : "";
@@ -401,12 +405,11 @@ function comparing() {
     <a href="${path(view, { pin: null, pinAt: null })}">Cancel</a></div>`;
 }
 function compareLink(r) {
-  const pin = params.get("pin"),
+  const pin = comparisonPin(),
     first = params.get("pinAt");
   const candidate = resultGroup() === "messages" ? r.event : null;
   if (pin === r.id && first === candidate)
     return '<span class="selectedRow">Selected for comparison</span>';
-  if (pin === r.id && !first) return "";
   const u = pin
     ? messageUrl(r, {
         pin: null,
