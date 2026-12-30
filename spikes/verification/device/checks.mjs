@@ -302,13 +302,13 @@ export function checks({ harness, salon, scopes, company, screen, clientId }) {
             field: reason ? "why" : "task",
             message: reason
               ? "What changed since you first asked? Give one specific reason for sending this message now."
-              : "We couldn’t tell what you originally wanted. Please name the service and what you wanted your assistant to find out or arrange.",
+              : "We couldn’t tell what you originally wanted. What specific question did you want your assistant to answer, or what action did you want it to take?",
           };
         }
         status = "failed";
         message = reason
           ? "We couldn’t establish why you wanted this change. Nothing was sent. Tell your assistant what you want to do next."
-          : "We couldn’t identify the original task from your description. Nothing was sent. Tell your assistant what you wanted it to find out or arrange.";
+          : "We couldn’t identify the original task from your description. Nothing was sent. Tell your assistant what you wanted it to find out or do.";
       }
     }
     if (Date.now() >= check.expiresAt) return expired;

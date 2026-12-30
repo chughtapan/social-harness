@@ -114,7 +114,7 @@ function review(state, sitekey) {
   const controls = (label) =>
     `<nav><button name="choice" value="allow">${label}</button><button name="choice" value="deny" formnovalidate>Don’t send</button></nav></form>`;
   const original = `<label for="task">What did you originally ask your assistant to do?</label>
-<p class="hint">Name the salon service and what you wanted to know or arrange. A short sentence is enough.</p>
+<p class="hint">Briefly describe the result you wanted.</p>
 ${state.field === "task" ? error : ""}<textarea id="task" name="task" rows="3" maxlength="1500" required ${focus("task")}>${escape(draft ?? task)}</textarea>`;
   if (!task)
     return layout(`<p class="step">1 of 2 · Your instructions</p>
