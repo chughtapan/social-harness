@@ -63,6 +63,12 @@ docker compose up -d postgres sharness portal
 
 Use the [deployment template](../../../deploy/railway-template.json) for
 `sharness`, PostgreSQL and the private portal. Once `sharness` starts,
-run [reader.sql](../../../deploy/operator/reader.sql) in the PostgreSQL
-service with `psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB"`. Use the
-portal service’s **Variables** for sign-in and [access](telemetry.md#operator-portal).
+send [reader.sql](../../../deploy/operator/reader.sql) to standard input
+of this command inside the PostgreSQL service.
+
+```sh
+psql -X -h /var/run/postgresql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -
+```
+
+Configure [sign-in and access](telemetry.md#operator-portal) in the portal
+service’s **Variables**.
