@@ -11,6 +11,14 @@ def available(db):
     return db.execute("SELECT to_regclass('sharness_revisions') AS t").fetchone()["t"] is not None
 
 
+def published_revision(db):
+    """Return the ID of the most recently saved revision, or None if there is none."""
+    if not available(db):
+        return None
+    row = db.execute("SELECT max(revision)::text AS revision FROM sharness_revisions").fetchone()
+    return row["revision"]
+
+
 def published(db, timestamp, signature):
     """The publication clock cannot establish when a reload finished."""
     if not available(db):
