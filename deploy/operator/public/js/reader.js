@@ -124,7 +124,7 @@ function messageMarkup(m, pos, comparing = false) {
     ["Message ID", escapeHTML(id)],
     [
       "Conversation",
-      `<a href="${linkTo("conversations", { id: receipt.conversationId, event: receipt.position })}">${escapeHTML(receipt.conversationId)} ↗</a>`,
+      `<a href="${linkTo("investigate", { id: receipt.conversationId, event: receipt.position })}">${escapeHTML(receipt.conversationId)} ↗</a>`,
     ],
     ...agentFields(receipt.client),
     ["Received", stamp(receipt.timestamp, 3)],
@@ -221,7 +221,7 @@ function collectTrace(chats) {
   return { events, messages, other, chats, index: messageIndex(messages) };
 }
 function startBoundary(chat, num) {
-  const url = linkTo("conversations", { id: chat.id });
+  const url = linkTo("investigate", { id: chat.id });
   return `<div class="boundary" data-session="${num}"><a href="${url}" aria-label="Open conversation ${num}">Conversation ${num} ↗</a>
     <span>${escapeHTML(chat.id)}</span>${clientLink(clientOf(chat))}</div>`;
 }
@@ -265,12 +265,16 @@ function traceTitle(trace) {
   const peer = params.get("pair");
   const tools = peer
     ? `<a id="endComparison" href="${path(view, { ...withoutReader, pair: null })}">End comparison</a>`
-    : `<a class="smallButton" href="${linkTo("conversations", { pin: first.id })}">Compare…</a>`;
+    : `<a class="smallButton" href="${linkTo("investigate", { pin: first.id })}">Compare…</a>`;
   const from = params.get("eventRef");
   const related = from
     ? `<a class="alertLink" href="${linkTo("alerts", { event: from })}">Back to Alert ${escapeHTML(from)}</a>`
     : "";
-  return `<div class="trail"><a href="${listUrl()}">← ${pages[view].title}</a>${related}${peer ? "" : `<span>First event · ${stamp(first.events[0].timestamp)}</span>`}<span class="readerActions">${findButton(trace)}${tools}</span></div>
+  const back =
+    view === "investigate"
+      ? resultGroups[resultGroup()].title
+      : pages[view].title;
+  return `<div class="trail"><a href="${listUrl()}">← ${back}</a>${related}${peer ? "" : `<span>First event · ${stamp(first.events[0].timestamp)}</span>`}<span class="readerActions">${findButton(trace)}${tools}</span></div>
     <div class="titleRow"><div><h1>${title}</h1><div class="subline">${client} ${state ? " · " + state : ""}</div></div>${comparisonViews()}</div>`;
 }
 function conversation(trace, evidence) {
@@ -519,7 +523,7 @@ function parallelThreads(trace, picks) {
       : "No publication found";
     return `<section class="comparePanel" data-conversation="${num}" aria-label="Conversation ${num}, receipt ${at}">
       <div class="pairHeader">
-        <div class="pairIdentity"><a href="${linkTo("conversations", { id: chat.id, event: at, eventRef: params.get("eventRef") })}">C${num} · ${escapeHTML(chat.id)} ↗</a>
+        <div class="pairIdentity"><a href="${linkTo("investigate", { id: chat.id, event: at, eventRef: params.get("eventRef") })}">C${num} · ${escapeHTML(chat.id)} ↗</a>
          ${clientLink(clientOf(chat))}</div>
         <div class="pairWhen">Receipt ${at} · ${stamp(chosen.receipt.timestamp, 3)} ${published}</div>
       </div>${context.join("")}

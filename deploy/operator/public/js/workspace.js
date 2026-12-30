@@ -2,10 +2,9 @@
 const pages = {
   overview: { title: "Overview", icon: "table" },
   alerts: { title: "Alerts", icon: "alerts" },
-  conversations: { title: "Conversations", icon: "traces" },
-  explore: { title: "Explore", icon: "zoomIn" },
-  configuration: { title: "Configuration", icon: "tracks" },
-  telemetry: { title: "Telemetry", icon: "pulse" },
+  investigate: { title: "Investigate", icon: "find" },
+  configuration: { title: "Configuration", icon: "tracks", system: true },
+  telemetry: { title: "Telemetry", icon: "pulse", system: true },
 };
 const main = $("main");
 const listLinks = {};
@@ -32,8 +31,8 @@ function pickParams(keys, source = params) {
     keys.filter((k) => source.has(k)).map((k) => [k, source.get(k)]),
   );
 }
-function seeMessages(extra = {}) {
-  return linkTo("explore", { ...pickParams(rangeFields), ...extra });
+function messageResults(filters = {}) {
+  return linkTo("investigate", { group: "messages", ...filters });
 }
 function messageUrl(row, edits = {}) {
   return path(view, {
@@ -59,9 +58,7 @@ function identity(client) {
 }
 function clientLink(client) {
   if (!client) return "—";
-  const scope =
-    view === "explore" || view === "conversations" ? messageQuery() : {};
-  return `<a class="clientLink" href="${linkTo("explore", { ...scope, client: clientKey(client) })}">${identity(client)}</a>`;
+  return `<a class="clientLink" href="${messageResults({ ...messageQuery(), client: clientKey(client) })}">${identity(client)}</a>`;
 }
 function stamp(value, precision = 0) {
   const iso = new Date(value).toISOString();
@@ -91,7 +88,7 @@ function duration(ms) {
 function heading(title, extra = "", tools = "") {
   return `<div class="headrow"><h1>${escapeHTML(title)}</h1>${extra ? `<span class="overviewStats">${extra}</span>` : ""}${tools}</div>`;
 }
-function sectionTitle(title, target, label = "View all") {
+function sectionTitle(title, target, label) {
   return `<div class="sectionTitle"><h2>${escapeHTML(title)}</h2>${target ? `<a href="${target}">${escapeHTML(label)} ${icon("arrow")}</a>` : ""}</div>`;
 }
 function table(labels, rows, empty, classes = "", preview = 0) {
@@ -123,7 +120,7 @@ function selectMenu(name, label, items, value = params.get(name) || "") {
   return `<label>${escapeHTML(label)}<select name="${name}">${items.map(([id, title]) => `<option value="${escapeHTML(id)}"${String(id) === value ? " selected" : ""}>${escapeHTML(title)}</option>`).join("")}</select></label>`;
 }
 function searchBox(hint) {
-  return `<label class="searchBox"><span>Search</span><input type="search" autocomplete="off" name="q" value="${escapeHTML(params.get("q") || "")}" placeholder="${escapeHTML(hint)}"></label>`;
+  return `<label class="searchBox"><span class="sr">Search</span>${icon("find")}<input type="search" autocomplete="off" name="q" value="${escapeHTML(params.get("q") || "")}" placeholder="${escapeHTML(hint)}"></label>`;
 }
 function buttons() {
   return '<button type="submit" class="go">Search</button><button type="reset" id="reset">Reset</button>';
@@ -132,9 +129,7 @@ function typeFilter(t) {
   return { norm: t.norm, kind: t.type };
 }
 function typeUrl(t) {
-  const filters =
-    view === "explore" || view === "conversations" ? messageQuery() : {};
-  return linkTo("explore", { ...filters, ...typeFilter(t) });
+  return messageResults({ ...messageQuery(), ...typeFilter(t) });
 }
 function typeLink(t, url) {
   if (

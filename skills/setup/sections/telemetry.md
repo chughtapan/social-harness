@@ -54,10 +54,10 @@ set `OPERATOR_STATUS_PORT` and `OPERATOR_STATUS_KEY` to the management port
 and key only if the portal can reach `sharness` over loopback and may
 hold the key. Anyone with that key can publish revisions.
 
-Sign in with the configured username and password. In **Conversations**, open
-the conversation with both turns. Use **Copy link** for the
+Sign in with the configured username and password. In **Investigate → Conversations**,
+open the conversation with both turns. Use **Copy link** for the
 [report](../SKILL.md#6-report). Verify the [checklist](post-install-checklist.md)
-in **Explore → Message types** and **Alerts**. Check published revisions in
+in **Investigate → Message types** and **Alerts**. Check published revisions in
 **System → Configuration** when available.
 In **System → Telemetry**, use **Refresh** to check for both new spans
 and metric points. These counts restart with the portal.

@@ -1,26 +1,47 @@
 /** @file Links activity totals, time buckets and recent exchanges to the recorded messages. */
 const indicators = [
-  ["Conversations", "conversations", "conversations"],
-  ["Messages received", "received", "explore"],
-  ["Blocked", "blocked", "explore", { result: "firewall.blocked" }],
+  ["Conversations", "conversations", "investigate"],
+  ["Messages received", "received", "investigate", { group: "messages" }],
+  [
+    "Blocked",
+    "blocked",
+    "investigate",
+    { group: "messages", result: "firewall.blocked" },
+  ],
   ["Alerts", "alerts", "alerts"],
 ];
 const breakdown = [
-  ["Client Agents", "clients", "explore", { group: "clients" }],
-  ["Delivered", "delivered", "explore", { delivery: "yes" }],
-  ["Allowed", "allowed", "explore", { result: "firewall.allowed" }],
-  ["Type checks", "runs", "explore", { run: "recorded" }],
+  ["Client Agents", "clients", "investigate", { group: "clients" }],
+  [
+    "Delivered",
+    "delivered",
+    "investigate",
+    { group: "messages", delivery: "yes" },
+  ],
+  [
+    "Allowed",
+    "allowed",
+    "investigate",
+    { group: "messages", result: "firewall.allowed" },
+  ],
+  [
+    "Type checks",
+    "runs",
+    "investigate",
+    { group: "messages", run: "recorded" },
+  ],
 ];
 function counters(items, data, before, previous) {
   const temporal = pickParams(rangeFields);
   return `<div class="counters">${items
     .map(([label, key, page, filter]) => {
+      const url = (range) => linkTo(page, { ...range, ...filter });
       const delta = before ? data[key] - before[key] : 0;
       const earlier = before
-        ? `<a class="prior" href="${linkTo(page, { ...previous, ...filter })}" title="${label} in the previous period">
+        ? `<a class="prior" href="${url(previous)}" title="${label} in the previous period">
       <span>${countText(before[key])} prior</span><span>${delta > 0 ? "+" : ""}${countText(delta)}</span></a>`
         : "";
-      return `<div><a href="${linkTo(page, { ...temporal, ...filter })}">${label}<b>${countText(data[key])}</b></a>${earlier}</div>`;
+      return `<div><a href="${url(temporal)}">${label}<b>${countText(data[key])}</b></a>${earlier}</div>`;
     })
     .join("")}</div>`;
 }
@@ -184,7 +205,11 @@ function recentMessages(rows) {
   return (
     rows
       .map((r) => {
-        const url = linkTo("conversations", { id: r.id, event: r.event });
+        const url = messageResults({
+          ...pickParams(rangeFields),
+          id: r.id,
+          event: r.event,
+        });
         const decision =
           r.result === "firewall.allowed" ? "" : resultLabel(r.result);
         return `<a class="recentMessage" href="${url}"><span>${senderLabel(r.sender)}${decision}</span><span>${textPreview(r, "", 112)}</span>${shortTime(r.ms)}</a>`;
@@ -201,13 +226,13 @@ function overview(data, before, previous) {
     ) +
     comparePeriod(before, previous) +
     counters(indicators, data, before, previous) +
-    `<details class="breakdown"><summary>Activity details</summary>${counters(breakdown, data, before, previous)}<a class="quietLink" href="${seeMessages({ group: "types" })}">Message types ${icon("arrow")}</a></details>` +
+    `<details class="breakdown"><summary>${icon("down")} Activity details</summary>${counters(breakdown, data, before, previous)}<a class="quietLink" href="${linkTo("investigate", { ...pickParams(rangeFields), group: "types" })}">Message types ${icon("arrow")}</a></details>` +
     (!data.bins
       ? `<p class="noData">No messages or alerts recorded in this interval. ${params.has("period") || params.has("start") ? '<a href="#overview">Show all time</a>' : ""}</p>`
       : histogram(data) +
-        `<div class="overviewGrid"><section>${sectionTitle("Recent alerts", linkTo("alerts", pickParams(rangeFields)))}
+        `<div class="overviewGrid"><section>${sectionTitle("Recent alerts", linkTo("alerts", pickParams(rangeFields)), "All alerts")}
      ${data.raised.length ? data.raised.map(alertPreview).join("") : '<p class="noData">No alerts recorded in this interval.</p>'}</section>
-     <section>${sectionTitle("Latest messages", seeMessages(), "Explore messages")}
+     <section>${sectionTitle("Latest messages", messageResults(pickParams(rangeFields)), "All messages")}
     ${recentMessages(data.recent)}</section></div>`)
   );
 }

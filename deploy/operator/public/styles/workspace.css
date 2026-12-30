@@ -1,5 +1,5 @@
 /* Operator workspace. The timeline, message colors and reader controls come from the viewer. */
-:root{--hair:#29292f;--dim:#a5a5af;--hit:#efaaa0;--surface:#101012}
+:root{--hair:#29292f;--dim:#a5a5af;--hit:#efaaa0;--surface:#101012;--control-edge:#67676f}
 html{scroll-padding-top:calc(var(--bar-height) + 14px)}
 body :is(a,button,input,select,summary){touch-action:manipulation}
 header .wrap, main.wrap, .context.wrap{width:min(95%,1440px);max-width:none}
@@ -10,10 +10,17 @@ body header nav a,body header nav a:visited{font-size:14px}
   .pagination,.chips,.tabs,.tableMeta,.caseTitle,.matchTitle,.boundary,.fileLinks,
   .chartHeading,.legend,.alertTitle,.revisionControls{display:flex;align-items:center;gap:12px}
 .actions,.viewActions,.neighbors{margin-left:auto}
-label.live{gap:6px;font-size:13px;color:var(--light);cursor:pointer}
+label.live{gap:7px;min-height:30px;font-size:13px;color:var(--light);cursor:pointer}
 .live input{width:14px;min-height:14px;height:14px;padding:0;margin:0;cursor:pointer}
-.live:has(input:disabled){color:var(--dim)}
-header #refresh,.smallButton,#share{border:1px solid var(--border);background:var(--panel);font:500 13px var(--font);min-height:30px;padding:4px 10px;border-radius:5px}
+.live:has(input:disabled){color:var(--dim);cursor:default}
+.live input:disabled{cursor:default;opacity:.6}
+@media(forced-colors:none){
+ .live input{appearance:none;width:28px;height:16px;border:1px solid var(--control-edge);border-radius:10px;background:var(--raised);padding:2px}
+ .live input:before{content:"";display:block;width:10px;height:10px;border-radius:50%;background:var(--light)}
+ .live input:checked{background:var(--ok);border-color:var(--ok)}
+ .live input:checked:before{margin-left:auto;background:var(--paper)}
+}
+header #refresh,.smallButton,#share{border:1px solid var(--control-edge);background:var(--panel);font:500 13px var(--font);min-height:30px;padding:4px 10px;border-radius:5px}
 .context{padding-top:14px;line-height:1.4;font-size:13px;color:var(--muted)}
 #deployment{flex-wrap:wrap;gap:6px 10px}
 #deployment b{font-weight:600;color:var(--light)}
@@ -24,7 +31,7 @@ header #refresh,.smallButton,#share{border:1px solid var(--border);background:va
 .mode{display:inline-block}
 .mode:first-letter{text-transform:uppercase}
 .viewActions{flex-shrink:0}
-#share{min-height:26px;color:var(--light);background:none;border:1px solid var(--line)}
+#share{color:var(--light);background:none}
 :is(#share,#refresh,.smallButton):hover{background:var(--raised);border-color:var(--muted)}
 .context .viewActions{font-size:12px;color:var(--dim)}
 body main.wrap,body main.wrap:has(.headrow){padding:16px 0 38px}
@@ -43,11 +50,16 @@ h2{font:600 16px/1.4 var(--font);letter-spacing:-.12px}
 /* Filters and results */
 .filters{gap:10px;margin:14px 0 16px}
 .filters label,.revisionControls label,.period label{display:grid;gap:5px;color:var(--muted);font:500 13px/1.35 var(--font);flex:0 1 auto}
-.filters label.searchBox{flex:1 1 210px}
-.filters :is(input,select),.revisionControls select,.period input,.go,.filters #reset{font:400 14px/1.4 var(--font);min-height:35px;height:35px;border-color:#67676f;background:var(--panel);padding:5px 10px;border-radius:5px;color:var(--ink)}
+.filters label.searchBox{position:relative;flex:1 1 210px;min-width:0}
+.searchBox svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--dim);pointer-events:none}
+.filters .searchBox input{padding-left:35px}
+.searchBox:focus-within svg{color:var(--ink)}
+.filters :is(input,select),.revisionControls select,.period input,.go,.filters #reset{font:400 14px/1.4 var(--font);min-height:35px;height:35px;border-color:var(--control-edge);background:var(--panel);padding:5px 10px;border-radius:5px;color:var(--ink)}
 .filters select{padding-right:6px}
 .filters input::placeholder{color:var(--dim)}
-.filters button,.filters #reset,.go{min-height:35px;border-radius:5px;font:550 14px var(--font)}
+.filters button,.filters #reset,.go{min-height:35px;border-radius:5px;font:550 14px var(--font);border-color:var(--control-edge)}
+.filters #reset{background:transparent;border-color:transparent;color:var(--muted);font-weight:500}
+.filters #reset:hover{background:var(--raised);color:var(--ink)}
 button.go,.filters .go,button.go:enabled{background:#e7e7ea;color:#111114;border-color:transparent;padding:5px 15px}
 button.go:enabled:hover{background:#fff}
 .chips{flex-wrap:wrap;gap:6px;margin:0 0 12px}
@@ -55,8 +67,8 @@ button.go:enabled:hover{background:#fff}
 .chip:hover,.pagination a:hover{border-color:var(--muted)}
 .chip span{padding-left:6px}
 .rangePicker{margin-left:auto;position:relative;font-size:14px}
-.rangePicker summary{list-style:none;min-height:34px;display:flex;align-items:center;gap:8px;font:500 14px var(--font);color:var(--light);border:1px solid var(--border);background:var(--panel);border-radius:5px;padding:7px 11px}
-.rangePicker summary::-webkit-details-marker{display:none}
+.rangePicker summary{list-style:none;min-height:34px;display:flex;align-items:center;gap:8px;font:500 14px var(--font);color:var(--light);border:1px solid var(--control-edge);background:var(--panel);border-radius:5px;padding:7px 11px}
+:is(.rangePicker,.breakdown,.moreNav) summary::-webkit-details-marker{display:none}
 .rangePicker summary:hover,.rangePicker[open] summary{border-color:var(--muted)}
 .period{position:absolute;z-index:10;right:0;top:calc(100% + 5px);width:min(340px,93vw);display:grid;gap:14px;padding:15px;background:var(--raised);border:1px solid var(--border);border-radius:6px;box-shadow:0 8px 32px #0007}
 .period .presets{border-bottom:1px solid var(--line);padding-bottom:12px;display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:space-between}
@@ -73,7 +85,9 @@ button.go:enabled:hover{background:#fff}
 .records time b,.ids time b{font-weight:450;color:var(--light)}
 .records .preview,.records .preview:visited{color:var(--light);font-weight:400;display:block;line-height:1.55}
 .records .preview:hover{color:var(--ink);text-decoration-color:var(--muted)}
-.records .clientLink,.records .typeRef{font-size:13px}
+.records .typeRef{font-size:13px}
+.records a.clientLink,.records a.clientLink:visited{color:var(--dim);font-size:12px;font-weight:400;text-decoration:underline;text-decoration-color:var(--border)}
+.records a.clientLink:hover{color:var(--light);text-decoration-color:currentColor}
 .records .detail,.ids{color:var(--dim);font-size:12px;margin-top:4px}
 .records .ids{max-width:46ch}
 .typeRef,.typeRef:visited,.clientLink,.clientLink:visited{font-weight:500;color:var(--light);text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
@@ -87,6 +101,7 @@ button.go:enabled:hover{background:#fff}
 .result.blocked{color:var(--hit)}
 .pagination{margin:16px auto;justify-content:center;font-size:13px;color:var(--muted)}
 @media(min-width:971px){
+ .conversationsTable :is(th,td):nth-child(n+3),:is(.clientTable,.typeTable) :is(th,td):nth-child(n+2){text-align:right}
  .messagesTable td:nth-child(3){width:38%}
  .messagesTable td:nth-child(4),.messagesTable td:nth-child(5){width:16%}
  .conversationsTable td:first-child{width:21%}
@@ -114,7 +129,8 @@ button.go:enabled:hover{background:#fff}
 .bar.server,.key.server:before{background:var(--gold)}
 .key.blocked:before,.blockMark{background:var(--hit);border-radius:50%}
 .key.alerts:before,.alertMark{background:var(--ink);transform:rotate(45deg);border-radius:1px}
-.chartStats{padding-top:4px;font-size:12px;min-height:22px}
+.chartStats{padding-top:4px;font-size:12px;min-height:22px;text-wrap:balance}
+.chartStats time{white-space:nowrap}
 .plot{display:grid;grid-template-columns:minmax(28px,max-content) minmax(0,1fr);margin-top:14px}
 .axis,.ticks{display:flex;justify-content:space-between;color:var(--dim);font:400 12px/1.35 var(--font);font-variant-numeric:tabular-nums}
 .axis{flex-direction:column;align-items:flex-end;padding-right:10px}
@@ -129,7 +145,9 @@ button.go:enabled:hover{background:#fff}
 .overviewGrid{display:grid;grid-template-columns:4fr 6fr;gap:28px;margin:22px 0}
 .overviewGrid section{min-width:0}
 .breakdown{font:500 13px/1.4 var(--font);color:var(--muted);margin:6px 0 12px}
-.breakdown summary{display:list-item;width:fit-content;min-height:26px;padding:4px 0}
+.breakdown summary{display:flex;align-items:center;gap:6px;width:fit-content;min-height:30px;padding:4px 0;color:var(--muted);list-style:none}
+.breakdown summary:hover{color:var(--ink)}
+.breakdown:not([open]) summary svg{transform:rotate(-90deg)}
 .breakdown .counters{margin:4px 0 16px}
 .recentMessage,.recentMessage:visited{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:12px;padding:11px 0;border-top:1px solid var(--hair);color:var(--light);text-decoration:none;font:400 14px/1.5 var(--font)}
 .recentMessage:hover{color:var(--ink);background:var(--surface)}
@@ -190,6 +208,7 @@ button.go:enabled:hover{background:#fff}
 .matchCard[aria-current]{background:var(--raised);border-color:#acacb4}
 .mTag{border:1px solid var(--border);display:inline-block;font:550 12px/1.6 var(--font);border-radius:4px;text-align:center;color:var(--light);background:var(--panel);min-width:22px;height:22px;padding:0 5px;text-decoration:none}
 .delta{font:500 12px/1.5 var(--font);margin-left:auto;color:var(--muted)}
+.matchCard.raisedHere{box-shadow:inset 2px 0 var(--gold)}
 .raisedHere .delta{color:var(--gold)}
 .matchPreview{margin:4px 0;font-size:14px;line-height:1.5}
 .matchCard .ids time{font-size:12px}
@@ -275,12 +294,10 @@ button.go:enabled:hover{background:#fff}
  .inspection{grid-template-columns:1fr}
  .investigation .dialogue{border-left:0;padding:0}
  .matchList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
- .records td:before{font:500 13px/1.5 var(--font)}
- .records td,.columns .records td:not(:first-child){grid-template-columns:minmax(95px,22%) minmax(0,1fr)}
  .records .ids,.records .detail{margin:1px 0}
- .records td time,.ids time{white-space:normal}
+ .records a.compareLink{min-height:24px}
+ .ids time{white-space:normal}
  .filters label{flex:1 1 120px}
- .filters label.searchBox{flex:1 1 100%}
  .columns{gap:16px}
 }
 @media(max-width:850px){
@@ -305,8 +322,9 @@ button.go:enabled:hover{background:#fff}
  .context #deployment a{flex:1 0 100%}
  .filters label,.filters label:first-child,.filters label:nth-child(2),.filters label:not(:first-child){display:grid;grid-template-columns:minmax(0,1fr);gap:3px;flex:1 1 calc(50% - 8px);order:0}
  .filters label.searchBox{flex-basis:100%}
+ .filters>label:nth-child(2){flex-basis:120px;min-width:0}
  .filters label:first-child input{margin-top:0}
- .filters :is(input,select,.go,#reset){height:38px;font-size:14px}
+ .filters :is(input,select,button,#reset){height:38px;font-size:14px}
  .headrow .overviewStats{font-size:13px;padding-left:8px}
  .rangePicker summary{font-size:13px}
  .period{width:min(332px,90vw)}
@@ -338,6 +356,7 @@ button.go:enabled:hover{background:#fff}
  .alertTitle{flex-wrap:wrap;gap:4px}
  .matchList{grid-template-columns:1fr}
  .tabs{gap:12px}
+ .resultGroups{gap:6px;justify-content:space-between}
  .tabs a,.tabs a:visited{font-size:13px}
  .facts,.paper .facts{font-size:13px;grid-template-columns:fit-content(33%) minmax(0,1fr);gap:3px 10px}
  .facts dt{font-size:13px}
@@ -405,7 +424,6 @@ button.go:enabled:hover{background:#fff}
 .moreNav{display:flex;position:relative;height:100%}
 .moreNav summary{display:flex;align-items:center;gap:1px;list-style:none;color:var(--muted);font:600 14px/1 var(--font);min-height:0;height:100%;padding:3px 0 0;border-bottom:2px solid transparent}
 .moreNav summary svg{width:14px}
-.moreNav summary::-webkit-details-marker{display:none}
 .moreNav:has([aria-current]) summary,.moreNav[open] summary,.moreNav summary:hover{color:white;border-color:white}
 .moreNav div{position:absolute;right:0;top:calc(100% + 6px);width:165px;background:var(--raised);z-index:6;border:1px solid var(--border);border-radius:5px;box-shadow:0 8px 22px #0007;padding:5px}
 body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10px}
@@ -440,11 +458,13 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
 @media(max-width:359px){
  body header nav{gap:4px}
  body header nav a,body header nav a:visited,.moreNav summary{font-size:12px}
+ .resultGroups a,.resultGroups a:visited{font-size:12px}
  .moreNav summary svg{display:none}
 }
 
 .pinned{position:sticky;top:var(--bar-height);z-index:3;line-height:1.6}
-.records a.compareLink,.selectedRow{display:inline-block;margin-top:3px;font:500 12px/1.5 var(--font);color:var(--muted)}
+.records a.compareLink,.selectedRow{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font:500 12px/1.5 var(--font);color:var(--muted)}
+.compareLink svg{width:14px;height:14px}
 .records a.compareLink:hover,.selectedRow{color:var(--ink)}
 .pairedSummary,.pairWhen,.pairIdentity{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px 14px;font-size:13px;color:var(--muted)}
 .pairedSummary{padding:6px 0}
@@ -502,22 +522,25 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
 .meanDuration{display:block;position:relative;padding:0 0 4px;min-width:85px}
 .meanDuration:after{content:"";position:absolute;inset:auto 0 0 auto;width:var(--duration);height:2px;background:var(--client)}
 .measurement{font-variant-numeric:tabular-nums}
-.columns .metricTable td{white-space:normal}
 .telemetryTotals{font-size:14px;color:var(--muted)}
 .columns .tableMeta{margin:0 0 12px}
-@media(max-width:970px){
- .meanDuration{max-width:300px}
- .meanDuration:after{right:auto;left:0}
+@media(max-width:540px){
+ .columns .records :is(th,td){padding:8px 6px;font-size:13px}
+ .meanDuration{min-width:0}
+ .metricTable,.metricTable tbody{display:block}
+ .metricTable thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .metricTable tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px;gap:4px 12px}
+ .metricTable tr+tr{border-top:1px solid var(--hair)}
+ .columns .metricTable td{padding:0;border:0;text-align:left}
+ .metricTable td:first-child{grid-column:1/-1;font-weight:550}
+ .metricTable td:not(:first-child):before{content:attr(data-label);font-size:12px;color:var(--dim)}
 }
 
 .payloadFields{display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);gap:4px 14px;align-items:baseline;padding-block:3px}
 .payloadFields dt{color:var(--muted);font-size:14px}
 .payloadFields dd{font:500 14px/1.5 var(--code,monospace);color:var(--light)}
-.rangePicker summary{border-color:#67676f}
 
 /* Message search and grouped results */
-.messageSearch .searchBox>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.messageSearch .searchBox input{font-size:14px}
 .messageSearch #filters{display:flex;align-items:center;gap:6px;font-weight:500}
 .messageSearch #filters[aria-expanded=true]{color:var(--ink);background:var(--raised)}
 #filterFields:not([hidden]){display:flex;order:2;gap:10px;flex-wrap:wrap;flex-basis:100%}
@@ -567,17 +590,25 @@ body header nav .moreNav a{font-size:14px;border:0;min-height:40px;padding:0 10p
  .records.typeTable tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 12px;gap:2px 8px;align-items:center}
  .records.typeTable tr:has(.rowDetails) td:nth-child(-n+2){display:block;padding:0}
  .records.conversationsTable tr:has(.rowDetails) td:nth-child(-n+2){display:block}
+ .conversationsTable td:first-child>div{display:flex;align-items:baseline;gap:0 12px;flex-wrap:wrap}
+ @media(min-width:541px){.records.conversationsTable .detail:has(.compareLink){margin-left:auto}}
  .records.conversationsTable td:nth-child(-n+2):before{display:none}
  .records.conversationsTable tr:has(.rowDetails) td:nth-child(3){display:flex;gap:12px}
  .records.typeTable td:first-child{min-width:0}
- .records.typeTable td:nth-child(-n+2):before,.records.messagesTable td:nth-child(-n+3):before{display:none}
+ .records.typeTable td:nth-child(-n+2):before,.records:is(.messagesTable,.alertTable) td:nth-child(-n+3):before{display:none}
  .records.typeTable td:nth-child(2){grid-column:2;grid-row:1;margin-right:38px;text-align:right;font-size:16px}
  .records.typeTable .countUnit{display:block;color:var(--muted);font-size:12px;font-weight:400}
  .records.typeTable .extraField{grid-column:1/-1;padding-inline:0}
  .records.typeTable .extraField:nth-child(3){border-top:1px solid var(--hair);margin-top:6px;padding-top:8px}
  .records.typeTable .typeRef{font-size:14px}
- .records.messagesTable tr:has(.rowDetails) td:nth-child(-n+3){display:block}
- .records.messagesTable tr:has(.rowDetails) td:first-child,.records.messagesTable tr:has(.rowDetails) td:nth-child(2){display:inline-block;padding-right:0}
+ .records:is(.messagesTable,.alertTable) tr:has(.rowDetails) td:nth-child(-n+3){display:block}
+ .records:is(.alertTable,.messagesTable,.eventTable) td time:after{content:" UTC"}
+ .records.clientTable td:first-child,.records.eventTable td:nth-child(3){display:block}
+ .records.clientTable td:first-child:before,.records.eventTable td:is(:nth-child(2),:nth-child(3)):before{display:none}
+ .records.clientTable td:is(:nth-child(2),:nth-child(3)),.records.eventTable tr:has(.rowDetails) td:nth-child(-n+2){display:inline-flex;align-items:baseline;gap:6px;padding-right:0}
+ .records.clientTable td:nth-child(3){padding-left:20px}
+ .records.eventTable td:nth-child(2){margin-right:42px}
+ .records.messagesTable tr:has(.rowDetails) td:nth-child(-n+2){display:inline-block;padding-right:0}
  .records.messagesTable tr:has(.rowDetails) td:nth-child(2){margin-right:38px}
  .records.messagesTable td .ids,.records.messagesTable td .compareLink{line-height:1.5}
 }

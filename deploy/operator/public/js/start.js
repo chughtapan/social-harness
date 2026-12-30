@@ -52,10 +52,7 @@ async function investigation(get) {
 }
 async function loadSelection(get) {
   if (view === "alerts" && params.has("event")) return investigation(get);
-  if (
-    ["explore", "conversations", "alerts"].includes(view) &&
-    params.has("id")
-  ) {
+  if (["investigate", "alerts"].includes(view) && params.has("id")) {
     const ids = new Set([params.get("id")]);
     if (params.get("pair")) ids.add(params.get("pair"));
     return {
@@ -96,10 +93,7 @@ async function loadSelection(get) {
         pickParams(["group", "signature", "q", "conversation"]),
       );
     default: {
-      const group =
-        view === "conversations"
-          ? "conversations"
-          : params.get("group") || "messages";
+      const group = resultGroup();
       const args = { ...pickParams(queryFields), group };
       if (group === "events") args.event = params.get("eventType") || "";
       return results("view/explore", args);
@@ -117,17 +111,25 @@ function restoreFilters() {
 }
 function route() {
   const [key, query] = location.hash.slice(1).split("?");
-  view = Object.hasOwn(pages, key) ? key : "overview";
   params = new URLSearchParams(query);
   restoreFilters();
+  view = Object.hasOwn(pages, key) ? key : "overview";
+  if (key === "conversations" || key === "explore") {
+    view = "investigate";
+    if (key === "conversations") params.delete("group");
+    else if (!params.get("group")) params.set("group", "messages");
+    history.replaceState(history.state, "", path(view));
+  }
   listLinks[view] = listUrl();
-  const links = Object.entries(pages).map(
-    ([key, p]) =>
-      `<a href="${listLinks[key] || "#" + key}" ${view === key ? 'aria-current="page"' : ""}>${icon(p.icon)}${p.title}</a>`,
-  );
+  const links = [],
+    system = [];
+  for (const [key, page] of Object.entries(pages)) {
+    const link = `<a href="${listLinks[key] || "#" + key}" ${view === key ? 'aria-current="page"' : ""}>${icon(page.icon)}${page.title}</a>`;
+    (page.system ? system : links).push(link);
+  }
   $("nav").innerHTML =
-    links.slice(0, 4).join("") +
-    `<details class="moreNav"><summary>System ${icon("down")}</summary><div>${links.slice(4).join("")}</div></details>`;
+    links.join("") +
+    `<details class="moreNav"><summary>System ${icon("down")}</summary><div>${system.join("")}</div></details>`;
   tx = null;
   points = [];
   drag = null;
@@ -148,9 +150,11 @@ function display({ data, chats, evidence, before, previous }, refresh) {
   const trace = chats ? collectTrace(chats) : null;
   main.innerHTML = trace
     ? conversation(trace, evidence)
-    : { overview, configuration, conversations, alerts, explore, telemetry }[
-        view
-      ](data, before, previous);
+    : { overview, configuration, alerts, investigate, telemetry }[view](
+        data,
+        before,
+        previous,
+      );
   if (!refresh) {
     if (!firstView) main.focus({ preventScroll: true });
     firstView = false;
@@ -161,6 +165,9 @@ function display({ data, chats, evidence, before, previous }, refresh) {
   restorePlace();
   document.title =
     (evidence ? "Alert " + evidence.event + " · " : "") +
+    (view === "investigate" && !trace
+      ? resultGroups[resultGroup()].title + " · "
+      : "") +
     ($("h1")?.textContent || pages[view].title) +
     " · " +
     deployment.name +

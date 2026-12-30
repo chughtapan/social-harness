@@ -21,7 +21,7 @@ function alerts(data, before, previous) {
   const navigation = `<div class="tabs">
     <a href="${nextQuery({ group: null })}" ${groups ? "" : 'aria-current="page"'}>Alerts</a>
     <a href="${nextQuery({ group: "signature" })}" ${groups ? 'aria-current="page"' : ""}>By signature</a></div>`;
-  const search = `<form role="search" class="filters">${searchBox("Alert number, signature, message, agent or ID")}${buttons()}</form>${refinements()}`;
+  const search = `<form role="search" class="filters">${searchBox("Alert #, signature, text, agent or ID")}${buttons()}</form>${refinements()}`;
   const grouped = () =>
     table(
       ["Signature", "Alerts", "Conversations", "First · UTC", "Latest · UTC"],
@@ -186,7 +186,7 @@ function compareMatches(data, index) {
     (row) => row.delivered && row.event !== anchor.event,
   );
   const links = peers.map((peer) => {
-    const url = linkTo("explore", {
+    const url = messageResults({
       id: anchor.id,
       event: anchor.event,
       target: anchor.event,
@@ -210,7 +210,7 @@ function matching(data, index) {
         : !data.definition
           ? "No matching signature file in the published revision."
           : "The stored alert does not identify the observations behind this aggregate.");
-    const conversationLink = linkTo("conversations", { id: data.id });
+    const conversationLink = linkTo("investigate", { id: data.id });
     return `<div class="noData">${escapeHTML(note)}</div><div class="contextLinks"><a href="${conversationLink}">${escapeHTML(data.id)} ↗</a>
       ${data.payload.client ? clientLink(data.payload.client) : ""}
       ${data.payload.messageType ? typeLink(data.payload.messageType) : ""}</div>`;
@@ -224,12 +224,14 @@ function matching(data, index) {
   const client = data.payload.client
     ? { client: clientKey(data.payload.client) }
     : {};
-  const next = linkTo("explore", {
-    ...filter,
-    ...client,
-    ...(w.starts ? { group: "events", eventType: "conversation.started" } : {}),
-  });
-  const later = linkTo("explore", {
+  const next = w.starts
+    ? linkTo("investigate", {
+        group: "events",
+        eventType: "conversation.started",
+        ...client,
+      })
+    : messageResults({ ...filter, ...client });
+  const later = messageResults({
     ...filter,
     ...client,
     after: data.observation.delivered,
@@ -242,7 +244,7 @@ function matching(data, index) {
     ${pagination(w, "part")}
     <div class="matchActions">
       ${compareMatches(data, index)}
-      <a class="quietLink" href="${next}">${w.starts ? "Explore starts" : "All times · same type"} ${icon("arrow")}</a>
+      <a class="quietLink" href="${next}">${w.starts ? "Conversation starts" : "All times · same type"} ${icon("arrow")}</a>
       ${w.starts ? "" : `<a class="quietLink" href="${later}">Deliveries after ${messageReference(data.observation, index)} ${icon("arrow")}</a>`}
     </div>
     </div>`;
