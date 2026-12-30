@@ -7,11 +7,6 @@ const pages = {
   configuration: { title: "Configuration", icon: "tracks" },
   telemetry: { title: "Telemetry", icon: "pulse" },
 };
-icons.find = "M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0";
-icons.pulse = "M2 12h5l3-9 4 18 3-9h5";
-icons.arrow = "M5 12h14m-6-6 6 6-6 6";
-icons.clock = "M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0";
-icons.copy = "M9 9h12v12H9z M4 15H3V3h12v1";
 const main = $("main");
 const listLinks = {};
 const numberFormat = new Intl.NumberFormat("en-US", {

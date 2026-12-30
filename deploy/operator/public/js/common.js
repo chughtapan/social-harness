@@ -45,6 +45,11 @@ function presentMessage(html) {
 }
 
 const icons = {
+  find: "M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0",
+  pulse: "M2 12h5l3-9 4 18 3-9h5",
+  arrow: "M5 12h14m-6-6 6 6-6 6",
+  clock: "M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
+  copy: "M9 9h12v12H9z M4 15H3V3h12v1",
   alerts: "M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5z M12 7v5 M12 16h.01",
   traces: "M3 6h18M3 12h18M3 18h18M8 4v4M15 10v4M11 16v4",
   table: "M3 4H21V20H3ZM3 9H21M3 14H21M10 4V20",

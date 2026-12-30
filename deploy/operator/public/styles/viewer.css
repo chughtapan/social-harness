@@ -457,7 +457,6 @@ body main.wrap:has(.headrow){padding:16px 0 30px}
 .chrono .txTitle,.chrono .txMode #rangeLabel,.chrono .txBand,.chrono #sessionTotal{font-size:13px;color:var(--light)}
 .paper .message.isCurrent{background:var(--tint);border-color:var(--blue)}
 .full .readerTools{top:var(--bar-height);background:var(--paper);padding:8px 0}
-.traceBack{white-space:nowrap;color:var(--sea);font-size:15px;font-weight:600;padding:6px 4px}
 .full .message{scroll-margin-top:calc(var(--bar-height) + 65px)}
 .chrono .txHead .txZoom{gap:3px;border:0;padding:0;margin:0}
 @media(max-width:850px){
@@ -544,7 +543,6 @@ body .chrono .node:focus-visible{outline:2px dashed white!important;outline-offs
  .full .readerTools{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:7px}
  .full .readerTools .within{min-width:0}
  .full .readerTools .jump{min-width:0}
- .traceBack{font-size:13px;padding-inline:0}
  .message .byline small{flex-basis:100%;margin-left:0;white-space:normal}
 }
 header a.brand,header a.brand:visited{color:white;text-decoration:none;flex:none}
