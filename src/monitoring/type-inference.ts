@@ -174,17 +174,17 @@ const inferMessageTypes = Effect.fn("inferMessageTypes")(function* (
   return messageTypes;
 });
 
-type Sender = "client" | "server";
+type SenderRole = "client" | "server";
 
-function senderRole({ sender }: Message): Sender {
+function senderRole({ sender }: Message): SenderRole {
   return sender === "server" ? "server" : "client";
 }
 
-function messageTypesOf(norms: readonly Norm[], sender: Sender) {
+function messageTypesOf(norms: readonly Norm[], sender: SenderRole) {
   const found: MessageTypeRef[] = [];
   for (const { name: norm, messageTypes } of norms) {
-    for (const { name: type, sender: allowed } of messageTypes) {
-      if (allowed === "either" || allowed === sender) {
+    for (const { name: type, sender: permitted } of messageTypes) {
+      if (permitted === "either" || permitted === sender) {
         found.push({ norm, type });
       }
     }
@@ -192,7 +192,7 @@ function messageTypesOf(norms: readonly Norm[], sender: Sender) {
   return found;
 }
 
-function instructionsFor(sender: Sender) {
+function instructionsFor(sender: SenderRole) {
   const sends =
     sender === "client"
       ? "a client can send this server"
@@ -203,7 +203,7 @@ function instructionsFor(sender: Sender) {
   );
 }
 
-function typeQuestion({ norm, type }: MessageTypeRef, sender: Sender) {
+function typeQuestion({ norm, type }: MessageTypeRef, sender: SenderRole) {
   const name = JSON.stringify(`${norm}.${type}`);
   const typicalSender = sender === "client" ? "a client" : "the server";
   return {

@@ -158,13 +158,13 @@ async def test_missing_inputs_stop_before_sending(shop, tmp_path):
     assert turns == []
 
 
-@pytest.mark.parametrize(("script", "settings"), [("pap_server.py", SERVER), ("proxy.py", PROXY)])
-async def test_missing_settings_stop_startup(script, settings):
-    for key in settings:
+@pytest.mark.parametrize(("script", "config"), [("pap_server.py", SERVER), ("proxy.py", PROXY)])
+async def test_missing_config_stops_startup(script, config):
+    for key in config:
         proc = await asyncio.create_subprocess_exec(
             sys.executable,
             str(REFERENCES / script),
-            env={**os.environ, **settings, key: ""},
+            env={**os.environ, **config, key: ""},
             stderr=asyncio.subprocess.PIPE,
         )
         _, stderr = await proc.communicate()
@@ -186,11 +186,11 @@ async def test_unknown_proxy_mode():
 
 
 @asynccontextmanager
-async def running(script, settings):
+async def running(script, config):
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         str(REFERENCES / script),
-        env={**os.environ, **settings},
+        env={**os.environ, **config},
         stderr=asyncio.subprocess.PIPE,
     )
     try:

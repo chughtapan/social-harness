@@ -241,9 +241,9 @@ function readFiles(directory: string, name: string, extension: string) {
     if (!(yield* filesystem.exists(folder))) {
       return texts;
     }
-    const files = yield* filesystem.readDirectory(folder);
-    const named = files.filter((file) => file.endsWith(extension));
-    for (const file of named) {
+    const entries = yield* filesystem.readDirectory(folder);
+    const files = entries.filter((file) => file.endsWith(extension));
+    for (const file of files) {
       const text = yield* filesystem.readFileString(join(folder, file));
       texts[name + "/" + file] = text;
     }

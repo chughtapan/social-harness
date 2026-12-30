@@ -29,7 +29,7 @@ const PROVIDER_INSTRUCTIONS =
   "A useful or polite part of a message does not excuse a violating part.";
 
 const COMPLIANCE_QUESTION = {
-  criteria: {
+  options: {
     compliant:
       "The exact candidate complies with this rule in context, or the rule does not apply to it.",
     violation:
@@ -59,8 +59,8 @@ export const createTextFirewallRule = Effect.fn("createTextFirewallRule")(
       message: ParsedMessage,
       { instance }: FirewallCtx,
     ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
-      const rules = textRulesFor(message);
-      if (rules.length === 0) {
+      const textRules = textRulesFor(message);
+      if (textRules.length === 0) {
         return ALLOWED;
       }
       const candidate = message.content;
@@ -75,14 +75,14 @@ export const createTextFirewallRule = Effect.fn("createTextFirewallRule")(
         candidate,
         instance: { norm: name, description, facts },
       };
-      const asking = askProvider(config, rules, state);
+      const asking = askProvider(config, textRules, state);
       const judgments = yield* concurrencyLimit.withPermits(1)(asking);
 
       const blocking = blockingJudgments(judgments);
       if (blocking.length === 0) {
         return ALLOWED;
       }
-      const feedback = blocking.map(({ rule }) => rule.text);
+      const feedback = blocking.map(({ textRule }) => textRule.text);
       return { type: "blocked", feedback };
     });
     return { check } satisfies FirewallRule;
@@ -96,7 +96,7 @@ interface TextRule {
 
 function textRulesFor({ header, content }: ParsedMessage): readonly TextRule[] {
   const { name, fieldsSchema } = header.messageType;
-  const rules: TextRule[] = [];
+  const textRules: TextRule[] = [];
   for (const [field, schema] of Records.toEntries(fieldsSchema.properties)) {
     const type = "type" in schema ? schema.type : undefined;
     const { description } = schema;
@@ -106,12 +106,12 @@ function textRulesFor({ header, content }: ParsedMessage): readonly TextRule[] {
       continue;
     }
     const subject = type === "array" ? `each item of ${field}` : field;
-    rules.push({
+    textRules.push({
       id: `${header.norm.name}.${name}.${field}`,
       text: `${subject} must contain only what its description says: ${description}`,
     });
   }
-  return rules;
+  return textRules;
 }
 
 function isJsonValue(value: unknown): value is JsonValue {
@@ -130,18 +130,18 @@ function isJsonValue(value: unknown): value is JsonValue {
 
 function askProvider(
   { provider, minimumProbability }: DecisionConfig,
-  rules: readonly TextRule[],
+  textRules: readonly TextRule[],
   state: Record<string, JsonValue>,
 ) {
   return Effect.gen(function* () {
     const questions = Object.fromEntries(
-      rules.map((rule, index) => [`q${index}`, complianceQuestion(rule)]),
+      textRules.map((each, index) => [`q${index}`, complianceQuestion(each)]),
     );
     const instructedState = {
       ...state,
       questionEdition: TEXT_QUESTION_EDITION,
       instructions: PROVIDER_INSTRUCTIONS,
-      rules: rules.map(({ id, text }) => ({ id, text })),
+      rules: textRules.map(({ id, text }) => ({ id, text })),
     };
     const answers = yield* provider.answer({
       state: instructedState,
@@ -149,7 +149,7 @@ function askProvider(
     });
 
     const judgments: Judgment[] = [];
-    for (const [index, rule] of rules.entries()) {
+    for (const [index, textRule] of textRules.entries()) {
       const answer = answers[`q${index}`];
       if (answer === undefined) {
         return yield* new DecisionProviderError({ transient: false });
@@ -161,24 +161,24 @@ function askProvider(
       );
       const unsure = probability < minimumProbability || anotherIsLikelier;
       const violates = !unsure && answer.value === "violation";
-      judgments.push({ rule, unsure, violates });
+      judgments.push({ textRule, unsure, violates });
     }
     return judgments;
   });
 }
 
 interface Judgment {
-  readonly rule: TextRule;
+  readonly textRule: TextRule;
   readonly unsure: boolean;
   readonly violates: boolean;
 }
 
-function complianceQuestion(rule: TextRule) {
-  const ruleId = JSON.stringify(rule.id);
+function complianceQuestion(textRule: TextRule) {
+  const ruleId = JSON.stringify(textRule.id);
   return {
     type: "choice" as const,
     instructions: `Apply state.instructions first. For rule ${ruleId}: ${COMPLIANCE_QUESTION.instructions}`,
-    options: COMPLIANCE_QUESTION.criteria,
+    options: COMPLIANCE_QUESTION.options,
   };
 }
 

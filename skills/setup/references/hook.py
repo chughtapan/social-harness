@@ -42,7 +42,7 @@ ONE_CONTENT = "Give a reply text or data, not both."
 
 
 @dataclass(frozen=True)
-class _Told:
+class _ProxyInstructions:
     """What the proxy tells the hook about the client message of one request."""
 
     #: The ID `sharness` knows the conversation by, for a message that starts one.
@@ -52,7 +52,7 @@ class _Told:
 
 
 #: What the proxy told the hook in the request being handled.
-_TOLD: ContextVar[_Told] = ContextVar("sharness_told")
+_INSTRUCTIONS: ContextVar[_ProxyInstructions] = ContextVar("sharness_instructions")
 
 #: The line of each conversation with a turn that is running or waiting to run.
 _LINES: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
@@ -70,7 +70,7 @@ class Hook:
 
     def service(self, service: CompanyService) -> CompanyService:
         """`service`, with what the proxy tells the hook in a request kept for the agent."""
-        return cast(CompanyService, _ToldService(service))
+        return cast(CompanyService, _InstructedService(service))
 
 
 def enforcement(transport: httpx.AsyncBaseTransport | None = None) -> Hook:
@@ -95,7 +95,7 @@ def _setting(name: str) -> str:
     return value
 
 
-class _ToldService:
+class _InstructedService:
     """Pass the proxy's headers to the agent for this request only."""
 
     def __init__(self, service: CompanyService) -> None:
@@ -106,15 +106,15 @@ class _ToldService:
 
     async def handle(self, request: CompanyRequest) -> CompanyResponse:
         feedback = request.headers.get(FEEDBACK_HEADER)
-        told = _Told(
+        instructions = _ProxyInstructions(
             conversation_id=request.headers.get(CONVERSATION_HEADER),
             feedback=None if feedback is None else unquote(feedback),
         )
-        kept = _TOLD.set(told)
+        token = _INSTRUCTIONS.set(instructions)
         try:
             return await self._service.handle(request)
         finally:
-            _TOLD.reset(kept)
+            _INSTRUCTIONS.reset(token)
 
 
 class _CheckingAgent:
@@ -126,33 +126,33 @@ class _CheckingAgent:
 
     async def respond(self, turn: Turn) -> Sequence[Reply]:
         """Answer turns in conversation order."""
-        told = _TOLD.get(_Told())
+        instructions = _INSTRUCTIONS.get(_ProxyInstructions())
         line = _LINES.setdefault(turn.conversation_id, asyncio.Lock())
         async with line:
-            return await self._answer(turn, told)
+            return await self._answer(turn, instructions)
 
-    async def _answer(self, turn: Turn, told: _Told) -> Sequence[Reply]:
+    async def _answer(self, turn: Turn, instructions: _ProxyInstructions) -> Sequence[Reply]:
         """The replies to record for `turn`: the inner agent's own when every
         check allows them, and the feedback in their place when the proxy
         found the turn's client message blocked.
         """
         if turn.opening:
             return await self._inner.respond(turn)
-        if told.feedback is not None:
-            return [Reply(text=told.feedback)]
-        conversation_id = told.conversation_id or turn.conversation_id
-        delivered, feedback, complete = await self._checked(
+        if instructions.feedback is not None:
+            return [Reply(text=instructions.feedback)]
+        conversation_id = instructions.conversation_id or turn.conversation_id
+        delivered, feedback, complete = await self._check_replies(
             conversation_id, await self._inner.respond(turn)
         )
         if feedback:
-            again, feedback, checked = await self._checked(
+            again, feedback, checked = await self._check_replies(
                 conversation_id, await self._inner.respond(_retry(turn, feedback))
             )
             delivered.extend(again)
             complete = complete and checked and not feedback
         return delivered if complete else [*delivered, Reply(text=UNANSWERED)]
 
-    async def _checked(
+    async def _check_replies(
         self, conversation_id: str, replies: Sequence[Reply]
     ) -> tuple[list[Reply], list[str], bool]:
         """Sends `sharness` each of `replies` in order. Returns the replies to
@@ -198,7 +198,7 @@ def _content_of(reply: Reply) -> dict[str, Any] | None:
 
 @dataclass(frozen=True)
 class _Result:
-    """What `sharness` decided about a message, or that it decided nothing."""
+    """The result `sharness` gave for a message, or that it gave none."""
 
     type: Literal["allowed", "blocked", "unavailable"]
     #: The feedback of a blocked message.

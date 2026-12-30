@@ -56,7 +56,7 @@ const events = pgTable("events", {
   payload: jsonb().$type<{ readonly type: string }>().notNull(),
 });
 
-/** Conversations record receipt before the firewall checks the message. */
+/** Conversations save the message event before the firewall checks the message. */
 // eslint-disable-next-line agent-code-guard/no-exported-brand-constructor -- Conversations append it.
 export const ConversationMessageReceivedEvent = Schema.Struct({
   ...BaseEvent.fields,
@@ -131,7 +131,7 @@ type StoredFields = typeof StoredFields.Type;
 export interface EventStore {
   /**
    * Saves all events in order or none. Returns the cursor of the last
-   * inserted event, or undefined for an empty batch.
+   * inserted event, or undefined when there are no events.
    */
   readonly append: (
     events: readonly BaseEvent[],
@@ -329,7 +329,7 @@ interface StoreContext {
   readonly sql: SqlClient.SqlClient;
   readonly db: Database;
   readonly registry: EventRegistry;
-  /** Subscribers read from PostgreSQL because a wake-up can cover several batches. */
+  /** Subscribers read from PostgreSQL because a wake-up can cover several appends. */
   readonly appended: PubSub.PubSub<undefined>;
 }
 

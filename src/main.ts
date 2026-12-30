@@ -19,12 +19,11 @@ import { serve, validateConfig } from "./server.js";
 const validateConfigCommand = Command.make(
   "validate-config",
   { directory: Args.optional(Args.directory({ name: "directory" })) },
-  ({ directory }) =>
-    validate(directory).pipe(Effect.catchAll(exitUnsuccessfully)),
+  ({ directory }) => validate(directory).pipe(Effect.catchAll(reportFailure)),
 ).pipe(Command.withDescription("Validates if a configuration is correct."));
 
 const sharness = Command.make("sharness", {}, () =>
-  run().pipe(Effect.catchAll(exitUnsuccessfully)),
+  run().pipe(Effect.catchAll(reportFailure)),
 ).pipe(
   Command.withDescription(
     [
@@ -41,7 +40,7 @@ function main() {
     version: packageJson.version,
   });
   cli(process.argv).pipe(
-    Effect.catchAll(() => exitWithStatus(1)),
+    Effect.catchAll(() => setFailureStatus),
     Effect.provide(NodeContext.layer),
     NodeRuntime.runMain,
   );
@@ -131,15 +130,13 @@ const exportDiagnostics = Layer.effectDiscard(
   ),
 );
 
-const exitUnsuccessfully = Effect.fnUntraced(function* (line: string) {
+const reportFailure = Effect.fnUntraced(function* (line: string) {
   yield* Console.error(line);
-  yield* exitWithStatus(1);
+  yield* setFailureStatus;
 });
 
-function exitWithStatus(status: number) {
-  return Effect.sync(() => {
-    process.exitCode = status;
-  });
-}
+const setFailureStatus = Effect.sync(() => {
+  process.exitCode = 1;
+});
 
 main();

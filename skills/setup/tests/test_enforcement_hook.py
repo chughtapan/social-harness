@@ -58,7 +58,7 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture(autouse=True)
-def settings(monkeypatch: pytest.MonkeyPatch) -> None:
+def config(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SHARNESS_URL", SHARNESS_URL)
     monkeypatch.setenv("SHARNESS_PAP_API_KEY", API_KEY)
 

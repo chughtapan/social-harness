@@ -264,10 +264,7 @@ it.prop(
       let requests = 0;
       const result = yield* check(
         ["topic"],
-        jevClient(Redacted.make(key), {
-          model: "jev",
-          timeoutMilliseconds: 15_000,
-        }),
+        jevClient(Redacted.make(key), "jev", 15_000),
       ).pipe(
         Effect.provideService(FetchHttpClient.Fetch, () => {
           requests += 1;

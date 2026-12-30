@@ -1,4 +1,4 @@
-/** @file Checks norm declarations before agents can use them. */
+/** @file Parses norms before agents can use them. */
 
 import { Either, type JSONSchema, Record as Records, Schema } from "effect";
 import { formats } from "./fields.js";
@@ -83,24 +83,24 @@ const BOUNDS_ERROR =
   "Field bounds must be ordered; length and item bounds are nonnegative integers; a record's fields have distinct names.";
 
 /**
- * Reads one `norm` declaration followed by a `message` declaration for each
+ * Parses one `norm` clause followed by a `message` clause for each
  * type. Returns the first syntax, type or sequence error.
  */
 export function parseNorm(text: string): OrError<Norm> {
   return Either.gen(function* () {
-    const { expressions, comments } = yield* readSExpressions(text);
+    const { expressions, comments } = yield* parseSExpressions(text);
     const clauses = yield* Either.all(expressions.map(parseClause));
-    const [header, ...body] = clauses;
-    const [, ...bodyComments] = comments;
+    const [normClause, ...messageClauses] = clauses;
+    const [, ...messageComments] = comments;
     if (
-      header?.firstWord !== "norm" ||
-      body.some(({ firstWord }) => firstWord !== "message")
+      normClause?.firstWord !== "norm" ||
+      messageClauses.some(({ firstWord }) => firstWord !== "message")
     ) {
       return yield* Either.left(
         "A norm starts with one norm declaration followed by message declarations.",
       );
     }
-    const node = yield* parseNode(header);
+    const node = yield* parseNode(normClause);
     yield* checkAttributes(node, [":description"]);
     if (node.clauses.length !== 0) {
       return yield* Either.left("A norm has no child declarations.");
@@ -108,8 +108,8 @@ export function parseNorm(text: string): OrError<Norm> {
     const name = yield* parseName(NormName, node.name);
     const description = yield* parseAttribute(node, ":description", TEXT);
     const messageTypes = yield* Either.all(
-      body.map((clause, index) =>
-        parseMessageType(clause, bodyComments[index]),
+      messageClauses.map((clause, index) =>
+        parseMessageType(clause, messageComments[index]),
       ),
     );
     const norm = { name, description: description ?? "", messageTypes };
@@ -696,7 +696,7 @@ function symbolText(expression?: SExpression): string | undefined {
  * line comment. Comments belong to the enclosing top-level expression or,
  * between expressions, to the next one.
  */
-function readSExpressions(text: string): OrError<TopLevelExpressions> {
+function parseSExpressions(text: string): OrError<TopLevelExpressions> {
   const roots: SExpression[] = [];
   const stack: SExpression[][] = [roots];
   const commentTokens: string[][] = [];
@@ -715,9 +715,9 @@ function readSExpressions(text: string): OrError<TopLevelExpressions> {
       expressionComments.push(token);
       commentTokens[index] = expressionComments;
     }
-    const refusal = acceptToken(token, stack);
-    if (refusal !== undefined) {
-      return Either.left(`${refusal} Offset ${offset}.`);
+    const error = acceptToken(token, stack);
+    if (error !== undefined) {
+      return Either.left(`${error} Offset ${offset}.`);
     }
     offset = tokens.lastIndex;
   }

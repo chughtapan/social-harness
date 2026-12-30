@@ -196,7 +196,7 @@ export const mountClientAgents = Effect.fn("mountClientAgents")(function* (
     identifier: variables.SHARNESS_PAP_CLIENT_AGENTS_IDENTIFIER,
     allowLocalAgents: variables.SHARNESS_PAP_CLIENT_AGENTS_ALLOW_LOCAL_AGENTS,
   });
-  mountClientAgentEndpoints(app, endpoints);
+  mountPaths(app, endpoints);
 });
 
 interface ClientAgentEndpoints {
@@ -206,8 +206,8 @@ interface ClientAgentEndpoints {
 
 /** A Client Agent connects directly to discover norms and use the shared conversations. */
 export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
-  function* (options: EndpointsOptions) {
-    const { skill, url, identifier } = options;
+  function* (config: EndpointsConfig) {
+    const { skill, url, identifier } = config;
     const sql = yield* SqlClient.SqlClient;
     yield* Effect.mapError(
       createMissingRequestTable(sql),
@@ -231,7 +231,7 @@ export const clientAgentEndpoints = Effect.fn("clientAgentEndpoints")(
     const context: EndpointContext = {
       requestLocks,
       identifier,
-      resolveClient: clientResolver(options),
+      resolveClient: clientResolver(config),
       replayCache: new MemoryReplayCache(),
       servedSkill,
       publicOrigin: url.origin,
@@ -256,7 +256,7 @@ export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   app: Express,
   skill: () => NormsSkill,
 ) {
-  const pap: PapVariables = yield* papEnvironment;
+  const variables: PapVariables = yield* papEnvironment;
   const sql = yield* SqlClient.SqlClient;
   yield* Effect.mapError(
     createMissingAliasTable(sql),
@@ -264,7 +264,7 @@ export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
   );
   const runtime = yield* Effect.runtime<Conversations | SqlClient.SqlClient>();
   const run = Runtime.runPromise(runtime);
-  const requireKey = requireApiKey(pap.SHARNESS_PAP_API_KEY);
+  const requireKey = requireApiKey(variables.SHARNESS_PAP_API_KEY);
   const readBody = express.text({ type: "application/json" });
   app.post("/pap/messages", requireKey, readBody, (request, response) =>
     run(respondToServer(request, response)),
@@ -287,10 +287,7 @@ export const mountServerEndpoint = Effect.fn("mountServerEndpoint")(function* (
 });
 
 /** Malformed JSON gets PAP's `invalid_request` instead of Express's HTML error page. */
-function mountClientAgentEndpoints(
-  app: Express,
-  { paths, fetch }: ClientAgentEndpoints,
-) {
+function mountPaths(app: Express, { paths, fetch }: ClientAgentEndpoints) {
   const answer = toNodeHandler({ fetch });
   const readJson = express.json({ inflate: false });
   for (const path of paths) {
@@ -333,7 +330,7 @@ function createMissingRequestTable(sql: SqlClient.SqlClient) {
 /** One lock for each request key, kept only while a post holds it or waits for it. */
 type RequestLocks = RcMap.RcMap<string, Effect.Semaphore>;
 
-interface EndpointsOptions {
+interface EndpointsConfig {
   /** The public HTTPS URL the endpoints are served under. */
   readonly url: URL;
   /** The company's identifier, which Session JWTs name as their audience. */
@@ -426,7 +423,7 @@ type Action = "messages" | "close" | "handoff" | "events";
 const verifySession = Effect.fn("verifySession")(function* (
   { identifier, resolveClient, replayCache }: EndpointContext,
   request: Request,
-  addressed: string,
+  publicTarget: string,
 ) {
   const currentTime = yield* Clock.currentTimeMillis;
   const sessionJwt = request.headers.get(SESSION_HEADER) ?? "";
@@ -438,7 +435,7 @@ const verifySession = Effect.fn("verifySession")(function* (
       verifySessionJwt(sessionJwt, {
         issuer: identifier,
         method: request.method,
-        url: addressed,
+        url: publicTarget,
         now: new Date(currentTime),
         resolve: resolveClient,
         replayCache,
@@ -560,16 +557,18 @@ function readEventPage(
       ...RESPONDER,
       working: state.awaitingReply,
       closed: state.closed,
-      events: page.entries.map((event) => wireEvent(event.cursor, event)),
+      events: page.entries.map(wireEvent),
       cursor: page.entries.at(-1)?.cursor ?? cursor,
       has_more: page.hasMore,
     } satisfies ConversationEventPage;
   });
 }
 
-function wireEvent(eventId: string, event: ConversationEvent): PapEvent {
+function wireEvent(
+  event: ConversationEvent & { readonly cursor: string },
+): PapEvent {
   const common = {
-    id: eventId,
+    id: event.cursor,
     created_at: new Date(event.timestamp).toISOString(),
   };
   if (event.type === "closed") {
@@ -767,8 +766,8 @@ function answerSkillRequest(
 }
 
 /** Finds an agent's keys. An agent under `.test` is on this machine when local agents are allowed. */
-function clientResolver(options: EndpointsOptions): ResolveClient {
-  const { allowLocalAgents, ca } = options;
+function clientResolver(config: EndpointsConfig): ResolveClient {
+  const { allowLocalAgents, ca } = config;
   const publicAgents = agentKeys({});
   const testAgents = allowLocalAgents ? loopbackAgentKeys(ca) : publicAgents;
   return (clientId, kid) => {
@@ -823,13 +822,13 @@ const respondToAlias = Effect.fn("respondToAlias")(function* (
   request: ExpressRequest,
   response: ExpressResponse,
 ) {
-  const named = Option.getOrUndefined(decodeAlias(request.body));
-  if (named === undefined) {
+  const assignment = Option.getOrUndefined(decodeAlias(request.body));
+  if (assignment === undefined) {
     response.status(INVALID_REQUEST.status).json(INVALID_REQUEST.body);
     return;
   }
   const status = yield* Effect.match(
-    addAlias(named.alias, named.conversationId),
+    addAlias(assignment.alias, assignment.conversationId),
     {
       onFailure: () => RESPONSE_STATUS.unavailable,
       onSuccess: (accepted) => (accepted ? 204 : 409),
@@ -850,8 +849,8 @@ const answerPapServer = Effect.fn("answerPapServer")(function* (body: unknown) {
   }
   const sending = Effect.gen(function* () {
     const conversations = yield* Conversations;
-    const named = yield* resolveAlias(conversationId);
-    return yield* conversations.send(named, { id, sender, fields });
+    const resolvedId = yield* resolveAlias(conversationId);
+    return yield* conversations.send(resolvedId, { id, sender, fields });
   });
   const result = yield* sending.pipe(
     Effect.map((sent) =>
@@ -892,10 +891,10 @@ const addAlias = Effect.fnUntraced(function* (
 /** A PAP Server can send either ID after it assigns an alias. */
 const resolveAlias = Effect.fnUntraced(function* (id: ConversationId) {
   const sql = yield* SqlClient.SqlClient;
-  const [named] = yield* sql<{
+  const [stored] = yield* sql<{
     conversationId: ConversationId;
   }>`SELECT conversation_id AS "conversationId" FROM pap_aliases WHERE alias = ${id}`;
-  return named?.conversationId ?? id;
+  return stored?.conversationId ?? id;
 });
 
 const CONVERSATION_ERRORS = {

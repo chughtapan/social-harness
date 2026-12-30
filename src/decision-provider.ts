@@ -119,11 +119,11 @@ export const decisionConfig = Effect.gen(function* () {
   }
   const variables: DecisionProviderVariables =
     yield* decisionProviderEnvironment;
-  const client = jevClient(variables.SHARNESS_DECISION_PROVIDER_KEY, {
-    model: variables.SHARNESS_DECISION_PROVIDER_MODEL,
-    timeoutMilliseconds:
-      variables.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
-  });
+  const client = jevClient(
+    variables.SHARNESS_DECISION_PROVIDER_KEY,
+    variables.SHARNESS_DECISION_PROVIDER_MODEL,
+    variables.SHARNESS_DECISION_PROVIDER_TIMEOUT_MILLISECONDS,
+  );
   const config: DecisionConfig = {
     provider: makeDecisionProvider(client),
     minimumProbability:
@@ -171,7 +171,8 @@ export interface DecisionClient {
  */
 export function jevClient(
   apiKey: Redacted.Redacted,
-  { model, timeoutMilliseconds }: JevConfig,
+  model: string,
+  timeoutMilliseconds: number,
 ): DecisionClient {
   return {
     timeoutMilliseconds,
@@ -183,11 +184,6 @@ export function jevClient(
         }),
       ),
   };
-}
-
-interface JevConfig {
-  readonly model: string;
-  readonly timeoutMilliseconds: number;
 }
 
 /** @category Questions and answers */
