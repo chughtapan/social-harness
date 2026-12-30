@@ -221,8 +221,8 @@ class MessageTypeAlert
             : ALLOWED;
         }),
     };
-    const events = { "monitoring.alert": {}, "conversation.started": {} };
-    const record = (event: EventTypes[keyof typeof events]) => {
+    const filter = { "monitoring.alert": {}, "conversation.started": {} };
+    const record = (event: EventTypes[keyof typeof filter]) => {
       if (event.type === "conversation.started") {
         const client = agentCardKey(event.client);
         startedAt.set(client, startedAt.get(client) ?? event.timestamp);
@@ -236,7 +236,7 @@ class MessageTypeAlert
       }
     };
     return Effect.gen(function* () {
-      yield* subscribe(events, record);
+      yield* subscribe(filter, record);
       return rule;
     });
   }
@@ -270,16 +270,19 @@ export const readRuleFiles = Effect.fnUntraced(function* (
         `The rule file ${name}.json is not named <priority>-<name>.json, such as 10-burst.json. Rename it.`,
       );
     }
-    const type = yield* Effect.mapError(
+    const ruleType = yield* Effect.mapError(
       decodeRule(text),
       ({ message }) => `The rule ${name} is invalid: ${message}`,
     );
-    if (type instanceof AlertRule && !signatureNames.has(type.signature)) {
+    if (
+      ruleType instanceof AlertRule &&
+      !signatureNames.has(ruleType.signature)
+    ) {
       return yield* Effect.fail(
-        `The rule ${name} names the signature ${type.signature}, which the server does not have. Add the signature or correct the rule.`,
+        `The rule ${name} names the signature ${ruleType.signature}, which the server does not have. Add the signature or correct the rule.`,
       );
     }
-    rules.push([RuleName.make(name), type]);
+    rules.push([RuleName.make(name), ruleType]);
   }
   const files: RuleFiles = new Map(Arr.sort(rules, byPriority));
   return files;

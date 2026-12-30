@@ -191,7 +191,7 @@ export const mcpHandler = Effect.fn("mcpHandler")(function* (
 ) {
   const runtime = yield* Effect.runtime<Conversations>();
   const run = Runtime.runPromise(runtime);
-  const events = conversationEvents(serverAgent, run);
+  const events = createEventsExtension(serverAgent, run);
   return createMcpHandler(({ authInfo }) => {
     const { catalog, text } = skill();
     const mcp = new McpServer(
@@ -227,7 +227,7 @@ export const loadMcpSkill = Effect.fn("loadMcpSkill")(function* ({
 type McpSkill = Effect.Effect.Success<ReturnType<typeof loadMcpSkill>>;
 
 /** The event subscriptions, shared by every connection. */
-function conversationEvents(serverAgent: ServerAgent, run: RunPromise) {
+function createEventsExtension(serverAgent: ServerAgent, run: RunPromise) {
   const events = new EventsExtension({
     getPrincipal: ({ http }) => {
       const caller = callerOf(serverAgent, http?.authInfo);
@@ -276,10 +276,10 @@ function checkSubscription(
   conversationId?: ConversationId,
 ) {
   return Effect.gen(function* () {
-    const subscriber = yield* decodePrincipal(principal);
+    const reader = yield* decodePrincipal(principal);
     const start =
       cursor === null ? undefined : yield* Schema.decode(eventCursor)(cursor);
-    return yield* readEventResult(subscriber, {
+    return yield* readEventResult(reader, {
       conversationId,
       cursor: start,
       maxEvents,

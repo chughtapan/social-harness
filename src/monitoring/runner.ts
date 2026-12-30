@@ -109,13 +109,13 @@ export function createSignatureRunner(
       );
     const wasRaised = group.isRaised && holds();
     for (const { feature } of read) {
-      const point = {
+      const observation = {
         client,
         timestamp: observedAt,
         weight: weights[feature] ?? 0,
       };
       conditions.forEach(({ aggregate }) => {
-        aggregate.add(point);
+        aggregate.add(observation);
       });
     }
     group.isRaised = holds();

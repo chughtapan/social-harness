@@ -59,14 +59,14 @@ export function enforcement(given?: HookOptions): Hook {
     send: fetch,
     log: console.error,
   };
-  const requests = new AsyncLocalStorage<Told>();
+  const requests = new AsyncLocalStorage<ProxyInstructions>();
   const lines = new Map<string, Promise<unknown>>();
   return {
     agent: (inner) => ({
       respond: (turn) => {
-        const told = requests.getStore() ?? {};
+        const instructions = requests.getStore() ?? {};
         return inLine(lines, turn.conversationId, () =>
-          answer(options, inner, turn, told),
+          answer(options, inner, turn, instructions),
         );
       },
     }),
@@ -74,12 +74,12 @@ export function enforcement(given?: HookOptions): Hook {
       const handle = service.handle.bind(service);
       service.handle = (request) => {
         const feedback = request.headers[FEEDBACK_HEADER];
-        const told = {
+        const instructions = {
           conversationId: request.headers[CONVERSATION_HEADER],
           feedback:
             feedback === undefined ? undefined : decodeURIComponent(feedback),
         };
-        return requests.run(told, () => handle(request));
+        return requests.run(instructions, () => handle(request));
       };
       return service;
     },
@@ -87,7 +87,7 @@ export function enforcement(given?: HookOptions): Hook {
 }
 
 /** What the proxy tells the hook about the client message of one request. */
-interface Told {
+interface ProxyInstructions {
   /** The ID `sharness` knows the conversation by, for a message that starts one. */
   readonly conversationId?: string;
   /** The feedback of the message, when `sharness` blocked it. */
@@ -131,15 +131,15 @@ async function answer(
   options: HookOptions,
   inner: CompanyAgent,
   turn: Turn,
-  told: Told,
+  instructions: ProxyInstructions,
 ): Promise<readonly Reply[]> {
   if (turn.opening === true) {
     return await inner.respond(turn);
   }
-  if (told.feedback !== undefined) {
-    return [{ text: told.feedback }];
+  if (instructions.feedback !== undefined) {
+    return [{ text: instructions.feedback }];
   }
-  const conversationId = told.conversationId ?? turn.conversationId;
+  const conversationId = instructions.conversationId ?? turn.conversationId;
   const replies = await inner.respond(turn);
   const first = await checkReplies(options, conversationId, replies);
   let { delivered, complete } = first;
@@ -162,7 +162,7 @@ function retry(turn: Turn, feedback: readonly string[]): Turn {
   return { ...turn, text: lines.join("\n") };
 }
 
-interface Checked {
+interface CheckedReplies {
   /** The replies to record: the allowed ones and those with no message to check. */
   readonly delivered: readonly Reply[];
   /** The feedback of each blocked reply. */
@@ -175,7 +175,7 @@ async function checkReplies(
   options: HookOptions,
   conversationId: string,
   replies: readonly Reply[],
-): Promise<Checked> {
+): Promise<CheckedReplies> {
   const delivered: Reply[] = [];
   const feedback: string[] = [];
   let complete = true;

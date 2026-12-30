@@ -143,14 +143,14 @@ export const manageDirectory = Effect.fn("manageDirectory")(function* <
   let scope = yield* Scope.make();
   yield* Effect.addFinalizer((exit) => Scope.close(scope, exit));
   let services = yield* Scope.extend(start(initialConfig), scope);
-  const first =
+  const startupRevision =
     saved ?? (yield* publishRevision(null, initial.files, initial.revision));
-  if (!first) {
+  if (!startupRevision) {
     return yield* Effect.fail(
       "Another process initialized the configuration. Restart sharness.",
     );
   }
-  let serving = first.revision;
+  let serving = startupRevision.revision;
   const monitoring = yield* FiberHandle.make<unknown, never>();
   yield* FiberHandle.run(monitoring, services.join);
   const operations = yield* FiberSet.make();
@@ -205,7 +205,7 @@ export const manageDirectory = Effect.fn("manageDirectory")(function* <
         onTimeout: () => "Reload timed out.",
       });
       // Once the revision is saved, finish switching before admitting another send.
-      const commit = Effect.gen(function* () {
+      const publishAndSwitch = Effect.gen(function* () {
         const revision = yield* publishRevision(parent, files, note);
         if (!revision) {
           return undefined;
@@ -218,7 +218,7 @@ export const manageDirectory = Effect.fn("manageDirectory")(function* <
         yield* Scope.close(previous, Exit.void);
         return revision;
       });
-      return yield* Effect.uninterruptible(commit);
+      return yield* Effect.uninterruptible(publishAndSwitch);
     });
   }
 

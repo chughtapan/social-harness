@@ -106,7 +106,7 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
     decodeSignatures(Object.fromEntries(signatureTexts)),
     ({ message }) => `The signatures are invalid: ${message}`,
   );
-  yield* checkSignatures(norms, signatures);
+  yield* validateSignatures(norms, signatures);
   const config: MonitoringConfig = {
     signatures,
     typeInference: infers ? decisions : undefined,
@@ -136,7 +136,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     return Monitoring.of({ join: Effect.never, drain: Effect.void });
   }
   const store = yield* EventStore;
-  const historyEnd = yield* retried(store.lastCursor);
+  const lastCursor = yield* retried(store.lastCursor);
   const readObservations = createObservationReader(norms, typeInference);
   const runners = Records.toEntries(signatures).map(([name, signature]) =>
     createSignatureRunner(name, signature),
@@ -149,7 +149,7 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
     const observations = yield* retried(readObservations(event, isNew));
     const timestamp = yield* Clock.currentTimeMillis;
     const alerts = runners.flatMap(
-      (alertAt) => alertAt(observations, timestamp) ?? [],
+      (runSignature) => runSignature(observations, timestamp) ?? [],
     );
     if (!isNew) {
       return;
@@ -160,12 +160,12 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   });
   const progress = yield* Effect.makeLatch();
   const filter = OBSERVED_EVENTS;
-  let cursor: Cursor | undefined = hasSignatures ? undefined : historyEnd;
+  let cursor: Cursor | undefined = hasSignatures ? undefined : lastCursor;
   const monitoring = Effect.gen(function* () {
     let page;
     do {
       page = yield* retried(
-        store.readPage({ filter, cursor, through: historyEnd }),
+        store.readPage({ filter, cursor, through: lastCursor }),
       );
       for (const event of page.entries) {
         yield* observe(event, false);
@@ -202,20 +202,23 @@ const startMonitoring = Effect.fn("startMonitoring")(function* (
   return Monitoring.of({ join, drain: Effect.raceFirst(drain, join) });
 });
 
-function checkSignatures(norms: readonly Norm[], signatures: SignatureConfig) {
+function validateSignatures(
+  norms: readonly Norm[],
+  signatures: SignatureConfig,
+) {
   return Effect.gen(function* () {
-    for (const [signature, config] of Records.toEntries(signatures)) {
-      const { norm, messageType } = config;
+    for (const [name, signature] of Records.toEntries(signatures)) {
+      const { norm, messageType } = signature;
       const isKnown =
         messageType === undefined
-          ? norm === undefined || norms.some(({ name }) => name === norm)
+          ? norm === undefined || norms.some((known) => known.name === norm)
           : findMessageType(norms, messageType) !== undefined;
       if (!isKnown) {
         const named = messageType
           ? `${messageType.norm}.${messageType.type}`
           : norm;
         return yield* Effect.fail(
-          `The signature ${signature} names ${named}, which the server does not have. Add the norm or correct the signature.`,
+          `The signature ${name} names ${named}, which the server does not have. Add the norm or correct the signature.`,
         );
       }
     }

@@ -131,8 +131,8 @@ const createFirewall = Effect.fn("createFirewall")(function* (
   config: FirewallConfig,
 ) {
   const rules = new Map<RuleName, FirewallRule>();
-  for (const [name, type] of config.rules) {
-    rules.set(name, yield* type.createRule());
+  for (const [name, ruleType] of config.rules) {
+    rules.set(name, yield* ruleType.createRule());
   }
   rules.set(NORM_RULE, normRule);
   rules.set(TEXT_RULE, yield* config.textFirewallRule);

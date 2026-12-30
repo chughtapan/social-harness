@@ -223,16 +223,16 @@ function abandon(
   const ofClient = [...instances.values()].filter(
     (instance) => instance.client === client,
   );
-  const left = ofClient.filter(
+  const abandoned = ofClient.filter(
     (instance) =>
       !instance.isAbandoned &&
       instance.fromServer &&
       (startsConversation || base.timestamp - instance.timestamp > SILENCE),
   );
-  for (const instance of left) {
+  for (const instance of abandoned) {
     instance.isAbandoned = true;
   }
-  return left.map(({ norm }) => ({
+  return abandoned.map(({ norm }) => ({
     ...base,
     feature: "instances-abandoned",
     norm,

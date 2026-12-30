@@ -92,7 +92,7 @@ export const send = (
 /** The fields of a built-in text message. */
 export { say } from "../../src/norms/index.js";
 
-/** The point from which this agent can follow new events. */
+/** The cursor from which this agent can follow new events. */
 export const currentCursor = (agent: SignedIn) =>
   Effect.map(callTool(agent, "read_events"), ({ cursor }) => cursor);
 

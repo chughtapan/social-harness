@@ -54,7 +54,7 @@ Readers see events of all types in commit order.
 > `readonly` **append**(`events`: readonly [`BaseEvent`](/reference/events#baseevent)[]): `Effect.Effect`&lt;[`Cursor`](/reference/storage#cursor) \| `undefined`, `SqlError.SqlError`&gt;
 
 Saves all events in order or none. Returns the cursor of the last
-inserted event, or undefined for an empty batch.
+inserted event, or undefined when there are no events.
 
 ###### Parameters
 

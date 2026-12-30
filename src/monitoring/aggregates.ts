@@ -7,31 +7,31 @@ const HOURLY_DECAY = 2 ** (-1 / 24);
 const DRAIN = 2;
 
 /**
- * Feed points in event store order. Concurrent conversations can produce
+ * Add observations in event store order. Concurrent conversations can produce
  * timestamps out of order.
  */
 export interface MonitoringAggregate {
   /**
-   * An earlier timestamp does not undo points the aggregate has already
+   * An earlier timestamp does not undo observations the aggregate has already
    * processed.
    */
   readonly valueAt: (timestamp: number) => number;
-  readonly add: (point: MonitoringPoint) => void;
+  readonly add: (observation: WeightedObservation) => void;
 }
 
-interface MonitoringPoint {
+interface WeightedObservation {
   readonly timestamp: number;
   readonly client: string;
   readonly weight: number;
 }
 
 /**
- * Sums weights over a rolling window in hours. A point expires exactly at the
- * window boundary.
+ * Sums weights over a rolling window in hours. An observation expires exactly
+ * at the window boundary.
  */
 export function createCount(hours: number): MonitoringAggregate {
-  return createWindow(hours, (points) =>
-    Num.sumAll(points.map(({ weight }) => weight)),
+  return createWindow(hours, (observations) =>
+    Num.sumAll(observations.map(({ weight }) => weight)),
   );
 }
 
@@ -42,7 +42,7 @@ export function createCount(hours: number): MonitoringAggregate {
 export function createClientCount(hours: number): MonitoringAggregate {
   return createWindow(
     hours,
-    (points) => new Set(points.map(({ client }) => client)).size,
+    (observations) => new Set(observations.map(({ client }) => client)).size,
   );
 }
 
@@ -61,8 +61,8 @@ export function createScore(highest: number): MonitoringAggregate {
 }
 
 /**
- * Tracks excess increases in a count (CUSUM). Each new point contributes only
- * the change it causes, so a repeat client can contribute zero.
+ * Tracks excess increases in a count (CUSUM). Each new observation contributes
+ * only the change it causes, so a repeat client can contribute zero.
  */
 export function createIncrease(
   count: MonitoringAggregate,
@@ -70,37 +70,37 @@ export function createIncrease(
   const state: IncreaseState = {
     excess: 0,
     drainedTo: 0,
-    usual: 0,
-    recent: [0, 0, 0],
+    usualRate: 0,
+    recentIncreases: [0, 0, 0],
   };
   return {
     valueAt: (timestamp) => {
       drain(state, timestamp);
       return state.excess;
     },
-    add: (point) => {
-      const { timestamp } = point;
+    add: (observation) => {
+      const { timestamp } = observation;
       const before = count.valueAt(timestamp);
-      count.add(point);
+      count.add(observation);
       const increase = count.valueAt(timestamp) - before;
       drain(state, timestamp);
       state.excess += increase;
-      state.recent[2] += increase;
+      state.recentIncreases[2] += increase;
     },
   };
 }
 
 function createWindow(
   hours: number,
-  total: (points: readonly MonitoringPoint[]) => number,
+  total: (observations: readonly WeightedObservation[]) => number,
 ): MonitoringAggregate {
-  let points: readonly MonitoringPoint[] = [];
-  const recent = (timestamp: number) =>
-    points.filter((point) => timestamp - point.timestamp < hours * HOUR);
+  let observations: readonly WeightedObservation[] = [];
+  const inWindow = (timestamp: number) =>
+    observations.filter((each) => timestamp - each.timestamp < hours * HOUR);
   return {
-    valueAt: (timestamp) => total(recent(timestamp)),
-    add: (point) => {
-      points = [...recent(point.timestamp), point];
+    valueAt: (timestamp) => total(inWindow(timestamp)),
+    add: (observation) => {
+      observations = [...inWindow(observation.timestamp), observation];
     },
   };
 }
@@ -108,10 +108,10 @@ function createWindow(
 interface IncreaseState {
   excess: number;
   drainedTo: number;
-  /** The hourly moving average excludes the hours in `recent`. */
-  usual: number;
+  /** The hourly moving average excludes the hours in `recentIncreases`. */
+  usualRate: number;
   /** The increases of the current hour and the two before it, oldest first. */
-  recent: [number, number, number];
+  recentIncreases: [number, number, number];
 }
 
 /**
@@ -123,12 +123,13 @@ function drain(state: IncreaseState, timestamp: number) {
     const hourEnd = (Math.floor(state.drainedTo / HOUR) + 1) * HOUR;
     const until = Math.min(hourEnd, timestamp);
     const hours = (until - state.drainedTo) / HOUR;
-    state.excess = Math.max(0, state.excess - DRAIN * state.usual * hours);
+    state.excess = Math.max(0, state.excess - DRAIN * state.usualRate * hours);
     state.drainedTo = until;
     if (until === hourEnd) {
-      const [oldest, middle, latest] = state.recent;
-      state.usual = state.usual * HOURLY_DECAY + oldest * (1 - HOURLY_DECAY);
-      state.recent = [middle, latest, 0];
+      const [oldest, middle, latest] = state.recentIncreases;
+      state.usualRate =
+        state.usualRate * HOURLY_DECAY + oldest * (1 - HOURLY_DECAY);
+      state.recentIncreases = [middle, latest, 0];
     }
   }
 }

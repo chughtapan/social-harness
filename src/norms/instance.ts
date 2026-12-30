@@ -300,10 +300,10 @@ function preconditionViolations(
   facts: Facts,
 ): readonly string[] {
   const parts = "and" in condition ? condition.and : [condition];
-  const unmetParts = parts.filter(
+  const violatedParts = parts.filter(
     (part) => evaluateCondition(part, message, facts) === false,
   );
-  return unmetParts.map(
+  return violatedParts.map(
     (part) => `This message requires that ${describeCondition(part)}.`,
   );
 }

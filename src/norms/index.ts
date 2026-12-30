@@ -110,7 +110,7 @@ export const serverNorms = Effect.fn("serverNorms")(function* (
   });
   return yield* Either.mapLeft(
     checked,
-    (reason) => `The norms are invalid: ${reason}`,
+    (error) => `The norms are invalid: ${error}`,
   );
 });
 
@@ -130,5 +130,5 @@ export function say(text: string): Say {
 }
 
 function parseFile([file, text]: readonly [string, string]) {
-  return Either.mapLeft(parseNorm(text), (reason) => `${file}: ${reason}`);
+  return Either.mapLeft(parseNorm(text), (error) => `${file}: ${error}`);
 }

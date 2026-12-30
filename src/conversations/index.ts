@@ -136,7 +136,7 @@ export const eventCursor = Schema.String.pipe(
 );
 const encodeCursor = Schema.decodeSync(eventCursor);
 /** The place before the first conversation event. */
-export const START_CURSOR = eventEnd(storeStart);
+export const START_CURSOR = cursorAfter(storeStart);
 
 /**
  * Adapters supply verified identities and decide which conversation IDs callers may use.
@@ -226,7 +226,7 @@ const createConversations = Effect.fn("createConversations")(function* (
 
 /** @category Conversation operations */
 type SendResult = (SendAllowedResult | SendBlockedResult) & {
-  /** The outcome of this send follows this cursor, including an immediate reply. */
+  /** The result of this send follows this cursor, including an immediate reply. */
   readonly cursor: Cursor<ConversationEvent>;
 };
 
@@ -322,7 +322,7 @@ function withConversationLock<A, E, R>(
   return Effect.scoped(waitThenRun);
 }
 
-// An unavailable check leaves a receipt in the store but no firewall or delivery event.
+// An unavailable check leaves a message event in the store but no firewall or delivered event.
 const send = Effect.fn("send")(function* (
   context: ConversationsContext,
   conversationId: ConversationId,
@@ -351,14 +351,14 @@ const send = Effect.fn("send")(function* (
     timestamp: arrivedAt,
     client,
   });
-  const receipt = yield* context.store.append(
+  const messageCursor = yield* context.store.append(
     conversation.client ? [messageEvent] : [startedEvent, messageEvent],
   );
 
-  if (receipt === undefined) {
+  if (messageCursor === undefined) {
     return yield* Effect.dieMessage("Missing message receipt");
   }
-  const cursor = eventEnd(receipt);
+  const cursor = cursorAfter(messageCursor);
   const checking = context.firewall.check(
     messageEvent,
     conversation.activeInstances,
@@ -392,16 +392,18 @@ const readEvents = Effect.fn("readEvents")(function* (
     maxEvents = PAGE_SIZE,
   }: ConversationReadEventsParams = {},
 ) {
-  const snapshot = yield* store.lastCursor;
+  const lastCursor = yield* store.lastCursor;
   const byEventId = typeof cursor === "object";
-  const start = byEventId ? cursor.eventId : (cursor ?? eventEnd(snapshot));
-  const filter = visibleEvents(reader, conversationId);
+  const start = byEventId
+    ? cursor.eventId
+    : (cursor ?? cursorAfter(lastCursor));
+  const filter = visibleFilter(reader, conversationId);
   const limit = Math.max(1, Math.min(maxEvents, PAGE_SIZE));
-  const [part, initial] = parseCursor(start);
-  let scanned = initial;
+  const [prefix, storedCursor] = parseCursor(start);
+  let scanned = storedCursor;
   const entries: Array<WithCursor<ConversationEvent>> = [];
-  if (byEventId || part === "m:") {
-    const stored = yield* store.readEvent({ filter, cursor: initial });
+  if (byEventId || prefix === "m:") {
+    const stored = yield* store.readEvent({ filter, cursor: storedCursor });
     const events = stored === undefined ? [] : eventsFor(reader, stored);
     const index = events.findIndex((event) => event.cursor === start);
     if (byEventId && index < 0) {
@@ -424,7 +426,7 @@ const readEvents = Effect.fn("readEvents")(function* (
       scanned = page.cursor;
     } while (page.hasMore);
   });
-  yield* collect(snapshot);
+  yield* collect(lastCursor);
   if (!entries.length && wait) {
     const waiting = store.subscribe({ filter, cursor: scanned }).pipe(
       Stream.filter((event) => eventsFor(reader, event).length > 0),
@@ -437,12 +439,12 @@ const readEvents = Effect.fn("readEvents")(function* (
   const visible = entries.slice(0, limit);
   return {
     entries: visible,
-    cursor: hasMore ? (visible.at(-1)?.cursor ?? start) : eventEnd(scanned),
+    cursor: hasMore ? (visible.at(-1)?.cursor ?? start) : cursorAfter(scanned),
     hasMore,
   };
 });
 
-function visibleEvents(reader: Participant, conversationId?: ConversationId) {
+function visibleFilter(reader: Participant, conversationId?: ConversationId) {
   const fields = {
     conversationId,
     client: reader === "server" ? undefined : reader,
@@ -456,10 +458,10 @@ function visibleEvents(reader: Participant, conversationId?: ConversationId) {
 
 function eventsFor(
   reader: Participant,
-  event: StoredEvent<keyof ReturnType<typeof visibleEvents>>,
+  event: StoredEvent<keyof ReturnType<typeof visibleFilter>>,
 ): ReadonlyArray<WithCursor<ConversationEvent>> {
   const { conversationId, timestamp } = event;
-  const cursor = eventEnd(event.cursor);
+  const cursor = cursorAfter(event.cursor);
   if (event.type === "conversation.closed") {
     return [{ type: "closed", conversationId, timestamp, cursor }];
   }
@@ -580,6 +582,6 @@ const loadConversation = Effect.fn("loadConversation")(function* (
   return conversation;
 });
 
-function eventEnd(cursor: Cursor) {
+function cursorAfter(cursor: Cursor) {
   return encodeCursor(`e:${cursor}`);
 }

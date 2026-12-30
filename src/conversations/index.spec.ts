@@ -92,17 +92,17 @@ interface Shown {
   readonly event: { readonly conversationId: string };
 }
 
-interface Outcome {
+interface Expectation {
   readonly reply: object;
   readonly next?: Conversation;
   readonly shown?: readonly Shown[];
 }
 
-function outcomeOf(
+function expectationOf(
   conversation: Conversation,
   author: Name,
   fields: Fields | null,
-): Outcome {
+): Expectation {
   const { id: conversationId, client, closed } = conversation;
   if (author !== "server" && author !== client) {
     return { reply: { reason: "unknown_conversation" } };
@@ -124,7 +124,7 @@ function checked(
   conversation: Conversation,
   author: Name,
   fields: Fields,
-): Outcome {
+): Expectation {
   const { id: conversationId, client, active } = conversation;
   const event = (sender: Name, sent: object) => ({
     conversationId,
@@ -219,11 +219,12 @@ it.prop(
           closed: false,
           active: [],
         } satisfies Conversation;
-        const outcome = outcomeOf(known ?? started, author, fields);
-        expect(reply).toMatchObject(outcome.reply);
-        shown.push(...(outcome.shown ?? []));
-        if (outcome.next !== undefined) {
-          conversations[known ? target : conversations.length] = outcome.next;
+        const expectation = expectationOf(known ?? started, author, fields);
+        expect(reply).toMatchObject(expectation.reply);
+        shown.push(...(expectation.shown ?? []));
+        if (expectation.next !== undefined) {
+          conversations[known ? target : conversations.length] =
+            expectation.next;
         }
       }
 
