@@ -47,6 +47,42 @@ function challengeEvent<T extends string>(type: T) {
 const issued = challengeEvent("challenge.issued");
 const succeeded = challengeEvent("challenge.succeeded");
 const failed = challengeEvent("challenge.failed");
+// Operator evidence stays in the disposable review store, outside PAP messages.
+const response = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("challenge.response"),
+  client: AgentCard,
+  challengeId: Schema.String,
+  responseId: Schema.String,
+  stage: Schema.Literal("task", "decision", "clarification"),
+  choice: Schema.Literal("review", "approve", "deny"),
+  humanTask: Schema.String,
+  justification: Schema.optional(Schema.String),
+});
+const assessment = Schema.Struct({
+  ...BaseEvent.fields,
+  type: Schema.Literal("challenge.assessment"),
+  client: AgentCard,
+  challengeId: Schema.String,
+  responseId: Schema.String,
+  outcome: Schema.Literal(
+    "approved",
+    "denied",
+    "failed",
+    "clarify",
+    "expired",
+    "unavailable",
+  ),
+  findings: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      label: Schema.String,
+      result: Schema.String,
+      score: Schema.Number,
+    }),
+  ),
+});
+type EvidenceFields<T> = Omit<T, "timestamp" | "conversationId" | "client">;
 const decision = Schema.Struct({
   ...BaseEvent.fields,
   type: Schema.Literal("verification.decision"),
@@ -68,6 +104,8 @@ const decision = Schema.Struct({
 declare module "../../../dist/events.js" {
   interface EventTypes {
     "verification.decision": typeof decision.Type;
+    "challenge.response": typeof response.Type;
+    "challenge.assessment": typeof assessment.Type;
     "challenge.issued": typeof issued.Type;
     "challenge.succeeded": typeof succeeded.Type;
     "challenge.failed": typeof failed.Type;
@@ -88,6 +126,8 @@ const build = Effect.gen(function* () {
     ...firewallEventSchemas,
     ...monitoringEventSchemas,
     "verification.decision": Schema.typeSchema(decision),
+    "challenge.response": Schema.typeSchema(response),
+    "challenge.assessment": Schema.typeSchema(assessment),
     "challenge.issued": Schema.typeSchema(issued),
     "challenge.succeeded": Schema.typeSchema(succeeded),
     "challenge.failed": Schema.typeSchema(failed),
@@ -155,6 +195,19 @@ export async function openHarness() {
             throw new Error(
               "Verification conversation blocked. " + result.feedback.join(" "),
             );
+        },
+        async evidence(
+          data:
+            | EvidenceFields<typeof response.Type>
+            | EvidenceFields<typeof assessment.Type>,
+        ) {
+          const event = {
+            ...data,
+            client,
+            conversationId,
+            timestamp: Date.now(),
+          };
+          await Effect.runPromise(store.append([event]));
         },
         async record(
           challengeId: string,

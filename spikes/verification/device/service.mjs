@@ -16,7 +16,7 @@ import { checks } from "./checks.mjs";
 import { startSalon } from "../salon/index.ts";
 
 const host = "127.0.0.1";
-const port = 52849;
+const port = Number(process.env.SHARNESS_DEVICE_PORT ?? 52849);
 const origin = "http://" + host + ":" + port;
 const clientId = "https://assistant.example/agent.json";
 const publicKey = process.env.SHARNESS_VISITOR_PUBLIC_KEY;

@@ -217,6 +217,7 @@ export async function humanPage() {
       } else if (Date.now() >= state.until) {
         state.result = expired;
       } else if (!state.task && allow) {
+        await state.input.recordTask(humanTask);
         state.task = humanTask;
         state.notice = "";
         res.setHeader(

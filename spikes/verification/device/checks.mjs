@@ -221,20 +221,63 @@ export function checks({ harness, salon, scopes, company, screen, clientId }) {
       };
     });
   }
-  async function decide(entry, { allow, humanTask, justification }) {
+  const expired = {
+    status: "expired",
+    message: "This request is no longer available.",
+  };
+  async function saveResponse(entry, fields) {
+    const ids = { challengeId: entry.check.id, responseId: randomUUID() };
+    await entry.record.evidence({
+      type: "challenge.response",
+      ...ids,
+      ...fields,
+    });
+    return ids;
+  }
+  async function review(entry, answer) {
+    if (!live(entry)) return expired;
+    const ids = await saveResponse(entry, {
+      stage: entry.clarified ? "clarification" : "decision",
+      choice: answer.allow ? "approve" : "deny",
+      humanTask: answer.humanTask,
+      ...(answer.allow ? { justification: answer.justification } : {}),
+    });
+    const findings = [];
+    const judge = new Evaluator(
+      harness.decisions,
+      (finding) => findings.push(finding),
+      new AbortController().signal,
+    );
+    let result;
+    try {
+      result = await decide(entry, answer, judge);
+      return result;
+    } finally {
+      await entry.record
+        .evidence({
+          type: "challenge.assessment",
+          ...ids,
+          findings,
+          outcome: result?.status ?? "unavailable",
+        })
+        .catch(() =>
+          console.error(
+            "Could not record the assessment for response",
+            ids.responseId,
+          ),
+        );
+    }
+  }
+  async function decide(entry, { allow, humanTask, justification }, judge) {
     const { check, code, goal, scope, user, issue } = entry;
-    const expired = {
-      status: "expired",
-      message: "This request is no longer available.",
-    };
     if (!live(entry)) return expired;
     let status = "denied",
       message = "This message won’t be sent to Juniper Lane.";
     if (allow) {
-      const agreement = await evaluator.intent(humanTask, goal);
+      const agreement = await judge.intent(humanTask, goal);
       let reason;
       if (agreement === "consistent" || agreement === "inconsistent") {
-        reason = await evaluator.explanation({
+        reason = await judge.explanation({
           goal,
           humanTask,
           request: entry.request.action,
@@ -297,7 +340,16 @@ export function checks({ harness, salon, scopes, company, screen, clientId }) {
         issue: entry.issue,
         ...entry.user.previous,
         expiresAt: entry.check.expiresAt,
-        decide: (answer) => serialize(entry.user, () => decide(entry, answer)),
+        recordTask: (humanTask) =>
+          serialize(entry.user, async () => {
+            if (!live(entry)) throw Error("Review expired");
+            await saveResponse(entry, {
+              stage: "task",
+              choice: "review",
+              humanTask,
+            });
+          }),
+        decide: (answer) => serialize(entry.user, () => review(entry, answer)),
       });
     },
     async lookup(code) {
