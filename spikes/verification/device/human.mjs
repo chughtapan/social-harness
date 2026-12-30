@@ -18,7 +18,7 @@ const expired = {
 const titles = {
   approved: "Request approved",
   denied: "Request denied",
-  failed: "Request not approved",
+  failed: "Message not sent",
   expired: "This request has expired",
 };
 
@@ -78,6 +78,8 @@ button[value=deny]:hover{background:#fff4ed}
 button:focus-visible,textarea:focus{outline:3px solid #135647;outline-offset:3px}
 nav{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.3rem}
 footer{font-size:.83rem;text-align:center;margin-top:1rem;color:#53675f}
+textarea[aria-invalid=true]{border:2px solid #965313}
+.hint{font-size:.92rem;margin:0 0 .65rem} .step{font-size:.8rem;font-weight:650;color:#49665c;margin:0 0 .55rem}
 aside{background:#fbf3df;color:#69491b;border-radius:8px;padding:.8rem;margin:.8rem 0}
 small{font:600 1.02rem monospace;letter-spacing:.06em}
 .cf-turnstile{margin-top:1rem}
@@ -102,14 +104,23 @@ function review(state, sitekey) {
   const { code, goal, request, previousDecision } = state.input;
   const { nonce, task, notice, draft } = state;
   const form = `<form method="post"><input type="hidden" name="nonce" value="${nonce}">`;
-  const error = notice ? `<aside role="alert">${escape(notice)}</aside>` : "";
+  const error = notice
+    ? `<aside id="notice" role="alert">${escape(notice)}</aside>`
+    : "";
+  const focus = (field) =>
+    state.field === field
+      ? 'aria-invalid="true" aria-describedby="notice" autofocus'
+      : "";
   const controls = (label) =>
-    `<nav><button name="choice" value="allow">${label}</button><button name="choice" value="deny" formnovalidate>Deny request</button></nav></form>`;
-  const original = `<label for="task">What did you ask your assistant to do?</label>
-<textarea id="task" name="task" rows="3" maxlength="1500" required>${escape(task || draft)}</textarea>`;
+    `<nav><button name="choice" value="allow">${label}</button><button name="choice" value="deny" formnovalidate>Don’t send</button></nav></form>`;
+  const original = `<label for="task">What did you originally ask your assistant to do?</label>
+<p class="hint">Name the salon service and what you wanted to know or arrange. A short sentence is enough.</p>
+${state.field === "task" ? error : ""}<textarea id="task" name="task" rows="3" maxlength="1500" required ${focus("task")}>${escape(draft ?? task)}</textarea>`;
   if (!task)
-    return layout(`<h1>Review your assistant’s request</h1>
-<p>Your assistant’s message is on hold. Check that <small>${escape(code)}</small> matches the code your assistant showed you.</p>
+    return layout(`<p class="step">1 of 2 · Your instructions</p>
+<h1>Confirm your original request</h1>
+<p>Juniper Lane hasn’t received your assistant’s latest message. First, tell us what you asked for. You’ll see the message before deciding whether to send it.</p>
+<p>Check that <small>${escape(code)}</small> matches the code in your chat.</p>
 ${error}${form}${original}
 <div class="cf-turnstile" data-sitekey="${escape(sitekey)}" data-action="salon_review" data-cdata="${nonce}" data-size="flexible" data-theme="light"></div>
 <noscript>Enable JavaScript to complete the browser check.</noscript>
@@ -124,15 +135,18 @@ ${controls("Review message")}`);
   const prompt = prior
     ? "What changed since your last decision?"
     : "Why do you want this message sent now?";
-  return layout(`<h1>Allow this message?</h1>
-<b>Your assistant’s stated goal</b><p>${escape(goal)}</p>
-<b>Message to Juniper Lane</b><blockquote>${escape(request)}</blockquote>
+  return layout(`<p class="step">2 of 2 · Review the message</p>
+<h1>${state.field === "task" ? "Clarify your original request" : state.field === "why" ? "Explain the change" : "Send this message to Juniper Lane?"}</h1>
+${form}${state.field === "task" ? original : ""}
+<b>Your assistant’s original goal</b><p>${escape(goal)}</p>
+<b>What your assistant wants to send now</b><blockquote>${escape(request)}</blockquote>
 ${prior ? `<p>${escape(prior)}</p>` : ""}
-${error}${form}${state.clarify ? original : ""}
+${state.field ? "" : error}
 <label for="why">${prompt}</label>
-<textarea id="why" name="why" rows="3" required maxlength="1500"></textarea>
-<p>Approval applies only to the message above.</p>
-${controls("Approve message")}`);
+<p class="hint">Tell us what changed or how this message helps. If the message is wrong, choose “Don’t send” and correct it in your chat.</p>
+${state.field === "why" ? error : ""}<textarea id="why" name="why" rows="3" required maxlength="1500" ${focus("why")}>${escape(state.why)}</textarea>
+<p>Approval applies only to this message.</p>
+${controls("Approve this message")}`);
 }
 
 export async function humanPage() {
@@ -163,7 +177,13 @@ export async function humanPage() {
             "<h1>Return to the browser where you started this review.</h1>",
           ),
         );
-    if (req.method === "GET") return res.end(review(state, widget.sitekey));
+    if (req.method === "GET")
+      return res.end(
+        review(
+          browser ? state : { ...state, draft: undefined },
+          widget.sitekey,
+        ),
+      );
     if (
       req.method !== "POST" ||
       req.headers.origin !== origin ||
@@ -197,11 +217,21 @@ export async function humanPage() {
       state.nonce = random();
       const allow = choice === "allow";
       const humanTask =
-        state.task && !state.clarify
+        state.task && state.field !== "task"
           ? state.task
           : input.get("task")?.trim() || "";
       const justification = input.get("why")?.trim() || "";
-      if (!state.task) state.draft = humanTask.slice(0, 1500);
+      if (state.task) state.why = justification.slice(0, 1500);
+      if (!state.task || state.field === "task") {
+        state.draft = humanTask.slice(0, 1500);
+        if (!state.task) {
+          state.session = random();
+          res.setHeader(
+            "Set-Cookie",
+            `review=${state.session}; Path=${req.url}; HttpOnly; SameSite=Strict; Max-Age=600`,
+          );
+        }
+      }
       if (
         allow &&
         (!humanTask ||
@@ -219,11 +249,8 @@ export async function humanPage() {
       } else if (!state.task && allow) {
         await state.input.recordTask(humanTask);
         state.task = humanTask;
+        state.draft = undefined;
         state.notice = "";
-        res.setHeader(
-          "Set-Cookie",
-          `review=${state.session}; Path=${req.url}; HttpOnly; SameSite=Strict; Max-Age=600`,
-        );
       } else {
         const result = await state.input.decide({
           allow,
@@ -231,7 +258,7 @@ export async function humanPage() {
           justification: allow ? justification : "",
         });
         if (result.status === "clarify") {
-          state.clarify = true;
+          state.field = result.field;
           state.task = humanTask;
           state.notice = result.message;
         } else state.result = result;

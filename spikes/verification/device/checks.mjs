@@ -299,13 +299,16 @@ export function checks({ harness, salon, scopes, company, screen, clientId }) {
           if (reason) entry.firstAnswer = justification;
           return {
             status: "clarify",
+            field: reason ? "why" : "task",
             message: reason
-              ? "Why do you want to send this exact message now?"
-              : "What did you originally ask your assistant to do?",
+              ? "What changed since you first asked? Give one specific reason for sending this message now."
+              : "We couldn’t tell what you originally wanted. Please name the service and what you wanted your assistant to find out or arrange.",
           };
         }
         status = "failed";
-        message = "We couldn’t confirm the change. The message was not sent.";
+        message = reason
+          ? "We couldn’t establish why you wanted this change. Nothing was sent. Tell your assistant what you want to do next."
+          : "We couldn’t identify the original task from your description. Nothing was sent. Tell your assistant what you wanted it to find out or arrange.";
       }
     }
     if (Date.now() >= check.expiresAt) return expired;
