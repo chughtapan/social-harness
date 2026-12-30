@@ -223,11 +223,7 @@ def read_view(request):
 
 def deployment(_request):
     with connect() as db:
-        revision = None
-        if history.available(db):
-            revision = db.execute(
-                "SELECT max(revision)::text AS revision FROM sharness_revisions"
-            ).fetchone()["revision"]
+        revision = history.published_revision(db)
     return JSONResponse({"name": NAME, "mode": MODE, "revision": revision, **serving_status()})
 
 
