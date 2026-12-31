@@ -240,7 +240,7 @@ async function check(
   try {
     const response = await options.send(request);
     const result = response.ok
-      ? resultOf(parsed(await response.text()))
+      ? resultOf(parseJson(await response.text()))
       : undefined;
     if (result !== undefined) {
       return result;
@@ -270,7 +270,7 @@ function resultOf(body: unknown): Result | undefined {
   return { type: "blocked", feedback: lines };
 }
 
-function parsed(text: string): unknown {
+function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
     // eslint-disable-next-line agent-code-guard/bare-catch -- Text that is not JSON is an answer here, not a failure.

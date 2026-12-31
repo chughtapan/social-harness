@@ -4,7 +4,7 @@ set -e
 
 ROOT="$(git rev-parse --show-toplevel)"
 
-STAGED=$(mktemp)
+STAGED="$(mktemp)"
 trap 'rm -f "$STAGED"' EXIT
 
 git diff --cached --name-only --diff-filter=ACMR -z -- '*.py' '*.pyi' > "$STAGED"

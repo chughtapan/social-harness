@@ -1,5 +1,5 @@
 /** @file Shared navigation, record links and UTC ranges for the operator dashboard. */
-const pages = {
+const PAGES = {
   overview: { title: "Overview", icon: "table" },
   alerts: { title: "Alerts", icon: "alerts" },
   investigate: { title: "Investigate", icon: "find" },
@@ -25,7 +25,7 @@ const listUrl = () =>
   });
 const nextQuery = (edits) =>
   path(view, { offset: null, through: null, ...edits });
-const rangeFields = ["period", "start", "end", "compare"];
+const RANGE_FIELDS = ["period", "start", "end", "compare"];
 function pickParams(keys, source = params) {
   return Object.fromEntries(
     keys.filter((k) => source.has(k)).map((k) => [k, source.get(k)]),
@@ -62,8 +62,7 @@ function clientLink(client) {
 }
 function stamp(value, precision = 0) {
   const iso = new Date(value).toISOString();
-  const label =
-    iso.slice(0, 10) + " " + iso.slice(11, precision === 3 ? 23 : 19);
+  const label = `${iso.slice(0, 10)} ${iso.slice(11, precision === 3 ? 23 : 19)}`;
   return `<time datetime="${iso}" title="${iso}">${label} UTC</time>`;
 }
 function shortTime(value, precision = 0) {
@@ -71,19 +70,14 @@ function shortTime(value, precision = 0) {
   return `<time datetime="${iso}" title="${iso}">${iso.slice(5, 10)} <b>${iso.slice(11, precision === 3 ? 23 : 19)}</b></time>`;
 }
 function duration(ms) {
-  if (ms < 0) return "−" + duration(-ms);
-  if (ms < 1000) return countText(ms) + " ms";
-  if (ms < 60000) return countText(ms / 1000) + " s";
+  if (ms < 0) return `−${duration(-ms)}`;
+  if (ms < 1000) return `${countText(ms)} ms`;
+  if (ms < 60000) return `${countText(ms / 1000)} s`;
   const minutes = Math.floor(ms / 60000);
   const seconds = (ms % 60000) / 1000;
   const hours = Math.floor(minutes / 60);
-  return (
-    (hours ? hours + " h " : "") +
-    (minutes % 60) +
-    " min " +
-    (seconds % 1 ? seconds.toFixed(3) : seconds) +
-    " s"
-  );
+  const shownSeconds = seconds % 1 ? seconds.toFixed(3) : seconds;
+  return `${hours ? `${hours} h ` : ""}${minutes % 60} min ${shownSeconds} s`;
 }
 function heading(title, extra = "", tools = "") {
   return `<div class="headrow"><h1>${escapeHTML(title)}</h1>${extra ? `<span class="overviewStats">${extra}</span>` : ""}${tools}</div>`;
@@ -110,11 +104,12 @@ function table(labels, rows, empty, classes = "", preview = 0) {
 }
 main.addEventListener("click", (event) => {
   const button = event.target.closest(".rowDetails");
-  if (button)
+  if (button) {
     button.setAttribute(
       "aria-expanded",
       String(button.getAttribute("aria-expanded") !== "true"),
     );
+  }
 });
 function selectMenu(name, label, items, value = params.get(name) || "") {
   return `<label>${escapeHTML(label)}<select name="${name}">${items.map(([id, title]) => `<option value="${escapeHTML(id)}"${String(id) === value ? " selected" : ""}>${escapeHTML(title)}</option>`).join("")}</select></label>`;
@@ -132,13 +127,8 @@ function typeUrl(t) {
   return messageResults({ ...messageQuery(), ...typeFilter(t) });
 }
 function typeLink(t, url) {
-  if (
-    !t.norm ||
-    !t.type ||
-    typeof t.norm !== "string" ||
-    typeof t.type !== "string"
-  )
-    return "";
+  const isNamed = [t.norm, t.type].every((s) => s && typeof s === "string");
+  if (!isNamed) return "";
   return `<a class="typeRef" href="${url || typeUrl(t)}">${typeLabel(t)}</a>`;
 }
 function typeLinks(types) {
@@ -151,18 +141,18 @@ function senderLabel(sender) {
     ? `<span class="speaker ${sender === "server" ? "server" : "client"}">${sender === "server" ? "Server" : "Client"}</span>`
     : "—";
 }
-const resultLabels = {
+const RESULT_LABELS = {
   "firewall.allowed": "Allowed",
   "firewall.blocked": "Blocked",
 };
 function resultLabel(type) {
   return type
-    ? `<span class="result ${type === "firewall.blocked" ? "blocked" : ""}">${resultLabels[type] || escapeHTML(type)}</span>`
+    ? `<span class="result ${type === "firewall.blocked" ? "blocked" : ""}">${RESULT_LABELS[type] || escapeHTML(type)}</span>`
     : '<span class="muted">No result</span>';
 }
 function structuredText({ norm, type, ...fields }, includeType = false) {
   const values = Object.entries(fields).map(
-    ([k, v]) => k + " = " + JSON.stringify(v),
+    ([k, v]) => `${k} = ${JSON.stringify(v)}`,
   );
   if (includeType || !values.length) values.unshift([norm, type].join(" / "));
   return values.join(" · ");
@@ -170,8 +160,8 @@ function structuredText({ norm, type, ...fields }, includeType = false) {
 function textPreview(item, q = "", limit = 145) {
   const body = item.structured ? structuredText(item.structured) : item.body;
   if (!body) return "—";
-  const s = body.replace(/\s+/g, " ").trim(),
-    index = q ? s.toLowerCase().indexOf(q.toLowerCase()) : 0;
+  const s = body.replace(/\s+/g, " ").trim();
+  const index = q ? s.toLowerCase().indexOf(q.toLowerCase()) : 0;
   const near = s.length <= limit ? 0 : Math.max(0, index - 35);
   const boundary = s.lastIndexOf(" ", near);
   const start = boundary > 0 && near - boundary < 25 ? boundary + 1 : near;
@@ -195,7 +185,7 @@ function jsonDetails(label, data) {
   return `<details class="source"><summary>${escapeHTML(label)}</summary><pre>${escapeHTML(JSON.stringify(data, null, 2))}</pre></details>`;
 }
 
-const periods = {
+const PERIODS = {
   "15m": 900000,
   "1h": 3600000,
   "6h": 21600000,
@@ -203,25 +193,27 @@ const periods = {
   "7d": 604800000,
 };
 function intervalFor(q, now = Date.now()) {
-  if (Object.hasOwn(periods, q.get("period")))
-    return { start: now - periods[q.get("period")], end: now };
+  if (Object.hasOwn(PERIODS, q.get("period"))) {
+    return { start: now - PERIODS[q.get("period")], end: now };
+  }
   return pickParams(["start", "end"], q);
 }
 function rangeTitle() {
   const { start, end } = intervalFor(params);
-  if (Object.hasOwn(periods, params.get("period")))
-    return "Last " + escapeHTML(params.get("period"));
+  if (Object.hasOwn(PERIODS, params.get("period"))) {
+    return `Last ${escapeHTML(params.get("period"))}`;
+  }
   if (!start || !end) return "All time";
   const fmt = (n) =>
     new Date(Number(n)).toISOString().slice(5, 19).replace("T", " ");
-  return fmt(start) + " – " + fmt(end) + " UTC";
+  return `${fmt(start)} – ${fmt(end)} UTC`;
 }
 function rangePicker() {
   const { start, end } = intervalFor(params);
   const previous = params.get("compare") === "previous";
   const inputValue = (value) =>
     value ? new Date(Number(value)).toISOString().slice(0, 23) : "";
-  const presets = ["", ...Object.keys(periods)]
+  const presets = ["", ...Object.keys(PERIODS)]
     .map((p) => {
       const current =
         !params.has("start") && (params.get("period") || "") === p;
@@ -245,8 +237,11 @@ function periodUrl(period, compare) {
   });
 }
 function go(url) {
-  if (location.hash === url) render();
-  else location.hash = url;
+  if (location.hash === url) {
+    render();
+  } else {
+    location.hash = url;
+  }
 }
 document.addEventListener("click", (e) => {
   const open = $(".rangePicker[open], .moreNav[open]");
@@ -263,9 +258,11 @@ main.addEventListener("input", (e) => {
   const form = e.target.form;
   if (!form?.matches(".period")) return;
   form.elements.end.setCustomValidity("");
-  if (e.target.name === "compare")
-    for (const link of form.querySelectorAll("[data-period]"))
+  if (e.target.name === "compare") {
+    for (const link of form.querySelectorAll("[data-period]")) {
       link.href = periodUrl(link.dataset.period, e.target.checked);
+    }
+  }
 });
 main.addEventListener("input", (e) => {
   const form = e.target.closest("form.filters");
@@ -287,8 +284,8 @@ main.addEventListener("submit", (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));
   if (form.matches(".period")) {
-    const start = Date.parse(data.start + "Z"),
-      end = Date.parse(data.end + "Z");
+    const start = Date.parse(`${data.start}Z`);
+    const end = Date.parse(`${data.end}Z`);
     if (!(end > start)) {
       form.elements.end.setCustomValidity(
         "Choose an end time after the start.",
@@ -309,7 +306,7 @@ main.addEventListener("reset", (e) => {
     go(
       linkTo(view, {
         group: params.get("group"),
-        ...pickParams([...rangeFields, "pin", "pinAt"]),
+        ...pickParams([...RANGE_FIELDS, "pin", "pinAt"]),
       }),
     );
   }

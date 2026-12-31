@@ -191,9 +191,8 @@ const directoryConfig = Effect.fn("directoryConfig")(function* (
     rules: new Map<string, string>(),
     signatures: new Map<string, string>(),
   };
-  for (const [path, text] of Object.entries(files).sort(([a], [b]) =>
-    Order.string(a, b),
-  )) {
+  const texts = Object.entries(files).sort(([a], [b]) => Order.string(a, b));
+  for (const [path, text] of texts) {
     const slash = path.indexOf("/");
     const folder = path.slice(0, slash);
     if (folder === "norms" || folder === "rules" || folder === "signatures") {
@@ -245,7 +244,7 @@ function readFiles(directory: string, name: string, extension: string) {
     const files = entries.filter((file) => file.endsWith(extension));
     for (const file of files) {
       const text = yield* filesystem.readFileString(join(folder, file));
-      texts[name + "/" + file] = text;
+      texts[`${name}/${file}`] = text;
     }
     return texts;
   }).pipe(

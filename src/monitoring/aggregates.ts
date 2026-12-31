@@ -1,6 +1,6 @@
 /** @file Computes a running value from a group’s weighted observations. */
 
-import { Duration, Number as Num } from "effect";
+import { Duration, Number as Numbers } from "effect";
 
 const HOUR = Duration.toMillis("1 hour");
 const HOURLY_DECAY = 2 ** (-1 / 24);
@@ -31,7 +31,7 @@ interface WeightedObservation {
  */
 export function createCount(hours: number): MonitoringAggregate {
   return createWindow(hours, (observations) =>
-    Num.sumAll(observations.map(({ weight }) => weight)),
+    Numbers.sumAll(observations.map(({ weight }) => weight)),
   );
 }
 
@@ -55,7 +55,7 @@ export function createScore(highest: number): MonitoringAggregate {
   return {
     valueAt: () => score,
     add: ({ weight }) => {
-      score = Num.clamp(score + weight, { minimum: 0, maximum: highest });
+      score = Numbers.clamp(score + weight, { minimum: 0, maximum: highest });
     },
   };
 }

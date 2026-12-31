@@ -125,20 +125,22 @@ class ClientAbandonment
   implements MonitoringSignature
 {
   readonly isPerClient = true;
-  readonly createConditions = (): MonitoringConditions => [
-    {
-      name: "abandonment score",
-      aggregate: createScore(ABUSER_SCORE),
-      threshold: ABUSER_SCORE,
-    },
-  ];
-
   get weights() {
     const usual = this.usualAbandonment;
     return {
       "instances-abandoned": Math.log(ABUSER_ABANDONMENT / usual),
       "instances-completed": Math.log((1 - ABUSER_ABANDONMENT) / (1 - usual)),
     };
+  }
+
+  createConditions(): MonitoringConditions {
+    return [
+      {
+        name: "abandonment score",
+        aggregate: createScore(ABUSER_SCORE),
+        threshold: ABUSER_SCORE,
+      },
+    ];
   }
 }
 

@@ -1,72 +1,55 @@
 /** @file Synchronizes the timeline, selected message, speaker filters and text search. */
-let current = 0,
-  points = [],
-  tx = null,
-  drag = null,
-  skipClick = false;
+let current = 0;
+let points = [];
+let tx = null;
+let drag = null;
+let skipClick = false;
 const compact = () => matchMedia("(max-width: 850px)").matches;
 const narrowReader = () => matchMedia("(max-width: 970px)").matches;
 const txAll = (s, base = document) => [...base.querySelectorAll(s)];
-let logs = [],
-  clocks = [],
-  positions = [];
+/** The session, role, text, fields and time of each message shown, in order. */
+let logs = [];
 
-function timing(i, pos) {
-  const [s, n, r, role] = logs[i][pos],
-    [epoch, times] = clocks[i];
-  const at = times[pos] - epoch;
-  return { i, s, n, r, role, start: at, stop: at, at, epoch };
+function timing(pos) {
+  const { session: s, role, at, epoch } = logs[pos];
+  return { s, role, start: at, stop: at, at, epoch };
 }
 function mmss(ms, digits = 0) {
   const t = Math.round(ms / 10 ** (3 - digits)) * 10 ** (3 - digits);
-  return (
-    Math.floor(t / 60000) +
-    ":" +
-    pad(Math.floor(t / 1000) % 60) +
-    (digits
-      ? "." +
-        String(t % 1000)
-          .padStart(3, "0")
-          .slice(0, digits)
-      : "")
-  );
+  const seconds = pad(Math.floor(t / 1000) % 60);
+  const fraction = String(t % 1000)
+    .padStart(3, "0")
+    .slice(0, digits);
+  return `${Math.floor(t / 60000)}:${seconds}${digits ? `.${fraction}` : ""}`;
 }
 const utcStamp = (t, ms, digits = 0) =>
   new Date(t.epoch + ms).toISOString().slice(11, digits ? 20 + digits : 19);
 function timeLabel(t, utc = false, digits = 0) {
-  const fmt = (x) => (utc ? utcStamp(t, x, digits) : mmss(x, digits));
-  return fmt(t.at);
+  return utc ? utcStamp(t, t.at, digits) : mmss(t.at, digits);
 }
 function timeDetail(t) {
   const date = new Date(t.epoch + t.at).toISOString().slice(0, 10);
-  return "Recorded · " + date + " " + timeLabel(t, true, 3) + " UTC";
+  return `Recorded · ${date} ${timeLabel(t, true, 3)} UTC`;
 }
-function stampMarkup(i, pos, m) {
-  const t = timing(i, pos);
+function messageLabel(t, m, key) {
+  const label = `M${m} · ${who[t.role]} · Conversation ${t.s} · ${timeDetail(t)}`;
+  return key ? `${label} · ${key}` : label;
+}
+function stampMarkup(pos, m) {
+  const t = timing(pos);
   return `<small title="${timeDetail(t)}"><a data-jump="${m}" href="${path(view, selectionFor(m))}">M${m}</a> · <span class="stamp">${timeLabel(t)}</span></small>`;
 }
-function timeline(i, important, trace) {
-  if (!positions[i].length) return "";
-  const dots = positions[i]
-    .map((pos, k) => {
-      const t = timing(i, pos),
-        m = k + 1,
-        key = important[k];
-      const label = escapeHTML(
-        "M" +
-          m +
-          " · " +
-          who[t.role] +
-          " · Conversation " +
-          t.s +
-          " · " +
-          timeDetail(t) +
-          (key ? " · " + key : ""),
-      );
-      return `<button type="button" class="node ${t.role}${key ? " hot" : ""}" data-jump="${m}" data-sid="${t.s}" aria-label="${label}" tabindex="-1"${key ? ' data-key="' + escapeHTML(key) + '"' : ""}></button>`;
+function timeline(important, trace) {
+  if (!logs.length) return "";
+  const dots = important
+    .map((key, pos) => {
+      const t = timing(pos);
+      const m = pos + 1;
+      const label = escapeHTML(messageLabel(t, m, key));
+      return `<button type="button" class="node ${t.role}${key ? " hot" : ""}" data-jump="${m}" data-sid="${t.s}" aria-label="${label}" tabindex="-1"${key ? ` data-key="${escapeHTML(key)}"` : ""}></button>`;
     })
     .join("");
-  return `<section class="timeBox chrono" aria-label="Conversation timeline" data-trace="${i}">
+  return `<section class="timeBox chrono" aria-label="Conversation timeline">
   <div class="txHead">
    <button type="button" id="foldTime" aria-expanded="true" aria-controls="timeGrid">${icon("down")}<span>Timeline</span><small>${plural(trace.messages.length, "message")} · ${plural(trace.events.length, "event")}</small></button>
    <div class="txSettings">
@@ -124,7 +107,7 @@ function timeline(i, important, trace) {
 }
 
 const limit = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const pc = (x) => (100 * x).toFixed(5) + "%";
+const pc = (x) => `${(100 * x).toFixed(5)}%`;
 const localX = (v) => (v - tx.left) / tx.span;
 const inRange = (a, b) => b >= tx.left && a <= tx.left + tx.span;
 const visiblePoint = (t) => tx.selected.has(t.s) && tx.roles.has(t.role);
@@ -143,7 +126,7 @@ function setBounds() {
 }
 function clockPosition(t) {
   return isOrder()
-    ? "M" + t.m
+    ? `M${t.m}`
     : timeLabel(
         t,
         tx.mode === "utc",
@@ -156,9 +139,8 @@ function txInit(trace) {
   skipClick = false;
   const shell = $(".chrono");
   if (!shell || !points.length) return;
-  const i = +shell.dataset.trace;
   const data = points.map((el, k) => ({
-    ...timing(i, positions[i][k]),
+    ...timing(k),
     m: k + 1,
     el,
     key: el.dataset.key,
@@ -171,7 +153,6 @@ function txInit(trace) {
   }
   shell.classList.toggle("single", groups.size === 1);
   tx = {
-    i,
     shell,
     data,
     trace,
@@ -183,8 +164,9 @@ function txInit(trace) {
     opened: new Set(),
     expanded: false,
   };
-  if (trace.events.every((e) => e.timestamp === data[0].epoch))
+  if (trace.events.every((e) => e.timestamp === data[0].epoch)) {
     tx.mode = "order";
+  }
   tx.defaultMode = $("#clockMode").value = tx.mode;
   setBounds();
   renderTracks();
@@ -203,8 +185,8 @@ function renderTracks() {
   }
   const y = host.scrollTop;
   host.innerHTML = Array.from(tx.groups.keys(), (sid) => {
-    const open = tx.opened.has(sid),
-      on = tx.selected.has(sid);
+    const open = tx.opened.has(sid);
+    const on = tx.selected.has(sid);
     return `<div class="txChannel" data-channel="${sid}">
     <div class="txRow">
      <div class="txTitle">
@@ -224,22 +206,22 @@ function messageStamp(t) {
 }
 function stampRows() {
   for (const el of txAll(".paper .message[data-m]")) {
-    const t = tx.data[+el.dataset.m - 1];
+    const t = tx.data[Number(el.dataset.m) - 1];
     el.querySelector(".stamp").textContent = messageStamp(t);
   }
 }
 function space(a, b, pixels) {
-  const lo = limit(localX(a), 0, 1),
-    hi = limit(localX(b), 0, 1);
-  return "left:" + pc(lo) + ";width:max(" + pixels + "px," + pc(hi - lo) + ")";
+  const lo = limit(localX(a), 0, 1);
+  const hi = limit(localX(b), 0, 1);
+  return `left:${pc(lo)};width:max(${pixels}px,${pc(hi - lo)})`;
 }
 function txAxis(w) {
   const axis = $(".ruler");
-  const at = tx.left,
-    until = at + tx.span;
-  const order = isOrder(),
-    utc = tx.mode === "utc",
-    origin = utc ? tx.data[0].epoch : 0;
+  const at = tx.left;
+  const until = at + tx.span;
+  const order = isOrder();
+  const utc = tx.mode === "utc";
+  const origin = utc ? tx.data[0].epoch : 0;
   const min = ((utc ? 98 : order ? 51 : 70) * tx.span) / w;
   const steps = order
     ? [1, 2, 5, 10, 20, 50, 100, 200]
@@ -250,7 +232,7 @@ function txAxis(w) {
   const step = steps.find((x) => x >= min) || Math.ceil(min);
   const formatted = (v) =>
     order
-      ? "M" + limit(Math.floor(v) + 1, 1, tx.total)
+      ? `M${limit(Math.floor(v) + 1, 1, tx.total)}`
       : utc
         ? utcStamp(tx.data[0], v, tx.span < 1000 ? 3 : step < 1000 ? 1 : 0)
         : mmss(v, tx.span < 1000 ? 3 : step < 1000 ? 1 : 0);
@@ -265,8 +247,8 @@ function txAxis(w) {
   for (; v < until || (individual && v === until); v += step) {
     const x = localX(v);
     if (individual) {
-      const lo = 16 / w,
-        hi = 1 - lo;
+      const lo = 16 / w;
+      const hi = 1 - lo;
       lines.push(
         `<span style="left:${pc(limit(x, lo, hi))}">${formatted(v)}</span>`,
       );
@@ -303,48 +285,50 @@ function drawSessions(w) {
     if (prev && (near || a < prev.b)) {
       prev.b = Math.max(prev.b, b);
       if (!prev.sids.includes(s)) prev.sids.push(s);
-    } else groups.push({ a, b, sids: [s] });
+    } else {
+      groups.push({ a, b, sids: [s] });
+    }
   }
   bar.innerHTML = groups
     .map(({ a, b, sids }) => {
       const width = (limit(localX(b), 0, 1) - limit(localX(a), 0, 1)) * w;
       const many = sids.length > 1;
       const name = many
-        ? sids.length + " grouped conversations"
-        : "Conversation " + sids[0];
+        ? `${sids.length} grouped conversations`
+        : `Conversation ${sids[0]}`;
       const label =
         width > (many ? 180 : 117)
           ? name
           : width > 24
             ? many
-              ? "×" + sids.length
-              : "C" + sids[0]
+              ? `×${sids.length}`
+              : `C${sids[0]}`
             : "";
-      return `<button type="button" class="txBand ${many ? "overlap" : ""}" style="${space(a, b, 7)}" data-sessions="${sids.join(",")}" title="${many ? "Choose from " : "Zoom to "}${name}" aria-label="${label && label !== name ? label + " · " : ""}${name}">${label}</button>`;
+      return `<button type="button" class="txBand ${many ? "overlap" : ""}" style="${space(a, b, 7)}" data-sessions="${sids.join(",")}" title="${many ? "Choose from " : "Zoom to "}${name}" aria-label="${label && label !== name ? `${label} · ` : ""}${name}">${label}</button>`;
     })
     .join("");
   const total = tx.groups.size;
   $("#sessionTotal").textContent =
-    tx.selected.size === total ? total : tx.selected.size + "/" + total;
+    tx.selected.size === total ? total : `${tx.selected.size}/${total}`;
 
   for (const el of txAll(".txChannel")) {
-    const sid = +el.dataset.channel,
-      ts = tx.groups.get(sid);
+    const sid = Number(el.dataset.channel);
+    const ts = tx.groups.get(sid);
     const on = tx.selected.has(sid);
     el.classList.toggle("off", !on);
     const box = el.querySelector("[data-check]");
     box.checked = on;
     box.disabled = on && tx.selected.size === 1;
     const [a, b] = bounds(ts);
-    const title = "Conversation " + sid + " · M" + ts[0].m + "–M" + ts.at(-1).m;
+    const title = `Conversation ${sid} · M${ts[0].m}–M${ts.at(-1).m}`;
     const width = (limit(localX(b), 0, 1) - limit(localX(a), 0, 1)) * w;
     const label =
       width > 218
         ? title
         : width > 84
-          ? "M" + ts[0].m + "–" + ts.at(-1).m
+          ? `M${ts[0].m}–${ts.at(-1).m}`
           : width > 35
-            ? "C" + sid
+            ? `C${sid}`
             : "";
     const line = el.querySelector(".sessionLine");
     line.innerHTML = inRange(a, b)
@@ -353,7 +337,7 @@ function drawSessions(w) {
     for (const row of txAll("[data-sub]", el)) {
       const r = row.dataset.sub;
       row.hidden = !tx.roles.has(r) || !on;
-      if (!row.hidden)
+      if (!row.hidden) {
         drawDots(
           row.querySelector(".subLine"),
           ts
@@ -362,6 +346,7 @@ function drawSessions(w) {
           w,
           true,
         );
+      }
     }
   }
 }
@@ -386,15 +371,17 @@ function drawDots(lane, ts, w, mirror = false) {
           (1 - localX(prev.a)) * w < diam * 1.6))
     ) {
       prev.items.push(t);
-    } else groups.push({ a, items: [t] });
+    } else {
+      groups.push({ a, items: [t] });
+    }
   }
   fitTrackCounts(lane, groups, w);
   lane.replaceChildren();
   for (const { a, items } of groups) {
-    const first = items[0],
-      multi = items.length > 1;
+    const first = items[0];
+    const multi = items.length > 1;
     const el = mirror ? document.createElement("button") : first.el;
-    el.className = "node " + first.role;
+    el.className = `node ${first.role}`;
     el.type = "button";
     el.tabIndex = -1;
     el.hidden = false;
@@ -407,33 +394,21 @@ function drawDots(lane, ts, w, mirror = false) {
       items.some((t) => hits.includes(t.m - 1)),
     );
     if (mirror) el.dataset.jump = first.m;
-    const shown = localX(a),
-      at = limit(shown, 0, 1);
+    const shown = localX(a);
+    const at = limit(shown, 0, 1);
     const size = multi ? Math.min(20, diam - 1) : compact() ? 16 : 11;
-    el.style.width = size + "px";
+    el.style.width = `${size}px`;
     el.style.left = pc(at);
-    el.style.transform =
-      "translateX(" + limit(-size / 2, -at * w, (1 - at) * w - size) + "px)";
+    el.style.transform = `translateX(${limit(-size / 2, -at * w, (1 - at) * w - size)}px)`;
     const n = items.length;
+    const position = clockPosition(first);
+    const shared = items.every((t) => clockPosition(t) === position);
     const title = multi
-      ? n +
-        " messages · " +
-        who[first.role] +
-        (items.every((t) => clockPosition(t) === clockPosition(first))
-          ? " · " + clockPosition(first)
-          : "")
-      : "M" +
-        first.m +
-        " · " +
-        who[first.role] +
-        " · Conversation " +
-        first.s +
-        " · " +
-        timeDetail(first) +
-        (first.key ? " · " + first.key : "");
+      ? `${n} messages · ${who[first.role]}${shared ? ` · ${position}` : ""}`
+      : messageLabel(first, first.m, first.key);
     el.setAttribute(
       "aria-label",
-      title + (key ? " · Alert" : "") + (multi ? " · Open group" : ""),
+      `${title}${key ? " · Alert" : ""}${multi ? " · Open group" : ""}`,
     );
     el.textContent = multi ? n : "";
     lane.append(el);
@@ -462,7 +437,7 @@ function drawOverview() {
     ? `M${Math.floor(tx.left) + 1} to M${Math.ceil(tx.left + tx.span)}`
     : `${label(tx.left)} to ${label(tx.left + tx.span)} of ${mmss(tx.total, 3)} duration`;
   $(".windowBar").setAttribute("aria-valuetext", range);
-  $(".windowBar").title = range + " · Drag to pan, drag edges to zoom";
+  $(".windowBar").title = `${range} · Drag to pan, drag edges to zoom`;
 }
 function updatePlot() {
   if (!tx) return;
@@ -487,13 +462,13 @@ function updatePlot() {
     hold.append(p);
   }
   for (const row of txAll("[data-speaker]")) {
-    const role = row.dataset.speaker,
-      on = tx.roles.has(role);
+    const role = row.dataset.speaker;
+    const on = tx.roles.has(role);
     const input = row.querySelector("input");
     input.checked = on;
     input.disabled = on && tx.roles.size === 1;
     row.classList.toggle("off", !on);
-    if (!tx.expanded)
+    if (!tx.expanded) {
       drawDots(
         row.querySelector(".surface"),
         tx.data
@@ -501,6 +476,7 @@ function updatePlot() {
           .sort((a, b) => shownAt(a) - shownAt(b)),
         w,
       );
+    }
   }
   const zoomed = tx.span < tx.total - 0.001;
   const filtered = tx.selected.size !== tx.groups.size || tx.roles.size !== 2;
@@ -534,19 +510,18 @@ function updatePlot() {
     const marks = visibleMarks();
     const next =
       marks.find((el) => el.dataset.members.split(",").includes(preview)) ||
-      marks.find((el) => +el.dataset.jump > +preview) ||
+      marks.find((el) => Number(el.dataset.jump) > Number(preview)) ||
       marks.at(-1);
-    if (next) next.focus();
-    else $("#inspectEvents").focus();
+    (next || $("#inspectEvents")).focus();
   }
 }
 function paintCursor() {
   const t = tx?.data[current - 1];
   if (!t) return;
   tx.shell.style.setProperty("--overviewPoint", pc(shownAt(t) / tx.total));
-  const at = localX(shownAt(t)),
-    inView = at >= 0 && at <= 1,
-    visible = visiblePoint(t);
+  const at = localX(shownAt(t));
+  const inView = at >= 0 && at <= 1;
+  const visible = visiblePoint(t);
   const precise = tx.span < 1000 ? 3 : tx.span < 60000 ? 1 : 0;
   if (tx.precise !== precise) {
     tx.precise = precise;
@@ -563,16 +538,17 @@ function paintCursor() {
   for (const el of txAll(".chrono [data-members]")) {
     const active = el.dataset.members.split(",").includes(String(current));
     el.classList.toggle("chosen", active);
-    if (active) el.setAttribute("aria-current", "location");
-    else el.removeAttribute("aria-current");
+    markCurrent(el, active);
   }
-  for (const el of txAll("[data-sessions]"))
+  for (const el of txAll("[data-sessions]")) {
     el.classList.toggle(
       "active",
       el.dataset.sessions.split(",").includes(String(t.s)),
     );
-  for (const el of txAll("[data-channel]"))
-    el.classList.toggle("active", +el.dataset.channel === t.s);
+  }
+  for (const el of txAll("[data-channel]")) {
+    el.classList.toggle("active", Number(el.dataset.channel) === t.s);
+  }
   const bands = txAll(".groupBands .txBand");
   const stop =
     bands.find((b) => b === document.activeElement) ||
@@ -582,14 +558,15 @@ function paintCursor() {
     band.tabIndex = band === stop ? 0 : -1;
     band.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End");
   }
-  const currentRow = $(".txChannel.active"),
-    host = $("#txRows");
+  const currentRow = $(".txChannel.active");
+  const host = $("#txRows");
   if (currentRow && tx.expanded && tx.lastSid !== t.s) {
     const top =
       currentRow.getBoundingClientRect().top - host.getBoundingClientRect().top;
     const height = currentRow.offsetHeight;
-    if (top < 0 || top + height > host.clientHeight)
+    if (top < 0 || top + height > host.clientHeight) {
       host.scrollTop += top - Math.max(0, (host.clientHeight - height) / 2);
+    }
     tx.lastSid = t.s;
   }
 }
@@ -620,8 +597,11 @@ function zoomBy(factor, pivot = null) {
 function followPlot(m, center = false) {
   if (!tx || !tx.data[m - 1]) return;
   const at = selectedTime(tx.data[m - 1]);
-  if (center || !inRange(at, at)) setWindow(at - tx.span / 2, tx.span);
-  else paintCursor();
+  if (center || !inRange(at, at)) {
+    setWindow(at - tx.span / 2, tx.span);
+  } else {
+    paintCursor();
+  }
 }
 function fitTracks() {
   const [a, b] = bounds(tx.data.filter((t) => tx.selected.has(t.s)));
@@ -640,6 +620,13 @@ function focusSession(sid) {
   setWindow(a - margin, b - a + 2 * margin);
 }
 
+function markCurrent(el, isCurrent) {
+  if (isCurrent) {
+    el.setAttribute("aria-current", "location");
+  } else {
+    el.removeAttribute("aria-current");
+  }
+}
 function syncPoint(m) {
   if (!points.length || !points[m - 1]) return;
   current = m;
@@ -656,18 +643,16 @@ function syncPoint(m) {
   if ($("#within")) matchPosition();
 
   const previous = $(".paper .message.isCurrent");
-  const selected = $('.paper .message[data-m="' + m + '"]');
+  const selected = $(`.paper .message[data-m="${m}"]`);
   if (previous !== selected) {
     previous?.classList.remove("isCurrent");
     previous?.removeAttribute("aria-current");
     selected?.classList.add("isCurrent");
     selected?.setAttribute("aria-current", "location");
   }
-  document.querySelectorAll("[data-jump]").forEach((el) => {
-    const on = Number(el.dataset.jump) === m;
-    if (on) el.setAttribute("aria-current", "location");
-    else el.removeAttribute("aria-current");
-  });
+  for (const el of txAll("[data-jump]")) {
+    markCurrent(el, Number(el.dataset.jump) === m);
+  }
   if (tx?.ready) syncEvents(m);
   followPlot(m);
 }
@@ -683,7 +668,7 @@ function initDesk(trace, selectFirst) {
   if (selectFirst) syncPoint(1);
 }
 function reveal(pos, focus = false) {
-  const el = $('[data-pos="' + pos + '"]');
+  const el = $(`[data-pos="${pos}"]`);
   if (!el) {
     if ($(".parallel") && points[pos]) {
       const dest = path(view, {
@@ -696,17 +681,14 @@ function reveal(pos, focus = false) {
     }
     return;
   }
-  if (el.dataset.m) {
-    const m = +el.dataset.m;
-    ensureSession(m);
-  }
+  if (el.dataset.m) ensureSession(Number(el.dataset.m));
   const fold = el.closest("details");
   if (fold) fold.open = true;
   document
     .querySelectorAll(".located")
     .forEach((n) => n.classList.remove("located"));
   el.classList.add("located");
-  if (el.dataset.m) syncPoint(+el.dataset.m);
+  if (el.dataset.m) syncPoint(Number(el.dataset.m));
   if (positionEvidence(el)) {
     if (focus) el.focus({ preventScroll: true });
     return;
@@ -714,19 +696,17 @@ function reveal(pos, focus = false) {
   const head =
     ($(".readerTools")?.offsetHeight || 0) + ($("header")?.offsetHeight || 0);
   const rect = el.getBoundingClientRect();
-  if (rect.top < head || rect.bottom > innerHeight)
+  if (rect.top < head || rect.bottom > innerHeight) {
     window.scrollBy(0, rect.top - head - 24);
+  }
   if (focus) el.focus({ preventScroll: true });
 }
 function rememberMessage(m) {
   if (current === m) rememberReader();
 }
 function jumpToMessage(m, remember = true) {
-  const frame = $("[data-trace]"),
-    i = Number(frame?.dataset.trace);
-  const pos = positions[i]?.[m - 1];
-  if (pos === undefined) return;
-  reveal(pos);
+  if (!logs[m - 1]) return;
+  reveal(m - 1);
   if (remember) rememberMessage(m);
 }
 document.addEventListener("click", (e) => {
@@ -738,11 +718,15 @@ document.addEventListener("click", (e) => {
   }
   const a = e.target.closest("[data-jump]");
   if (a) {
-    if ((e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && a.tagName === "A")
+    if (
+      (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) &&
+      a.tagName === "A"
+    ) {
       return;
+    }
     e.preventDefault();
     dismissTip();
-    jumpToMessage(+a.dataset.jump);
+    jumpToMessage(Number(a.dataset.jump));
     if (a.matches(".matchCard,.mTag")) {
       $(".paper .message.isCurrent")?.focus({ preventScroll: true });
     }
@@ -758,23 +742,22 @@ document.addEventListener("click", (e) => {
     const x = e.target.closest(".message");
     $(".located")?.classList.remove("located");
     x.classList.add("located");
-    const m = +x.dataset.m;
+    const m = Number(x.dataset.m);
     syncPoint(m);
     rememberMessage(m);
   }
-  switch (b?.id) {
-    case "foldTime": {
-      const grid = $("#timeGrid");
-      grid.hidden = !grid.hidden;
-      b.setAttribute("aria-expanded", String(!grid.hidden));
-      b.querySelector("span").textContent = grid.hidden
-        ? "Show timeline"
-        : "Timeline";
-      if (!grid.hidden) {
-        updatePlot();
-        followPlot(current);
-      } else hideMenus();
-      break;
+  if (b?.id === "foldTime") {
+    const grid = $("#timeGrid");
+    grid.hidden = !grid.hidden;
+    b.setAttribute("aria-expanded", String(!grid.hidden));
+    b.querySelector("span").textContent = grid.hidden
+      ? "Show timeline"
+      : "Timeline";
+    if (!grid.hidden) {
+      updatePlot();
+      followPlot(current);
+    } else {
+      hideMenus();
     }
   }
 });
@@ -878,26 +861,26 @@ function inspectMark(dot, keyboard) {
         !dot.isConnected ||
         drag ||
         !dot.matches(keyboard ? ":focus" : ":hover")
-      )
+      ) {
         return;
+      }
       const items = dot.dataset.members.split(",").map((m) => tx.data[m - 1]);
-      const first = items[0],
-        multi = items.length > 1;
-      const action = "Recorded";
+      const first = items[0];
+      const multi = items.length > 1;
       const row = (label, value) => `<dt>${label}</dt><dd>${value}</dd>`;
       const detail = multi
-        ? row("Messages", items.map((t) => "M" + t.m).join(", ")) +
+        ? row("Messages", items.map((t) => `M${t.m}`).join(", ")) +
           row("Why grouped", "Marks overlap at this zoom")
-        : row("Conversation", first.s) + row("Event", action);
+        : row("Conversation", first.s) + row("Event", "Recorded");
       const timestamp = multi
         ? ""
         : row("Elapsed", timeLabel(first)) +
           row("UTC", timeLabel(first, true, 3));
-      const evidence = items.filter((t) => t.key).map((t) => "M" + t.m);
+      const evidence = items.filter((t) => t.key).map((t) => `M${t.m}`);
       const key = evidence.length ? row("Alert", evidence.join(", ")) : "";
       const text = previewText(first.m);
-      tip.innerHTML = `${keyboard ? '<button class="closePreview" type="button" tabindex="-1" aria-label="Close preview">×</button>' : ""}<div id="messageTip" role="tooltip"><b>${multi ? items.length + " messages" : "M" + first.m} · ${who[first.role]}</b><dl>${detail}${timestamp}${key}</dl>
-    <p>${multi ? "Select to choose a message." : excerpt(text, keyboard ? 115 : 170)}</p>${keyboard ? "<small>← → Preview · Enter " + (multi ? "open group" : "select") + " · Esc close</small>" : ""}</div>`;
+      tip.innerHTML = `${keyboard ? '<button class="closePreview" type="button" tabindex="-1" aria-label="Close preview">×</button>' : ""}<div id="messageTip" role="tooltip"><b>${multi ? `${items.length} messages` : `M${first.m}`} · ${who[first.role]}</b><dl>${detail}${timestamp}${key}</dl>
+    <p>${multi ? "Select to choose a message." : excerpt(text, keyboard ? 115 : 170)}</p>${keyboard ? `<small>← → Preview · Enter ${multi ? "open group" : "select"} · Esc close</small>` : ""}</div>`;
       const close = tip.querySelector(".closePreview");
       if (close) {
         close.onpointerdown = (e) => e.preventDefault();
@@ -917,8 +900,9 @@ document.addEventListener("pointerover", (e) => {
     e.pointerType !== "touch" &&
     !$(".peek")?.keyboard &&
     !$(".txFloat:not([hidden])")
-  )
+  ) {
     inspectMark(dot, false);
+  }
 });
 document.addEventListener("focusin", (e) => {
   const choices = $("#txList:not([hidden]) .msgChoices");
@@ -926,17 +910,21 @@ document.addEventListener("focusin", (e) => {
     choices &&
     !e.target.closest("#txList") &&
     !$("#txList").ref?.contains(e.target)
-  )
+  ) {
     hideMenus();
-  if (e.target.matches(".node[data-members]:focus-visible"))
+  }
+  if (e.target.matches(".node[data-members]:focus-visible")) {
     inspectMark(e.target, true);
+  }
 });
-for (const event of ["pointerout", "focusout"])
+for (const event of ["pointerout", "focusout"]) {
   document.addEventListener(event, (e) => {
     const tip = $(".peek");
-    if (e.target === tip?.ref && (event === "focusout" || !tip.keyboard))
+    if (e.target === tip?.ref && (event === "focusout" || !tip.keyboard)) {
       dismissTip();
+    }
   });
+}
 document.addEventListener(
   "scroll",
   (e) => {
@@ -950,13 +938,18 @@ document.addEventListener(
         r.bottom <= $("header").offsetHeight ||
         r.top >= innerHeight ||
         (bounds && (r.bottom <= bounds.top || r.top >= bounds.bottom))
-      )
+      ) {
         dismissTip();
-      else if (!tip.hidden) positionFloat(tip, tip.ref);
-    } else dismissTip();
+      } else if (!tip.hidden) {
+        positionFloat(tip, tip.ref);
+      }
+    } else {
+      dismissTip();
+    }
     const menu = $(".txFloat:not([hidden])");
-    if (menu && !menu.contains(e.target) && menu.ref?.isConnected)
+    if (menu && !menu.contains(e.target) && menu.ref?.isConnected) {
       positionFloat(menu, menu.ref);
+    }
   },
   true,
 );
@@ -982,10 +975,11 @@ document.addEventListener("pointerover", (e) => {
 document.addEventListener("focusin", (e) => {
   if (e.target.matches(".timeTool")) showToolHint(e.target);
 });
-for (const event of ["pointerout", "focusout"])
+for (const event of ["pointerout", "focusout"]) {
   document.addEventListener(event, (e) => {
     if (e.target.closest(".timeTool")) hideToolHint();
   });
+}
 function hideMenus() {
   hideToolHint();
   if (!tx) return;
@@ -995,12 +989,12 @@ function hideMenus() {
   dismissTip();
 }
 function positionFloat(el, from) {
-  const r = from.getBoundingClientRect(),
-    top = $("header").getBoundingClientRect().bottom + 6;
-  const below = innerHeight - r.bottom - 14,
-    above = r.top - top - 6;
+  const r = from.getBoundingClientRect();
+  const top = $("header").getBoundingClientRect().bottom + 6;
+  const below = innerHeight - r.bottom - 14;
+  const above = r.top - top - 6;
   const up = below < 260 && above > below;
-  el.style.maxHeight = Math.min(420, Math.max(120, up ? above : below)) + "px";
+  el.style.maxHeight = `${Math.min(420, Math.max(120, up ? above : below))}px`;
   el.style.left =
     limit(
       r.left + r.width / 2 - el.offsetWidth / 2,
@@ -1015,7 +1009,7 @@ function positionFloat(el, from) {
     ) + "px";
 }
 function pop(id, from, html = null) {
-  const el = $("#" + id);
+  const el = $(`#${id}`);
   const close = !el.hidden && el.ref === from;
   hideMenus();
   if (close) return;
@@ -1024,8 +1018,9 @@ function pop(id, from, html = null) {
   el.hidden = false;
   if (id !== "txList") from.setAttribute("aria-expanded", "true");
   if (id === "txHelp") el.focus({ preventScroll: true });
-  if (id === "txPicker")
+  if (id === "txPicker") {
     el.querySelector("button[data-restore]")?.focus({ preventScroll: true });
+  }
   positionFloat(el, from);
   el.scrollTop = 0;
   if (id === "txList") {
@@ -1061,21 +1056,20 @@ function trackOptions() {
 }
 function syncOptions() {
   if ($("#txPicker").hidden) return;
-  const el = $("#txPicker"),
-    y = el.scrollTop,
-    x = el.querySelector(".pickList")?.scrollTop || 0;
+  const el = $("#txPicker");
+  const y = el.scrollTop;
+  const x = el.querySelector(".pickList")?.scrollTop || 0;
   const id = document.activeElement?.dataset;
   el.innerHTML = trackOptions();
   el.scrollTop = y;
   el.querySelector(".pickList").scrollTop = x;
-  if (id?.role || id?.check)
+  if (id?.role || id?.check) {
     el
       .querySelector(
-        id.role
-          ? '[data-role="' + id.role + '"]'
-          : '[data-check="' + id.check + '"]',
+        id.role ? `[data-role="${id.role}"]` : `[data-check="${id.check}"]`,
       )
       ?.focus({ preventScroll: true });
+  }
 }
 function restoreView() {
   tx.selected = new Set(tx.groups.keys());
@@ -1091,7 +1085,7 @@ function previewText(m) {
 }
 function dotChooser(node, ids) {
   const rows = ids.map((id) => tx.data[id - 1]);
-  const title = ids.length + " messages at this zoom";
+  const title = `${ids.length} messages at this zoom`;
   const html = `<div class="pickHead"><b>${title}</b><button data-done>Close</button></div><div class="msgChoices" role="group" aria-label="Choose a message"><small>↑ ↓ Browse · Enter select · Esc close</small>${rows
     .map((t) => {
       const text = previewText(t.m);
@@ -1110,8 +1104,11 @@ function sessionChoice(node, ids) {
   pop("txList", node, html);
 }
 function selectSession(id, on) {
-  if (on) tx.selected.add(id);
-  else if (tx.selected.size > 1) tx.selected.delete(id);
+  if (on) {
+    tx.selected.add(id);
+  } else if (tx.selected.size > 1) {
+    tx.selected.delete(id);
+  }
   const [start, stop] = bounds(tx.groups.get(id));
   if (on && (start < tx.left || stop > tx.left + tx.span)) fitTracks();
   else updatePlot();
@@ -1129,15 +1126,13 @@ document.addEventListener("change", (e) => {
     return;
   }
   if (a.id === "clockMode") {
-    const was = isOrder();
-    const changed = was !== (a.value === "order");
+    const changed = isOrder() !== (a.value === "order");
     const zoomed = tx.span < tx.total - 0.001;
     const range =
       changed && zoomed
         ? tx.data.filter((t) => {
-            if (!tx.selected.has(t.s)) return false;
-            if (was) return inRange(t.m - 0.5, t.m - 0.5);
-            return inRange(t.at, t.at);
+            const at = shownAt(t);
+            return tx.selected.has(t.s) && inRange(at, at);
           })
         : [];
     tx.mode = a.value;
@@ -1159,21 +1154,25 @@ document.addEventListener("change", (e) => {
     updatePlot();
   }
   if (a.dataset.role) {
-    if (a.checked) tx.roles.add(a.dataset.role);
-    else if (tx.roles.size > 1) tx.roles.delete(a.dataset.role);
+    if (a.checked) {
+      tx.roles.add(a.dataset.role);
+    } else if (tx.roles.size > 1) {
+      tx.roles.delete(a.dataset.role);
+    }
     updatePlot();
     syncOptions();
   }
-  if (a.dataset.check) selectSession(+a.dataset.check, a.checked);
+  if (a.dataset.check) selectSession(Number(a.dataset.check), a.checked);
 });
 document.addEventListener(
   "click",
   (e) => {
     if (!tx) return;
-    const t = e.target,
-      b = t.closest("button");
-    if (!t.closest(".txFloat,#tracks,#timingHelp,.node,.txBand,.eventMark"))
+    const t = e.target;
+    const b = t.closest("button");
+    if (!t.closest(".txFloat,#tracks,#timingHelp,.node,.txBand,.eventMark")) {
       hideMenus();
+    }
     if (!b || !b.closest(".chrono")) return;
     if (skipClick && e.detail) {
       skipClick = false;
@@ -1192,12 +1191,12 @@ document.addEventListener(
         return;
       }
       hideMenus();
-      jumpToMessage(+b.dataset.jump);
+      jumpToMessage(Number(b.dataset.jump));
       return;
     }
     if (pick) {
       hideMenus();
-      jumpToMessage(+pick);
+      jumpToMessage(Number(pick));
       if (!e.detail) {
         inspectEvents();
         dismissTip();
@@ -1218,31 +1217,31 @@ document.addEventListener(
     if (focus) {
       const opener = b.closest(".txFloat")?.ref;
       hideMenus();
-      focusSession(+focus);
+      focusSession(Number(focus));
       if (!e.detail) {
         const target = opener?.isConnected
           ? opener
-          : $('.sessionLine [data-focus="' + focus + '"]') ||
-            $(".txBand.active");
+          : $(`.sessionLine [data-focus="${focus}"]`) || $(".txBand.active");
         target?.focus({ preventScroll: true });
       }
       return;
     }
     if (expand) {
-      const s = +expand;
+      const s = Number(expand);
       if (!tx.selected.has(s)) tx.selected.add(s);
       if (tx.opened.has(s)) tx.opened.delete(s);
       else tx.opened.add(s);
       renderTracks();
       updatePlot();
-      const button = $('[data-expand="' + s + '"]');
+      const button = $(`[data-expand="${s}"]`);
       button.focus({ preventScroll: true });
-      const row = button.closest(".txChannel"),
-        host = $("#txRows");
+      const row = button.closest(".txChannel");
+      const host = $("#txRows");
       const offset =
         row.getBoundingClientRect().top - host.getBoundingClientRect().top;
-      if (offset < 0 || offset + row.offsetHeight > host.clientHeight)
+      if (offset < 0 || offset + row.offsetHeight > host.clientHeight) {
         host.scrollTop += offset;
+      }
     }
     if (b.hasAttribute("data-restore")) restoreView();
     if (b.hasAttribute("data-done")) {
@@ -1284,13 +1283,12 @@ document.addEventListener(
         $(".windowBar").focus({ preventScroll: true });
         break;
       }
-      case "sessions": {
+      case "sessions":
         tx.expanded = !tx.expanded;
         tx.lastSid = 0;
         renderTracks();
         updatePlot();
         break;
-      }
       case "fit":
         setWindow(0, tx.total);
         break;
@@ -1300,6 +1298,7 @@ document.addEventListener(
       case "zoomOut":
         zoomBy(0.5);
         break;
+      default:
     }
   },
   true,
@@ -1362,11 +1361,11 @@ document.addEventListener("pointermove", (e) => {
     return;
   }
   const area = tx.shell.getBoundingClientRect();
-  const hi = limit(e.clientX, box.left, box.right),
-    el = $(".txSelection");
+  const hi = limit(e.clientX, box.left, box.right);
+  const el = $(".txSelection");
   el.hidden = false;
-  el.style.left = Math.min(hi, x) - area.left + "px";
-  el.style.width = Math.abs(x - hi) + "px";
+  el.style.left = `${Math.min(hi, x) - area.left}px`;
+  el.style.width = `${Math.abs(x - hi)}px`;
 });
 document.addEventListener("pointercancel", () => {
   drag = null;
@@ -1389,9 +1388,27 @@ document.addEventListener("pointerup", (e) => {
         (span * Math.abs(x - right)) / box.width,
       );
     }
-  } else if (mode === "bar" && !grab)
+  } else if (mode === "bar" && !grab) {
     setWindow(((x - box.left) / box.width) * tx.total - span / 2, span);
+  }
 });
+/** Closes the innermost open hint, preview or menu. Returns whether one was open. */
+function dismissTopmost(target) {
+  const menu = $(".txFloat:not([hidden])");
+  if ($("#toolHint:not([hidden])")) {
+    hideToolHint();
+  } else if (tx && $(".peek")?.ref) {
+    dismissTip();
+  } else if (tx && menu) {
+    hideMenus();
+    menu.ref?.focus({ preventScroll: true });
+  } else if (tx && target.matches(".node[data-members]")) {
+    $("#inspectEvents").focus();
+  } else {
+    return false;
+  }
+  return true;
+}
 document.addEventListener(
   "wheel",
   (e) => {
@@ -1419,34 +1436,17 @@ document.addEventListener(
 document.addEventListener(
   "keydown",
   (e) => {
-    if (e.key === "Escape" && $("#toolHint:not([hidden])")) {
-      hideToolHint();
+    if (e.key === "Escape" && dismissTopmost(e.target)) {
       e.stopImmediatePropagation();
       return;
     }
     if (!tx) return;
-    if (e.key === "Escape" && $(".peek")?.ref) {
-      dismissTip();
-      e.stopImmediatePropagation();
-      return;
-    }
-    if (e.key === "Escape" && $(".txFloat:not([hidden])")) {
-      const p = $(".txFloat:not([hidden])");
-      hideMenus();
-      p.ref?.focus({ preventScroll: true });
-      e.stopImmediatePropagation();
-      return;
-    }
-    if (e.key === "Escape" && e.target.matches(".node[data-members]")) {
-      $("#inspectEvents").focus();
-      e.stopImmediatePropagation();
-      return;
-    }
     if (
       e.target.matches("input,textarea,select") ||
       !e.target.closest(".chrono")
-    )
+    ) {
       return;
+    }
     const slider = e.target.closest(".windowBar");
     if (slider && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
       e.preventDefault();
@@ -1469,19 +1469,18 @@ document.addEventListener(
 
 let hits = [];
 function matchPosition() {
-  const pos = positions[+$(".full").dataset.trace][current - 1] ?? -1;
-  const index = hits.indexOf(pos);
+  const index = hits.indexOf(current - 1);
   $("#matches").textContent = !$("#within").value.trim()
     ? ""
     : index >= 0
       ? `${index + 1} of ${hits.length}`
       : hits.length === 1
         ? "1 match"
-        : hits.length + " matches";
+        : `${hits.length} matches`;
 }
 function moveMatch(direction) {
   if (!hits.length) return;
-  const pos = positions[+$(".full").dataset.trace][current - 1] ?? -1;
+  const pos = current - 1;
   const next =
     direction > 0
       ? (hits.find((x) => x > pos) ?? hits[0])
@@ -1492,14 +1491,14 @@ function moveMatch(direction) {
 function highlight(refresh = true) {
   const input = $("#within");
   if (!input) return;
-  const q = input.value.trim(),
-    t = logs[Number($(".full").dataset.trace)];
+  const q = input.value.trim();
   hits = [];
   document.querySelectorAll(".message").forEach((el) => {
-    const pos = Number(el.dataset.pos),
-      text = t[pos][4];
-    if (refresh)
-      el.querySelector(".bodyText").innerHTML = messageBody(text, t[pos][5], q);
+    const pos = Number(el.dataset.pos);
+    const { text, fields } = logs[pos];
+    if (refresh) {
+      el.querySelector(".bodyText").innerHTML = messageBody(text, fields, q);
+    }
     if (!el.hidden && q && match(text, q)) hits.push(pos);
   });
   hits.sort((a, b) => a - b);
@@ -1539,8 +1538,8 @@ document.addEventListener("click", (e) => {
   if (e.target.id === "nextHit") moveMatch(1);
   if (e.target.id === "prevHit") moveMatch(-1);
   if (e.target.matches(".sourceToggle")) {
-    const button = e.target,
-      article = button.closest(".message");
+    const button = e.target;
+    const article = button.closest(".message");
     const original = button.getAttribute("aria-pressed") !== "true";
     button.setAttribute("aria-pressed", String(original));
     article.querySelector(".bodyText").hidden = original;
@@ -1548,10 +1547,7 @@ document.addEventListener("click", (e) => {
     if (!source) {
       source = document.createElement("div");
       source.className = "rawText";
-      source.textContent =
-        logs[+article.closest("[data-trace]").dataset.trace][
-          +article.dataset.pos
-        ][4];
+      source.textContent = logs[article.dataset.pos].text;
       article.querySelector(".bodyText").after(source);
     }
     source.hidden = !original;
@@ -1563,7 +1559,7 @@ const inSessions = (m) =>
   !tx || (!!tx.data[m - 1] && visiblePoint(tx.data[m - 1]));
 function syncSessions() {
   if (!tx) return;
-  const stamp = [...tx.selected].join(",") + "|" + [...tx.roles].join(",");
+  const stamp = `${[...tx.selected].join(",")}|${[...tx.roles].join(",")}`;
   if (tx.applied === stamp) return;
   tx.applied = stamp;
   tx.visibleRecords = tx.records.filter((r) =>
@@ -1576,22 +1572,18 @@ function syncSessions() {
     updatePlot();
     return;
   }
-  for (const el of paper.querySelectorAll("[data-m],.boundary,.systemEvent")) {
-    const s = Number(
-      el.dataset.sid || el.dataset.session || logs[tx.i][el.dataset.pos]?.[0],
-    );
-    el.hidden = el.dataset.m ? !inSessions(+el.dataset.m) : !tx.selected.has(s);
+  for (const el of paper.querySelectorAll("[data-m],.boundary")) {
+    const s = Number(el.dataset.sid || el.dataset.session);
+    el.hidden = el.dataset.m
+      ? !inSessions(Number(el.dataset.m))
+      : !tx.selected.has(s);
   }
   if ($("#within")) highlight(false);
-  if (!current) {
-    if (tx.ready) syncEvents(0);
-    return;
-  }
   const shown = new Set(
     txAll(".paper .message:not([hidden])").map((el) => Number(el.dataset.m)),
   );
   const candidates = messageOptions().filter((t) => shown.has(t.m));
-  if (!candidates.length) {
+  if (!current || !candidates.length) {
     if (tx.ready) syncEvents(0);
     return;
   }
@@ -1606,12 +1598,13 @@ function syncSessions() {
   }
 }
 function ensureSession(m) {
-  if (!tx || !tx.data[m - 1] || !$('.paper [data-m="' + m + '"]')?.hidden)
+  if (!tx || !tx.data[m - 1] || !$(`.paper [data-m="${m}"]`)?.hidden) {
     return;
+  }
   tx.selected.add(tx.data[m - 1].s);
   tx.roles.add(tx.data[m - 1].role);
   $("#feedback").textContent =
-    "Added Conversation " + tx.data[m - 1].s + " for M" + m;
+    `Added Conversation ${tx.data[m - 1].s} for M${m}`;
   updatePlot();
 }
 function messageOptions() {
@@ -1633,8 +1626,9 @@ document.addEventListener("keydown", (e) => {
     e.ctrlKey ||
     e.metaKey ||
     e.defaultPrevented
-  )
+  ) {
     return;
+  }
   if ($("#timeGrid").hidden) {
     if (!["w", "f"].includes(e.key.toLowerCase())) return;
     $("#foldTime").click();

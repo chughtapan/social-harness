@@ -14,7 +14,7 @@ function alertPreview(row) {
   return `<a class="alertPreview" href="${alertUrl(row)}">
   <div class="alertTitle">${icon("alerts")}<b>${escapeHTML(a.signature)}</b>${shortTime(row.ms)}</div>
   <div class="subline">${subjectOf(a)} · ${a.client ? "One Client Agent" : "All Client Agents"}</div>
-  <div class="alertExcerpt">${row.body ? senderLabel(row.sender) + " · " + textPreview(row, "", 165) : escapeHTML(a.reason)}</div></a>`;
+  <div class="alertExcerpt">${row.body ? `${senderLabel(row.sender)} · ${textPreview(row, "", 165)}` : escapeHTML(a.reason)}</div></a>`;
 }
 function alerts(data, before, previous) {
   const groups = params.get("group") === "signature";
@@ -47,13 +47,13 @@ function alerts(data, before, previous) {
         "Firewall",
       ],
       data.items.map((r) => {
-        const a = r.payload,
-          u = alertUrl(r);
+        const a = r.payload;
+        const u = alertUrl(r);
         return [
           shortTime(r.ms),
           `<a class="alertLink" href="${u}">${escapeHTML(a.signature)} ↗</a>
       <div class="detail">${subjectOf(a)}</div>`,
-          `<a class="preview" href="${u}">${r.body ? senderLabel(r.sender) + " · " + textPreview(r, params.get("q") || "", 172) : escapeHTML(a.reason)}</a>
+          `<a class="preview" href="${u}">${r.body ? `${senderLabel(r.sender)} · ${textPreview(r, params.get("q") || "", 172)}` : escapeHTML(a.reason)}</a>
       <div class="ids">${escapeHTML(r.id)} · Alert ${r.event}</div>`,
           clientLink(r.client || a.client),
           r.mid ? resultLabel(r.result) : "—",
@@ -76,23 +76,15 @@ function alerts(data, before, previous) {
     pagination(data)
   );
 }
-function unitsFor(signature) {
-  switch (signature.type) {
-    case "message-type-clients":
-    case "message-type-clients-increase":
-      return "distinct Client Agents";
-    case "client-conversations-started":
-      return "conversations started";
-    case "client-unfinished-instances":
-      return "starts minus ends";
-    case "client-messages-delivered":
-    case "total-messages-delivered":
-    case "total-messages-delivered-increase":
-      return "delivered messages";
-    default:
-      return "";
-  }
-}
+const SIGNATURE_UNITS = new Map([
+  ["message-type-clients", "distinct Client Agents"],
+  ["message-type-clients-increase", "distinct Client Agents"],
+  ["client-conversations-started", "conversations started"],
+  ["client-unfinished-instances", "starts minus ends"],
+  ["client-messages-delivered", "delivered messages"],
+  ["total-messages-delivered", "delivered messages"],
+  ["total-messages-delivered-increase", "delivered messages"],
+]);
 function windowLength(hours) {
   if (hours >= 1) return plural(hours, "hour");
   const minutes = hours * 60;
@@ -101,22 +93,19 @@ function windowLength(hours) {
     : duration(hours * 3600000);
 }
 function signatureRows(s) {
-  const rows = [
+  const text = (value, format) => (value === undefined ? "" : format(value));
+  return [
     ["Signature type", escapeHTML(s.type)],
-    ["Counts", unitsFor(s)],
+    ["Counts", SIGNATURE_UNITS.get(s.type) || ""],
+    ["Message type", s.messageType && typeLabel(s.messageType)],
+    ["Norm", s.norm && escapeHTML(s.norm)],
+    ["Threshold", text(s.threshold, countText)],
+    ["Window", text(s.windowHours, (n) => escapeHTML(windowLength(n)))],
+    ["Increase threshold", text(s.increaseThreshold, countText)],
+    ["Usual abandonment", text(s.usualAbandonment, countText)],
   ];
-  if (s.messageType) rows.push(["Message type", typeLabel(s.messageType)]);
-  if (s.norm) rows.push(["Norm", escapeHTML(s.norm)]);
-  if (s.threshold !== undefined)
-    rows.push(["Threshold", countText(s.threshold)]);
-  if (s.windowHours !== undefined)
-    rows.push(["Window", escapeHTML(windowLength(s.windowHours))]);
-  if (s.increaseThreshold !== undefined)
-    rows.push(["Increase threshold", countText(s.increaseThreshold)]);
-  if (s.usualAbandonment !== undefined)
-    rows.push(["Usual abandonment", countText(s.usualAbandonment)]);
-  return rows;
 }
+/** Lists each label with its value, and leaves out a row without one. */
 function facts(rows) {
   return `<dl class="facts">${rows
     .filter((r) => r[1])
@@ -124,8 +113,8 @@ function facts(rows) {
     .join("")}</dl>`;
 }
 function alertHeader(data) {
-  const a = data.payload,
-    n = data.neighbors;
+  const a = data.payload;
+  const n = data.neighbors;
   const all = linkTo("alerts", { signature: a.signature });
   const jump = (id, title) =>
     id
@@ -133,12 +122,12 @@ function alertHeader(data) {
       : "";
   return `<div class="trail"><a href="${listUrl()}">← Alerts</a><a data-clock href="${path(view, { panel: "events", record: data.event, timeline: "open", only: "event", origin: null, msg: null, at: null })}" title="Open recorded alert on the timeline">Alert ${escapeHTML(data.event)}</a><span class="muted">${stamp(data.ms, 3)}</span>
     <div class="neighbors">${jump(n.previous, "← Earlier")}<a href="${all}">${plural(n.total, "alert")} for this signature</a>${jump(n.next, "Later →")}</div></div>
-    <div class="caseTitle"><h1>${escapeHTML(a.signature)}</h1><div class="subline">${subjectOf(a)} · ${a.client ? "One Client Agent" : "All Client Agents"}${a.msgId && data.observation ? " · Firewall · " + resultLabel(data.observation.result) : ""}</div></div>`;
+    <div class="caseTitle"><h1>${escapeHTML(a.signature)}</h1><div class="subline">${subjectOf(a)} · ${a.client ? "One Client Agent" : "All Client Agents"}${a.msgId && data.observation ? ` · Firewall · ${resultLabel(data.observation.result)}` : ""}</div></div>`;
 }
 function signatureLink(data, short = false) {
   const r = data.published;
   if (!r) return "No published revision found.";
-  return `<a href="${linkTo("configuration", { revision: r.revision, file: "signatures/" + data.payload.signature + ".json" })}">Revision ${r.revision}</a>${short ? "" : ` · published ${stamp(r.timestamp)}`}`;
+  return `<a href="${linkTo("configuration", { revision: r.revision, file: `signatures/${data.payload.signature}.json` })}">Revision ${r.revision}</a>${short ? "" : ` · published ${stamp(r.timestamp)}`}`;
 }
 function eventOf(item) {
   return item.delivered || item.event;
@@ -166,18 +155,18 @@ function matchCard(row, i, data, index) {
         }
       : { only: null, panel: null, record: null }),
   });
-  return `<a class="matchCard${active ? " raisedHere" : ""}" href="${url}" ${logged ? "data-clock" : ""} ${m && !logged ? 'data-jump="' + m + '"' : ""}>
+  return `<a class="matchCard${active ? " raisedHere" : ""}" href="${url}" ${logged ? "data-clock" : ""} ${m && !logged ? `data-jump="${m}"` : ""}>
      <span class="sr">Match ${i + data.window.offset + 1}</span><div>
-      <div class="matchTitle">${row.sender ? senderLabel(row.sender) : "Conversation started"} ${m ? '<span class="mTag">M' + m + "</span>" : ""}
+      <div class="matchTitle">${row.sender ? senderLabel(row.sender) : "Conversation started"} ${m ? `<span class="mTag">M${m}</span>` : ""}
         <span class="delta">${active ? "Raised here" : elapsed === 0 ? "Same timestamp" : duration(Math.abs(elapsed)) + (elapsed < 0 ? " earlier" : " later")}</span></div>
       ${!m && row.body ? `<div class="matchPreview">${textPreview(row, "", 125)}</div>` : ""}
-      <div class="ids">${client ? escapeHTML(client) + " · " : ""}${shortTime(row.delivered_at ?? row.ms, 3)} UTC${m ? "" : " · " + escapeHTML(row.id)}</div>
+      <div class="ids">${client ? `${escapeHTML(client)} · ` : ""}${shortTime(row.delivered_at ?? row.ms, 3)} UTC${m ? "" : ` · ${escapeHTML(row.id)}`}</div>
     </div></a>`;
 }
 function messageReference(row, index) {
   return index.has(row.event)
-    ? "M" + index.get(row.event)
-    : "delivery " + row.delivered;
+    ? `M${index.get(row.event)}`
+    : `delivery ${row.delivered}`;
 }
 function compareMatches(data, index) {
   const anchor = data.observation;
@@ -216,7 +205,7 @@ function matching(data, index) {
       ${data.payload.messageType ? typeLink(data.payload.messageType) : ""}</div>`;
   }
   const window = windowLength(data.definition.windowHours);
-  const unit = unitsFor(data.definition);
+  const unit = SIGNATURE_UNITS.get(data.definition.type) || "";
   const countClients = data.definition.type.startsWith("message-type-clients");
   const measured = countClients ? w.clients : w.total;
   const subject = data.payload.messageType;
@@ -250,34 +239,29 @@ function matching(data, index) {
     </div>`;
 }
 function alertEvidence(data, index) {
-  const a = data.payload,
-    s = data.definition;
+  const a = data.payload;
+  const s = data.definition;
+  const { window } = data;
+  const deliveredAt = data.observation?.delivered_at ?? null;
   const rows = [
     ["Publication", signatureLink(data)],
-    ...(!data.window ? [["Serving at alert time", "Unknown"]] : []),
-    ...(data.observation?.delivered_at != null
-      ? [
-          [
-            "Time from delivery",
-            duration(data.ms - data.observation.delivered_at),
-          ],
-        ]
-      : []),
+    ["Serving at alert time", window ? "" : "Unknown"],
+    [
+      "Time from delivery",
+      deliveredAt !== null && duration(data.ms - deliveredAt),
+    ],
     ["Scope", a.client ? clientLink(a.client) : "All Client Agents"],
+    ["After", window && stamp(window.low, 3)],
+    ["Observation", window && stamp(window.high, 3)],
+    ["Message ID", a.msgId && escapeHTML(a.msgId)],
+    ...(s ? signatureRows(s) : []),
   ];
-  if (data.window)
-    rows.push(
-      ["After", stamp(data.window.low, 3)],
-      ["Observation", stamp(data.window.high, 3)],
-    );
-  if (a.msgId) rows.push(["Message ID", escapeHTML(a.msgId)]);
-  if (s) rows.push(...signatureRows(s));
   return `<aside class="evidence" aria-label="Alert evidence">
    <div class="recorded"><h2>Recorded reason</h2><p>${escapeHTML(a.reason)}</p></div>
    ${matching(data, index)}
    <details class="source method"><summary>Signature and timing</summary>
      ${facts(rows)}
    </details>
-   ${jsonDetails("Alert event · " + data.event, { ...a, position: data.event, timestamp: data.ms, conversationId: data.id })}
+   ${jsonDetails(`Alert event · ${data.event}`, { ...a, position: data.event, timestamp: data.ms, conversationId: data.id })}
   </aside>`;
 }

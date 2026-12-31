@@ -1,18 +1,19 @@
 /** @file Routes shareable operator views and reads the records for the active selection. */
-let controller,
-  readerSnapshot,
-  deployment = {},
-  firstView = true;
+let controller;
+let readerSnapshot;
+let deployment = {};
+let firstView = true;
 
 async function read(endpoint, args, signal) {
   const response = await fetch(
-    "/api/" + endpoint + "?" + new URLSearchParams(args),
+    `/api/${endpoint}?${new URLSearchParams(args)}`,
     { signal },
   );
   if (!response.ok) {
-    if ([400, 404, 503].includes(response.status))
+    if ([400, 404, 503].includes(response.status)) {
       throw new Error(await response.text());
-    throw new Error("Request failed (" + response.status + ").");
+    }
+    throw new Error(`Request failed (${response.status}).`);
   }
   return response.json();
 }
@@ -94,7 +95,7 @@ async function loadSelection(get) {
       );
     default: {
       const group = resultGroup();
-      const args = { ...pickParams(queryFields), group };
+      const args = { ...pickParams(QUERY_FIELDS), group };
       if (group === "events") args.event = params.get("eventType") || "";
       return results("view/explore", args);
     }
@@ -104,7 +105,7 @@ function restoreFilters() {
   params.delete("source");
   const old = params.get("filter");
   if (!old) return;
-  if (Object.hasOwn(resultLabels, old)) params.set("result", old);
+  if (Object.hasOwn(RESULT_LABELS, old)) params.set("result", old);
   if (old === "monitoring.type-inference-run") params.set("run", "recorded");
   if (old === "monitoring.alert") params.set("alerts", "yes");
   params.delete("filter");
@@ -113,18 +114,21 @@ function route() {
   const [key, query] = location.hash.slice(1).split("?");
   params = new URLSearchParams(query);
   restoreFilters();
-  view = Object.hasOwn(pages, key) ? key : "overview";
+  view = Object.hasOwn(PAGES, key) ? key : "overview";
   if (key === "conversations" || key === "explore") {
     view = "investigate";
-    if (key === "conversations") params.delete("group");
-    else if (!params.get("group")) params.set("group", "messages");
+    if (key === "conversations") {
+      params.delete("group");
+    } else if (!params.get("group")) {
+      params.set("group", "messages");
+    }
     history.replaceState(history.state, "", path(view));
   }
   listLinks[view] = listUrl();
-  const links = [],
-    system = [];
-  for (const [key, page] of Object.entries(pages)) {
-    const link = `<a href="${listLinks[key] || "#" + key}" ${view === key ? 'aria-current="page"' : ""}>${icon(page.icon)}${page.title}</a>`;
+  const links = [];
+  const system = [];
+  for (const [key, page] of Object.entries(PAGES)) {
+    const link = `<a href="${listLinks[key] || `#${key}`}" ${view === key ? 'aria-current="page"' : ""}>${icon(page.icon)}${page.title}</a>`;
     (page.system ? system : links).push(link);
   }
   $("nav").innerHTML =
@@ -139,7 +143,7 @@ function route() {
   $(".live").title = paused
     ? "Live refresh pauses while inspecting a record"
     : "Refresh every 15 seconds";
-  document.title = pages[view].title + " · Social Harness";
+  document.title = `${PAGES[view].title} · Social Harness`;
 }
 function display({ data, chats, evidence, before, previous }, refresh) {
   if (refresh) rememberPlace();
@@ -163,17 +167,14 @@ function display({ data, chats, evidence, before, previous }, refresh) {
   if (trace) locateMessage(trace, evidence);
   if (view === "overview") connectHistogram(data);
   restorePlace();
-  document.title =
-    (evidence ? "Alert " + evidence.event + " · " : "") +
-    (view === "investigate" && !trace
-      ? resultGroups[resultGroup()].title + " · "
-      : "") +
-    ($("h1")?.textContent || pages[view].title) +
-    " · " +
-    deployment.name +
-    " · " +
-    location.host;
-  $("#feedback").textContent = document.title + " loaded";
+  const title = $("h1")?.textContent || PAGES[view].title;
+  const titles = [title, deployment.name, location.host];
+  if (view === "investigate" && !trace) {
+    titles.unshift(RESULT_GROUPS[resultGroup()].title);
+  }
+  if (evidence) titles.unshift(`Alert ${evidence.event}`);
+  document.title = titles.join(" · ");
+  $("#feedback").textContent = `${document.title} loaded`;
 }
 async function render(refresh = false) {
   clearTimeout(savingReader);
@@ -214,7 +215,7 @@ async function render(refresh = false) {
     readerSnapshot = key ? { key, selection } : null;
     $("#updated").removeAttribute("role");
     $("#updated").textContent =
-      "Updated " + new Date().toISOString().slice(11, 19) + " UTC";
+      `Updated ${new Date().toISOString().slice(11, 19)} UTC`;
   } catch (error) {
     if (signal.aborted) return;
     if (refresh && $("main h1") && !$("main [role=alert]")) {
@@ -225,7 +226,7 @@ async function render(refresh = false) {
     }
     $("#updated").textContent = "Unavailable";
     main.innerHTML =
-      heading("Unable to load " + pages[view].title.toLowerCase()) +
+      heading(`Unable to load ${PAGES[view].title.toLowerCase()}`) +
       `<p role="alert">${escapeHTML(error.message)} <a href="#${view}">Clear selection</a> or use Refresh to retry.</p>`;
   } finally {
     clearTimeout(timer);
@@ -261,14 +262,16 @@ setInterval(() => {
     $("#live").disabled ||
     document.hidden ||
     main.hasAttribute("aria-busy")
-  )
+  ) {
     return;
+  }
   if (
     (main === document.activeElement ||
       !main.contains(document.activeElement)) &&
     !$("main details[open]:not(.breakdown),form.filters.pending") &&
     !$("main .hovered")
-  )
+  ) {
     render(true);
+  }
 }, 15000);
 render();

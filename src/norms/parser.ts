@@ -726,7 +726,7 @@ function parseSExpressions(text: string): OrError<TopLevelExpressions> {
       `An opening parenthesis is not closed. Offset ${offset}.`,
     );
   }
-  const comments = roots.map((...[, index]) =>
+  const comments = Array.from(roots.keys(), (index) =>
     commentText(commentTokens[index] ?? []),
   );
   return Either.right({ expressions: roots, comments });

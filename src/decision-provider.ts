@@ -142,8 +142,8 @@ export const decisionConfig = Effect.gen(function* () {
 interface DecisionProvider {
   /** Returns each question’s answer under the question’s name. */
   answer<Q extends Record<string, ChoiceQuestion>>(input: {
-    state: Record<string, JsonValue>;
-    questions: Q;
+    readonly state: Record<string, JsonValue>;
+    readonly questions: Q;
   }): Effect.Effect<{ [K in keyof Q]: Answer<Q[K]> }, DecisionProviderError>;
 }
 

@@ -1,5 +1,5 @@
 /** @file Shows filtered messages, Client Agents, conversations and stored events. */
-const resultGroups = {
+const RESULT_GROUPS = {
   conversations: {
     title: "Conversations",
     unit: "conversation",
@@ -12,9 +12,9 @@ const resultGroups = {
 };
 function resultGroup() {
   const group = params.get("group");
-  return Object.hasOwn(resultGroups, group) ? group : "conversations";
+  return Object.hasOwn(RESULT_GROUPS, group) ? group : "conversations";
 }
-const queryFields = [
+const QUERY_FIELDS = [
   "q",
   "sender",
   "result",
@@ -28,7 +28,7 @@ const queryFields = [
   "after",
   "eventRef",
   "messageQ",
-  ...rangeFields,
+  ...RANGE_FIELDS,
 ];
 function refinements(data) {
   const tags = [];
@@ -49,40 +49,37 @@ function refinements(data) {
       client: null,
     });
   }
-  if (params.has("conversation"))
+  if (params.has("conversation")) {
     chip(params.get("conversation"), { conversation: null });
-  if (params.has("after"))
-    chip(
-      "After delivery " +
-        params.get("after") +
-        (data?.afterAt
-          ? " · " +
-            new Date(data.afterAt)
-              .toISOString()
-              .replace("T", " ")
-              .replace("Z", " UTC")
-          : ""),
-      {
-        after: null,
-        eventRef: null,
-      },
-    );
-  if (params.has("eventRef"))
+  }
+  if (params.has("after")) {
+    const iso = data?.afterAt ? new Date(data.afterAt).toISOString() : "";
+    const time = iso && ` · ${iso.replace("T", " ").replace("Z", " UTC")}`;
+    chip(`After delivery ${params.get("after")}${time}`, {
+      after: null,
+      eventRef: null,
+    });
+  }
+  if (params.has("eventRef")) {
     tags.push(
       `<a class="alertLink" href="${linkTo("alerts", { event: params.get("eventRef") })}">Alert ${escapeHTML(params.get("eventRef"))} ↗</a>`,
     );
-  if (params.has("delivery"))
+  }
+  if (params.has("delivery")) {
     chip(params.get("delivery") === "yes" ? "Delivered" : "No delivery", {
       delivery: null,
     });
-  if (params.has("signature"))
+  }
+  if (params.has("signature")) {
     chip(params.get("signature"), { signature: null });
+  }
   if (data?.linked) {
-    if (params.has("messageQ"))
-      chip("Message · " + params.get("messageQ"), { messageQ: null });
-    for (const [field, label, options] of menus) {
+    if (params.has("messageQ")) {
+      chip(`Message · ${params.get("messageQ")}`, { messageQ: null });
+    }
+    for (const [field, label, options] of MENUS) {
       const item = options.find(([value]) => value === params.get(field));
-      if (item) chip(label + " · " + item[1], { [field]: null });
+      if (item) chip(`${label} · ${item[1]}`, { [field]: null });
     }
   }
   const problem = conflictingFilters()
@@ -98,14 +95,14 @@ function conflictingFilters() {
     ["empty", "absent", "undelivered", "untyped"].includes(params.get("run"))
   );
 }
-const typeStatuses = {
+const TYPE_STATUSES = {
   typed: "With a type",
   empty: "No match",
   absent: "No check recorded",
   undelivered: "Undelivered text",
   untyped: "No type supplied",
 };
-const menus = [
+const MENUS = [
   [
     "sender",
     "Sender",
@@ -120,7 +117,7 @@ const menus = [
     "Firewall",
     [
       ["", "Any result"],
-      ...Object.entries(resultLabels),
+      ...Object.entries(RESULT_LABELS),
       ["unknown", "No result"],
     ],
   ],
@@ -129,7 +126,7 @@ const menus = [
     "Type status",
     [
       ["", "All messages"],
-      ...Object.entries(typeStatuses),
+      ...Object.entries(TYPE_STATUSES),
       ["recorded", "Check recorded"],
       ["matched", "Text with a match"],
     ],
@@ -145,11 +142,11 @@ const menus = [
   ],
 ];
 function messageFilters(data) {
-  const active = menus.filter(([field]) => params.has(field)).length;
+  const active = MENUS.filter(([field]) => params.has(field)).length;
   const expanded = active > 0;
   return `<form class="filters messageSearch" role="search">${searchBox("Message, type, agent or ID")}
-    <button type="button" id="filters" aria-expanded="${expanded}" aria-controls="filterFields">${icon("tracks")} Filters${active ? " · " + active : ""}</button>
-    <div id="filterFields" ${expanded ? "" : "hidden"}>${menus.map((m) => selectMenu(...m)).join("")}</div>
+    <button type="button" id="filters" aria-expanded="${expanded}" aria-controls="filterFields">${icon("tracks")} Filters${active ? ` · ${active}` : ""}</button>
+    <div id="filterFields" ${expanded ? "" : "hidden"}>${MENUS.map((m) => selectMenu(...m)).join("")}</div>
     ${buttons()}</form>${refinements(data)}`;
 }
 main.addEventListener("click", (event) => {
@@ -160,11 +157,11 @@ main.addEventListener("click", (event) => {
   button.setAttribute("aria-expanded", String(!fields.hidden));
 });
 function resultCount(data, word) {
-  return countText(data.total) + " " + word + (data.total === 1 ? "" : "s");
+  return `${countText(data.total)} ${word}${data.total === 1 ? "" : "s"}`;
 }
 function messageQuery() {
   if (view !== "investigate") return {};
-  const args = pickParams([...queryFields, "pin", "pinAt"]);
+  const args = pickParams([...QUERY_FIELDS, "pin", "pinAt"]);
   if (params.get("group") === "events") {
     args.q = args.messageQ || null;
     delete args.messageQ;
@@ -175,7 +172,7 @@ function navGroups() {
   const selected = resultGroup();
   const messages = messageQuery();
   const events = { ...messages, messageQ: messages.q || null, q: null };
-  const links = Object.entries(resultGroups).map(([group, { title }]) => {
+  const links = Object.entries(RESULT_GROUPS).map(([group, { title }]) => {
     const args = group === "events" ? events : messages;
     const current = selected === group;
     const url = current ? listUrl() : linkTo("investigate", { group, ...args });
@@ -187,11 +184,11 @@ function navGroups() {
   });
   return `<div class="tabs resultGroups" role="navigation" aria-label="Investigate by">${links.join("")}</div>`;
 }
-const noRows = "No matches. Change the time range or reset the filters.";
+const NO_ROWS = "No matches. Change the time range or reset the filters.";
 function messageTypeCell(row) {
   const types = typeLinks(row.message_types);
   if (types) return types;
-  return `<span class="muted">${typeStatuses[row.type_status] || "—"}</span>`;
+  return `<span class="muted">${TYPE_STATUSES[row.type_status] || "—"}</span>`;
 }
 function messageTable(items) {
   const q = params.get("q") || "";
@@ -229,7 +226,7 @@ function messageTable(items) {
       "Firewall",
     ],
     rows,
-    noRows,
+    NO_ROWS,
     "messagesTable",
     3,
   );
@@ -259,7 +256,7 @@ function conversationTable(items) {
         shortTime(r.latest),
       ];
     }),
-    noRows,
+    NO_ROWS,
     "conversationsTable",
     3,
   );
@@ -290,7 +287,7 @@ function clientTable(items) {
         shortTime(r.latest),
       ];
     }),
-    noRows,
+    NO_ROWS,
     "clientTable",
     3,
   );
@@ -299,7 +296,7 @@ function typeCounts(summary) {
   if (!summary?.messages) return "";
   const filters = messageQuery();
   const checked = ["recorded", "matched"].includes(filters.run);
-  const groups = Object.entries(typeStatuses).map(([status, label]) => {
+  const groups = Object.entries(TYPE_STATUSES).map(([status, label]) => {
     if (!summary[status]) return "";
     const run = checked && status === "typed" ? "matched" : status;
     const url = messageResults({ ...filters, run });
@@ -361,7 +358,7 @@ function eventTable(items) {
               : textPreview(r, params.get("q") || ""),
       ];
     }),
-    noRows,
+    NO_ROWS,
     "eventTable",
     3,
   );
@@ -372,10 +369,10 @@ function eventFilters(data) {
 }
 function investigate(data, before, previous) {
   const group = resultGroup();
-  const { unit, table: renderTable } = resultGroups[group];
-  const filtered = queryFields.some((key) => params.has(key));
+  const { unit, table: renderTable } = RESULT_GROUPS[group];
+  const filtered = QUERY_FIELDS.some((key) => params.has(key));
   return (
-    heading(pages[view].title, resultCount(data, unit), rangePicker()) +
+    heading(PAGES[view].title, resultCount(data, unit), rangePicker()) +
     comparePeriod(before, previous, data.total) +
     navGroups() +
     (group === "events" ? eventFilters(data) : messageFilters(data)) +
@@ -396,8 +393,8 @@ function comparisonPin() {
   return resultGroup() === group ? params.get("pin") : null;
 }
 function comparing() {
-  const id = comparisonPin(),
-    event = params.get("pinAt");
+  const id = comparisonPin();
+  const event = params.get("pinAt");
   if (!id) return "";
   const item = event ? "receipt " + escapeHTML(event) + " in " : "";
   return `<div class="pinned" role="status">Comparing with ${item}<b>${escapeHTML(id)}</b>
@@ -405,11 +402,12 @@ function comparing() {
     <a href="${path(view, { pin: null, pinAt: null })}">Cancel</a></div>`;
 }
 function compareLink(r) {
-  const pin = comparisonPin(),
-    first = params.get("pinAt");
+  const pin = comparisonPin();
+  const first = params.get("pinAt");
   const candidate = resultGroup() === "messages" ? r.event : null;
-  if (pin === r.id && first === candidate)
+  if (pin === r.id && first === candidate) {
     return '<span class="selectedRow">Selected for comparison</span>';
+  }
   const u = pin
     ? messageUrl(r, {
         pin: null,

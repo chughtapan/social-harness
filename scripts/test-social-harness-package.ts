@@ -5,8 +5,8 @@ import { Console, Data, Effect, Schema } from "effect";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const norm = join("examples", "meetings", "norms", "hold-then-confirm.lisp");
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const NORM = join("examples", "meetings", "norms", "hold-then-confirm.lisp");
 
 const PackageManifest = Schema.parseJson(
   Schema.Struct({
@@ -22,10 +22,10 @@ const checkPackedPackage = Effect.gen(function* () {
   const scratch = yield* fs.makeTempDirectoryScoped({
     prefix: "sharness-social-harness-pack-",
   });
-  const manifestText = yield* fs.readFileString(join(root, "package.json"));
+  const manifestText = yield* fs.readFileString(join(ROOT, "package.json"));
   const { name, packageManager } = yield* decodePackageManifest(manifestText);
 
-  yield* run(root, "pnpm", "pack", "--pack-destination", scratch);
+  yield* run(ROOT, "pnpm", "pack", "--pack-destination", scratch);
   const [tarball] = yield* fs.readDirectory(scratch);
   const tarballPath = join(scratch, tarball ?? "");
 
@@ -56,9 +56,9 @@ const checkPackedPackage = Effect.gen(function* () {
   }
 
   const installedNorm = yield* fs.readFileString(
-    join(installedModules, name, norm),
+    join(installedModules, name, NORM),
   );
-  const repositoryNorm = yield* fs.readFileString(join(root, norm));
+  const repositoryNorm = yield* fs.readFileString(join(ROOT, NORM));
   if (installedNorm !== repositoryNorm) {
     return yield* new PackCheckError({
       message: "the packed example norm differs from the repository's",
