@@ -95,8 +95,8 @@ def changes(before, after):
     return result
 
 
-def at_receipts(db, conversation):
-    """Return the last publication before each receipt, separate from the event payload."""
+def at_message_events(db, conversation):
+    """Return the last publication before each message event, separate from the event payload."""
     if not available(db):
         return {}
     rows = db.execute(

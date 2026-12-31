@@ -1,4 +1,4 @@
-/** @file Links decisions, deliveries, message types and alerts to the conversation transcript. */
+/** @file Links firewall events, deliveries, message types and alerts to the conversation transcript. */
 function findButton(trace) {
   if (!trace.messages.length) return "";
   return `<button type="button" id="findMessage" aria-label="Find or go to a message" aria-expanded="false" aria-controls="readerTools" aria-keyshortcuts="/">${icon("find")} Find</button>`;
@@ -14,7 +14,7 @@ function readerTools(messages) {
  <label class="jump"><span class="sr">Jump to message</span><select id="line"><option value="">Go to message</option>${messages.map((m, j) => `<option value="${j}">M${j + 1} · ${who[m.role]}</option>`).join("")}</select></label></div>`;
 }
 
-// A reused message ID is not a unique link. Inference records identify a
+// A reused message ID is not a unique link. An inference event identifies a
 // delivery by its event position. Alerts only identify the conversation and ID.
 function collectMessages(events) {
   const messages = [],
@@ -28,7 +28,7 @@ function collectMessages(events) {
         ? fields.text
         : JSON.stringify(fields, null, 2);
       const m = {
-        receipt: event,
+        messageEvent: event,
         role: sender === "server" ? "a" : "u",
         text,
         alerts: [],
@@ -42,7 +42,7 @@ function collectMessages(events) {
       event.type === "firewall.blocked"
     ) {
       const m = pending.get(event.msgId);
-      if (m) m.decision = event;
+      if (m) m.firewallEvent = event;
       if (event.type === "firewall.blocked") pending.delete(event.msgId);
     } else if (event.type === "conversation.message-delivered") {
       const m = pending.get(event.message.id);
@@ -92,14 +92,14 @@ function messageBody(text, fields, q = "") {
   return rows.length ? `<dl class="payloadFields">${rows.join("")}</dl>` : "";
 }
 function messageMarkup(m, pos, comparing = false) {
-  const { receipt, decision, delivery, runs, alerts, role, text } = m;
-  const { id, fields } = receipt.message;
-  const blocked = decision?.type === "firewall.blocked";
-  const decisionLabel = blocked
+  const { messageEvent, firewallEvent, delivery, runs, alerts, role, text } = m;
+  const { id, fields } = messageEvent.message;
+  const blocked = firewallEvent?.type === "firewall.blocked";
+  const firewallResult = blocked
     ? "Blocked"
-    : decision
+    : firewallEvent
       ? "Allowed"
-      : "No decision recorded";
+      : "No firewall event";
   const say = isSay(fields);
   const type = say ? typeLinks(runs[0]?.messageTypes) : typeLink(fields);
   let missing = "";
@@ -107,10 +107,10 @@ function messageMarkup(m, pos, comparing = false) {
   if (!type && say && delivery)
     missing = runs.length ? "No matching type" : "No check recorded";
   const label = type || (comparing ? missing : "");
-  const outcome =
-    decision && delivery && !blocked
+  const resultMark =
+    firewallEvent && delivery && !blocked
       ? ""
-      : `<span class="outcome${blocked ? " blocked" : ""}">${decisionLabel}${!delivery && !blocked ? " · No delivery" : ""}</span>`;
+      : `<span class="firewallResult${blocked ? " blocked" : ""}">${firewallResult}${!delivery && !blocked ? " · No delivery" : ""}</span>`;
   const alertNames = alerts.map((event) => {
     if (view === "alerts" && event.position === params.get("event"))
       return `<b class="alertBadge">Alert ${escapeHTML(event.position)}</b>`;
@@ -124,11 +124,11 @@ function messageMarkup(m, pos, comparing = false) {
     ["Message ID", escapeHTML(id)],
     [
       "Conversation",
-      `<a href="${linkTo("investigate", { id: receipt.conversationId, event: receipt.position })}">${escapeHTML(receipt.conversationId)} ↗</a>`,
+      `<a href="${linkTo("investigate", { id: messageEvent.conversationId, event: messageEvent.position })}">${escapeHTML(messageEvent.conversationId)} ↗</a>`,
     ],
-    ...agentFields(receipt.client),
-    ["Received", stamp(receipt.timestamp, 3)],
-    ["Firewall", decisionLabel],
+    ...agentFields(messageEvent.client),
+    ["Received", stamp(messageEvent.timestamp, 3)],
+    ["Firewall", firewallResult],
     ["Message type", comparing ? "" : missing],
     [
       "Delivered",
@@ -143,25 +143,25 @@ function messageMarkup(m, pos, comparing = false) {
     const { revision, timestamp } = m.publication;
     info.push(
       [
-        "Published by receipt",
+        "Published at message event",
         `<a href="${linkTo("configuration", { revision })}">Revision ${revision} ↗</a> · ${stamp(timestamp)}`,
       ],
-      ["Serving at receipt", "Unknown"],
+      ["Serving at message event", "Unknown"],
     );
   }
   const total = linkedEvents(m).length;
   const eventLink = path(view, {
     panel: "events",
-    record: receipt.position,
+    storedEvent: messageEvent.position,
     timeline: "open",
     only: "message",
     origin: null,
     msg: pos + 1,
-    at: receipt.position,
+    at: messageEvent.position,
   });
-  return `<article class="message ${role}" id="event-${pos}" data-sid="${m.session}" data-receipt="${receipt.position}" data-pos="${pos}" data-m="${pos + 1}" tabindex="-1">
+  return `<article class="message ${role}" id="event-${pos}" data-sid="${m.session}" data-message-event="${messageEvent.position}" data-pos="${pos}" data-m="${pos + 1}" tabindex="-1">
   <div class="byline"><b>${who[role]}</b>
-   ${outcome}
+   ${resultMark}
    ${!say || /\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60/.test(text) ? `<button class="sourceToggle" aria-label="Original text of M${pos + 1}" aria-pressed="false">Original</button>` : ""}
    ${stampMarkup(0, pos, pos + 1)}
   </div>
@@ -169,8 +169,8 @@ function messageMarkup(m, pos, comparing = false) {
   ${
     blocked
       ? facts([
-          ["Rule", escapeHTML(decision.rule)],
-          ["Feedback", decision.feedback.map(escapeHTML).join("<br>")],
+          ["Rule", escapeHTML(firewallEvent.rule)],
+          ["Feedback", firewallEvent.feedback.map(escapeHTML).join("<br>")],
         ])
       : ""
   }
@@ -198,12 +198,12 @@ function collectTrace(chats) {
       messages.push({
         ...m,
         session: i + 1,
-        publication: chat.publications?.[m.receipt.position],
+        publication: chat.publications?.[m.messageEvent.position],
       });
     other.push(...one.other);
   }
-  messages.sort((a, b) => firstStored(a.receipt, b.receipt));
-  const times = messages.map((m) => m.receipt.timestamp);
+  messages.sort((a, b) => firstStored(a.messageEvent, b.messageEvent));
+  const times = messages.map((m) => m.messageEvent.timestamp);
   clocks = [
     [events.reduce((a, e) => Math.min(a, e.timestamp), Infinity), times],
   ];
@@ -214,7 +214,7 @@ function collectTrace(chats) {
       i,
       m.role,
       m.text,
-      m.receipt.message.fields,
+      m.messageEvent.message.fields,
     ]),
   ];
   positions = [messages.map((_, i) => i)];
@@ -242,7 +242,7 @@ function thread(trace) {
 }
 function selectionFor(m, at = null) {
   const event = view === "alerts" ? params.get("event") : null;
-  return { msg: m || null, at, event, record: null, panel: null };
+  return { msg: m || null, at, event, storedEvent: null, panel: null };
 }
 function comparisonViews() {
   if (!params.has("pair")) return "";
@@ -282,7 +282,7 @@ function conversation(trace, evidence) {
   const marks = messages.map((m) =>
     m.alerts.length
       ? "Alert"
-      : m.decision?.type === "firewall.blocked"
+      : m.firewallEvent?.type === "firewall.blocked"
         ? "Blocked"
         : null,
   );
@@ -313,9 +313,9 @@ function conversation(trace, evidence) {
   </div>`;
 }
 function locateEvent(trace, selected, focus = true) {
-  const receipt = trace.messages[selected - 1]?.receipt.position;
+  const messagePosition = trace.messages[selected - 1]?.messageEvent.position;
   const row = document.getElementById(
-    "stored-" + (params.get("record") || receipt),
+    "stored-" + (params.get("storedEvent") || messagePosition),
   );
   const box = $(".log");
   if (!box || !row) return;
@@ -331,14 +331,14 @@ function locateEvent(trace, selected, focus = true) {
   }
 }
 function locateMessage(trace, evidence) {
-  attachRecords(trace.events);
+  attachStoredEvents(trace.events);
   const selected = params.get("at") || params.get("pick");
-  const record = params.get("record");
+  const storedEvent = params.get("storedEvent");
   const msg =
-    trace.index.get(record) ||
+    trace.index.get(storedEvent) ||
     trace.index.get(selected) ||
     Number(params.get("msg"));
-  initDesk(trace, !evidence && !record && !params.has("event"));
+  initDesk(trace, !evidence && !storedEvent && !params.has("event"));
   if (!points.length) return locateEvent(trace, msg);
   restoreTimeline();
   const q = params.get("q");
@@ -357,7 +357,7 @@ function locateMessage(trace, evidence) {
   const target =
     positions[0][msg - 1] !== undefined
       ? msg
-      : trace.index.get(record || event);
+      : trace.index.get(storedEvent || event);
   tx.ready = true;
   if (params.get("panel") === "events") {
     syncEvents(target || current);
@@ -392,7 +392,7 @@ function locateMessage(trace, evidence) {
   if ($(".parallel")) {
     if (!$('.parallel [data-m="' + target + '"]')) {
       const chosen = txAll(".parallel .message").find(
-        (el) => el.dataset.receipt === params.get("target"),
+        (el) => el.dataset.messageEvent === params.get("target"),
       );
       if (chosen) syncPoint(+chosen.dataset.m);
       return;
@@ -489,7 +489,9 @@ function positionEvidence(message) {
 
 function comparisonPicks({ messages, chats }) {
   const selected = [params.get("target"), params.get("versus")];
-  const targets = messages.filter((m) => selected.includes(m.receipt.position));
+  const targets = messages.filter((m) =>
+    selected.includes(m.messageEvent.position),
+  );
   return targets.length === 2
     ? targets
     : chats
@@ -505,14 +507,14 @@ function comparisonSummary(picks) {
     before && after && before !== after
       ? `<a href="${linkTo("configuration", { tab: "changes", compare: before, revision: after })}">Published revisions · ${before} → ${after} ↗</a>`
       : "";
-  return `<div class="pairedSummary">${duration(b.receipt.timestamp - a.receipt.timestamp)} between receipts · Serving at receipt unknown ${published}</div>`;
+  return `<div class="pairedSummary">${duration(b.messageEvent.timestamp - a.messageEvent.timestamp)} between message events · Serving at message event unknown ${published}</div>`;
 }
 function parallelThreads(trace, picks) {
   const { chats, messages } = trace;
   const panel = (chosen) => {
     const num = chosen.session,
       chat = chats[num - 1],
-      at = chosen.receipt.position;
+      at = chosen.messageEvent.position;
     const context = messages.flatMap((m, i) => {
       if (chats.length === 1 ? m !== chosen : m.session !== num) return [];
       return [messageMarkup(m, i, m === chosen)];
@@ -521,11 +523,11 @@ function parallelThreads(trace, picks) {
     const published = rev
       ? `<a href="${linkTo("configuration", { revision: rev })}">Published · revision ${rev}</a>`
       : "No publication found";
-    return `<section class="comparePanel" data-conversation="${num}" aria-label="Conversation ${num}, receipt ${at}">
+    return `<section class="comparePanel" data-conversation="${num}" aria-label="Conversation ${num}, message event ${at}">
       <div class="pairHeader">
         <div class="pairIdentity"><a href="${linkTo("investigate", { id: chat.id, event: at, eventRef: params.get("eventRef") })}">C${num} · ${escapeHTML(chat.id)} ↗</a>
          ${clientLink(clientOf(chat))}</div>
-        <div class="pairWhen">Receipt ${at} · ${stamp(chosen.receipt.timestamp, 3)} ${published}</div>
+        <div class="pairWhen">Message event ${at} · ${stamp(chosen.messageEvent.timestamp, 3)} ${published}</div>
       </div>${context.join("")}
         <button class="showTurns" type="button">Show hidden messages</button></section>`;
   };

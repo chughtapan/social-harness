@@ -1,4 +1,4 @@
-/** @file Shared navigation, record links and UTC ranges for the operator dashboard. */
+/** @file Shared navigation, links to stored events and UTC ranges for the operator dashboard. */
 const pages = {
   overview: { title: "Overview", icon: "table" },
   alerts: { title: "Alerts", icon: "alerts" },

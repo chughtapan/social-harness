@@ -1,4 +1,4 @@
-/** @file Routes shareable operator views and reads the records for the active selection. */
+/** @file Routes shareable operator views and reads the data for the active selection. */
 let controller,
   readerSnapshot,
   deployment = {},
@@ -137,7 +137,7 @@ function route() {
     params.has("id") || params.has("event") || view === "configuration";
   $("#live").disabled = paused;
   $(".live").title = paused
-    ? "Live refresh pauses while inspecting a record"
+    ? "Live refresh pauses while inspecting a selection"
     : "Refresh every 15 seconds";
   document.title = pages[view].title + " · Social Harness";
 }
@@ -187,7 +187,7 @@ async function render(refresh = false) {
     if (!refresh) main.textContent = "Loading…";
   }, 250);
   try {
-    // Selecting an event or shifting the clock keeps one inspected record stable until Refresh.
+    // Selecting an event or shifting the clock keeps the inspected selection stable until Refresh.
     const key =
       params.has("id") || (view === "alerts" && params.has("event"))
         ? JSON.stringify([

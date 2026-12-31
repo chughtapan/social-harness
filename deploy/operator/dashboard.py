@@ -181,7 +181,7 @@ def conversation(request):
         rows = db.execute(
             "SELECT * FROM events WHERE conversation_id=%s ORDER BY position", (key,)
         ).fetchall()
-        publications = history.at_receipts(db, key)
+        publications = history.at_message_events(db, key)
     if not rows:
         raise HTTPException(404, "Conversation not found.")
     return JSONResponse(

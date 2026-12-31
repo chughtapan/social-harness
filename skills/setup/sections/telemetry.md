@@ -76,8 +76,8 @@ to `events`. Include `pap_aliases` only when the `pap` adapter runs.
 
 Count `conversation.message-received` events. An allowed message also
 appears in `conversation.message-delivered`. In each conversation, look for
-`firewall.allowed` or `firewall.blocked` after the receipt and before
-the next receipt. If the check cannot finish, `sharness` records no firewall result.
+`firewall.allowed` or `firewall.blocked` after the message event
+and before the next message event. If the check cannot finish, `sharness` records no firewall result.
 See [Events](../../../docs/reference/events.mdx) for the fields.
 
 With a proxy, the PAP Server handles delivery. In shadow mode it delivers

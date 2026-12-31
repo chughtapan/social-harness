@@ -25,8 +25,8 @@ header nav a{white-space:nowrap}
 .noData,.files details{border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:8px 0}
 summary{cursor:pointer}
 pre{overflow-wrap:anywhere;white-space:pre-wrap;font:400 14px/1.5 ui-monospace,monospace;color:var(--light)}
-.paper .outcome{font:500 14px var(--font);color:var(--light)}
-.paper .outcome.blocked{font-weight:650;color:var(--gold)}
+.paper .firewallResult{font:500 14px var(--font);color:var(--light)}
+.paper .firewallResult.blocked{font-weight:650;color:var(--gold)}
 .paper .facts{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;font:400 14px/1.5 var(--font);margin-top:8px}
 .paper .facts dt{color:var(--muted)}
 .paper .facts dd{color:var(--light)}

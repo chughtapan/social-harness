@@ -14,7 +14,7 @@ const clockFields = [
 const readerFields = [
   "msg",
   "at",
-  "record",
+  "storedEvent",
   "origin",
   "panel",
   "timeline",
@@ -38,7 +38,7 @@ function readingState() {
   const expanded = !$("#timeGrid").hidden;
   return {
     msg: m?.dataset.m || null,
-    at: m?.dataset.receipt || null,
+    at: m?.dataset.messageEvent || null,
     find: $("#within").value,
     scale: tx.defaultMode === tx.mode ? null : tx.mode,
     begin: zoomed ? tx.left : null,

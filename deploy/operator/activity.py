@@ -10,9 +10,9 @@ MAX_CURSOR = 2**63 - 1
 END = 253402300799999
 
 # The same ID may be used again. Attribute the firewall result and delivery only up to
-# the next receipt. Inference identifies its exact delivery even when it arrives later.
+# the next message event. Inference identifies its exact delivery even when it arrives later.
 MESSAGES = SQL("""
-WITH receipts AS (
+WITH message_events AS (
   SELECT position AS pos, conversation_id AS id, occurred_at_ms AS ms,
          payload->'client' AS client, payload->'message' AS msg,
          payload#>>'{message,fields,norm}'='message'
@@ -35,7 +35,8 @@ WITH receipts AS (
 ), lifecycle AS (
   SELECT r.pos, r.id, r.ms, r.client, r.mid, r.uses, r.say, a.alert_ids,
          CASE WHEN r.msg->>'sender'='server' THEN 'server' ELSE 'client' END AS sender,
-         f.position AS decision, f.payload->>'type' AS result, f.payload->'feedback' AS feedback,
+         f.position AS firewall_event, f.payload->>'type' AS result,
+         f.payload->'feedback' AS feedback,
          d.position AS delivered, d.occurred_at_ms AS delivered_at,
          i.run,
          CASE WHEN r.say THEN i.types
@@ -48,7 +49,7 @@ WITH receipts AS (
          CASE WHEN NOT r.say AND length(r.msg#>>'{fields}')<=320
               THEN r.msg->'fields' END AS structured,
          CASE WHEN r.say THEN r.msg#>>'{fields,text}' ELSE r.msg#>>'{fields}' END AS body
-  FROM receipts r
+  FROM message_events r
   LEFT JOIN events f ON f.conversation_id=r.id AND f.payload->>'msgId'=r.mid
     AND f.payload->>'type' IN ('firewall.allowed','firewall.blocked')
     AND f.position>r.pos AND (r.following IS NULL OR f.position<r.following)
@@ -67,7 +68,7 @@ WITH receipts AS (
 )
 """)
 
-# The selected interval applies to receipt times. Later observations stay with their message.
+# The selected interval applies to message event times. Later observations stay with their message.
 SELECTION = MESSAGES + SQL("""
 , selected AS (
   SELECT *, CASE WHEN %(q)s='' OR length(body)<=180
@@ -145,7 +146,7 @@ FROM selected GROUP BY client ORDER BY received DESC, max(pos) DESC
 LIMIT %(limit)s OFFSET %(offset)s
 """)
 
-# One receipt can match multiple types. Count it once before expanding its types.
+# One message event can match multiple types. Count it once before expanding its types.
 TYPE_LIST = SELECTION + SQL("""
 , coverage AS (
   SELECT count(*) AS messages,
@@ -168,10 +169,11 @@ FROM coverage LEFT JOIN types ON true
 ORDER BY received DESC, norm, kind LIMIT %(limit)s OFFSET %(offset)s
 """)
 
-# Restrict an event drill-down to the stored records associated with matching receipts.
+# Restrict an event drill-down to the stored events linked to matching message events.
 LINKED = SELECTION + SQL("""
 , linked AS (
-  SELECT unnest(ARRAY[pos,decision,delivered,run] || alert_ids::bigint[]) AS position FROM selected
+  SELECT unnest(ARRAY[pos,firewall_event,delivered,run] || alert_ids::bigint[]) AS position
+  FROM selected
 )
 """)
 EVENT_LIST = SQL("""
