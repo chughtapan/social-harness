@@ -31,7 +31,7 @@ export interface FirewallRule {
   /** Fail the effect if the check cannot finish. The sender can retry. */
   check(
     message: ParsedMessage,
-    ctx: FirewallCtx,
+    context: FirewallContext,
   ): Effect.Effect<FirewallResult, unknown>;
 }
 
@@ -40,7 +40,7 @@ export interface FirewallRule {
  *
  * @category Firewall rules
  */
-export interface FirewallCtx {
+export interface FirewallContext {
   readonly client: AgentCard;
   /** The active instance of the message’s norm, if there is one. */
   readonly instance?: Instance;
