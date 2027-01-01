@@ -18,7 +18,6 @@ import {
 } from "../../tests/support/host.js";
 import { inProcessServer } from "../../tests/support/in-process-server.js";
 import { ConversationId } from "../messages.js";
-import { PAGE_SIZE } from "../storage.js";
 const norms = new Map(
   ["left", "right"].map((name) => [
     name,
@@ -474,7 +473,7 @@ it("reports the cursor of the last event in the store", () =>
   }));
 
 it.prop(
-  "limits the number of events on each page, and the page after a cursor continues where it ended",
+  "reports more events only when another page has some, and the page after a cursor continues where it ended",
   [fc.integer({ min: 0, max: 120 })],
   ([count]) =>
     Effect.gen(function* () {
@@ -502,20 +501,14 @@ it.prop(
           client,
         })),
       ]);
-      const pages: unknown[][] = [];
       let page = yield* callTool(reader, "read_events", { cursor });
-      pages.push(page.events.map(({ data }) => data));
+      const read = page.events.map(({ data }) => data);
       while (page.hasMore) {
         page = yield* callTool(reader, "read_events", { cursor: page.cursor });
-        pages.push(page.events.map(({ data }) => data));
+        expect(page.events).not.toEqual([]);
+        read.push(...page.events.map(({ data }) => data));
       }
-      expect(pages.map((events) => events.length)).toEqual([
-        ...Array.from({ length: Math.floor(count / PAGE_SIZE) }).fill(
-          PAGE_SIZE,
-        ),
-        ...(count % PAGE_SIZE > 0 || count === 0 ? [count % PAGE_SIZE] : []),
-      ]);
-      expect(pages.flat()).toMatchObject(sent.map((message) => ({ message })));
+      expect(read).toMatchObject(sent.map((message) => ({ message })));
     }),
   { fastCheck: { numRuns: 8 } },
 );

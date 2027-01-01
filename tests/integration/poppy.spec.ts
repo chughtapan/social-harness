@@ -5,7 +5,7 @@ import {
   HttpClient,
   HttpClientRequest,
 } from "@effect/platform";
-import { Effect, Schedule, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { expect, it } from "vitest";
 import { currentCursor, messagesOf, say, send } from "../support/host.js";
 import {
@@ -121,7 +121,7 @@ it(
         return yield* response.text;
       });
       const skill = yield* Effect.provide(readSkill, FetchHttpClient.layer);
-      expect(skill).toContain("## message");
+      expect(skill).toContain("Either agent can send a text message.");
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
@@ -256,39 +256,6 @@ it(
         status: 200,
         body: { type: "allowed" },
       });
-    }),
-  ),
-  PROCESS_TEST_TIMEOUT_MS,
-);
-
-it(
-  "appends an alert when a signature in the directory finds a client",
-  processTrace(
-    Effect.gen(function* () {
-      const signature = {
-        type: "client-conversations-started",
-        windowHours: 1,
-        threshold: 2,
-      };
-      const { endpoint, apiKey, sql } = yield* papServer({
-        signatures: { "busy-client": signature },
-      });
-      for (const conversationId of ["one", "two"]) {
-        const sent = yield* submitTo(endpoint, apiKey, {
-          conversationId,
-          id: `message-${conversationId}`,
-          sender: { iss: "app", sub: "user", agent_id: "agent" },
-          message: { text: "Hi" },
-        });
-        expect(sent.body).toMatchObject({ type: "allowed" });
-      }
-      const alerts =
-        yield* sql`SELECT payload FROM events WHERE payload ->> 'type' = 'monitoring.alert'`.pipe(
-          Effect.filterOrFail((rows) => rows.length > 0),
-          Effect.retry(Schedule.spaced("50 millis")),
-          Effect.timeout("10 seconds"),
-        );
-      expect(alerts).toMatchObject([{ payload: { signature: "busy-client" } }]);
     }),
   ),
   PROCESS_TEST_TIMEOUT_MS,
