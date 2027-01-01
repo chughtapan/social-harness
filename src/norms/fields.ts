@@ -13,9 +13,11 @@ const TIME_PATTERN = new RegExp(`^${TIME}$`, "u");
 
 const DATE_TIME_PATTERN = new RegExp(`^${DATE}T${TIME}$`, "u");
 
+/** ISO 8601 allows a decimal fraction only in the last component, after a point or a comma. */
+const LAST_FRACTION_PATTERN = /[.,]\d+(?=[A-Z]$)/u;
 const LAST_COMPONENT_PATTERN = /\d[A-Z]$/u;
 const DURATION_DATE_PATTERN = /^P(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$/u;
-const DURATION_TIME_PATTERN = /^(\d+H)?(\d+M)?(\d+(\.\d+)?S)?$/u;
+const DURATION_TIME_PATTERN = /^(\d+H)?(\d+M)?(\d+S)?$/u;
 
 /**
  * String fields support RFC 3339 dates, times and date-times and ISO 8601
@@ -83,11 +85,12 @@ function isDate(text: string): boolean {
 }
 
 function isDuration(text: string): boolean {
+  const whole = text.replace(LAST_FRACTION_PATTERN, "");
   // This refuses `P` and `P1DT`, which the patterns of the two parts accept.
-  if (!LAST_COMPONENT_PATTERN.test(text)) {
+  if (!LAST_COMPONENT_PATTERN.test(whole)) {
     return false;
   }
-  const [datePart = "", timePart] = text.split(/T(.*)/su);
+  const [datePart = "", timePart] = whole.split(/T(.*)/su);
   if (!DURATION_DATE_PATTERN.test(datePart)) {
     return false;
   }

@@ -482,9 +482,12 @@ const formats: Readonly<
   ],
   duration: [
     fc
-      .tuple(fc.nat(), fc.constantFrom("P#D", "PT#M", "P#W", "P1DT#H"))
+      .tuple(
+        fc.nat(),
+        fc.constantFrom("P#D", "PT#M", "P#W", "P1DT#H", "P#.5D", "PT1H#,5M"),
+      )
       .map(([count, form]) => form.replace("#", String(count))),
-    ["30M", "P", "PT", "P1DT", "PT1D"],
+    ["30M", "P", "PT", "P1DT", "PT1D", "PT1.5H30M", "PT.5H"],
   ],
 };
 
