@@ -118,17 +118,8 @@ const wellFormedString = Schema.String.pipe(
   }),
 );
 
-/** The largest size of a message's text, measured in bytes of its JSON encoding. */
-const MAXIMUM_TEXT_BYTES = 32_768;
-
-const messageText = wellFormedString.pipe(
-  Schema.filter(
-    (text) => Buffer.byteLength(JSON.stringify(text)) <= MAXIMUM_TEXT_BYTES,
-  ),
-);
-
 const messageContent = Schema.Struct({
-  text: Schema.optional(messageText),
+  text: Schema.optional(wellFormedString),
   data: Schema.optional(MessageFields),
 });
 
