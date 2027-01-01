@@ -1,5 +1,5 @@
 /** @file Links activity totals, time buckets and recent exchanges to the recorded messages. */
-const indicators = [
+const INDICATORS = [
   ["Conversations", "conversations", "investigate"],
   ["Messages received", "received", "investigate", { group: "messages" }],
   [
@@ -10,7 +10,7 @@ const indicators = [
   ],
   ["Alerts", "alerts", "alerts"],
 ];
-const breakdown = [
+const BREAKDOWN = [
   ["Client Agents", "clients", "investigate", { group: "clients" }],
   [
     "Delivered",
@@ -32,7 +32,7 @@ const breakdown = [
   ],
 ];
 function counters(items, data, before, previous) {
-  const temporal = pickParams(rangeFields);
+  const temporal = pickParams(RANGE_FIELDS);
   return `<div class="counters">${items
     .map(([label, key, page, filter]) => {
       const url = (range) => linkTo(page, { ...range, ...filter });
@@ -94,8 +94,9 @@ function bucketText(b) {
 }
 function histogram(data) {
   const values = timelineBuckets(data);
-  if (!values.length || !data.bins)
+  if (!values.length || !data.bins) {
     return '<p class="noData">No messages or alerts in this interval.</p>';
+  }
   const max = Math.max(1, ...values.map((b) => b.client + b.server));
   const span = data.scale.high - data.scale.low;
   const legend = [
@@ -129,10 +130,10 @@ function histogram(data) {
 function connectHistogram(data) {
   const bars = $(".bars");
   if (!bars) return;
-  const values = timelineBuckets(data),
-    keys = [...bars.children],
-    hint = $("#slice"),
-    base = hint.innerHTML;
+  const values = timelineBuckets(data);
+  const keys = [...bars.children];
+  const hint = $("#slice");
+  const base = hint.innerHTML;
   let start = null;
   const index = (x) =>
     limit(
@@ -144,16 +145,18 @@ function connectHistogram(data) {
       values.length - 1,
     );
   const paint = (i) => {
-    const from = Math.min(start ?? i, i),
-      to = Math.max(start ?? i, i);
+    const from = Math.min(start ?? i, i);
+    const to = Math.max(start ?? i, i);
     keys.forEach((el, j) =>
       el.classList.toggle("hovered", j >= from && j <= to),
     );
-    if (i < 0) hint.innerHTML = base;
-    else if (from === to) hint.textContent = bucketText(values[i]);
-    else
-      hint.innerHTML =
-        stamp(values[from].start) + " – " + stamp(values[to].end - 1);
+    if (i < 0) {
+      hint.innerHTML = base;
+    } else if (from === to) {
+      hint.textContent = bucketText(values[i]);
+    } else {
+      hint.innerHTML = `${stamp(values[from].start)} – ${stamp(values[to].end - 1)}`;
+    }
   };
   const select = (i) =>
     go(
@@ -206,7 +209,7 @@ function recentMessages(rows) {
     rows
       .map((r) => {
         const url = messageResults({
-          ...pickParams(rangeFields),
+          ...pickParams(RANGE_FIELDS),
           id: r.id,
           event: r.event,
         });
@@ -221,18 +224,18 @@ function overview(data, before, previous) {
   return (
     heading(
       "Overview",
-      data.latest ? "Last activity " + stamp(data.latest) : "",
+      data.latest ? `Last activity ${stamp(data.latest)}` : "",
       rangePicker(),
     ) +
     comparePeriod(before, previous) +
-    counters(indicators, data, before, previous) +
-    `<details class="breakdown"><summary>${icon("down")} Activity details</summary>${counters(breakdown, data, before, previous)}<a class="quietLink" href="${linkTo("investigate", { ...pickParams(rangeFields), group: "types" })}">Message types ${icon("arrow")}</a></details>` +
+    counters(INDICATORS, data, before, previous) +
+    `<details class="breakdown"><summary>${icon("down")} Activity details</summary>${counters(BREAKDOWN, data, before, previous)}<a class="quietLink" href="${linkTo("investigate", { ...pickParams(RANGE_FIELDS), group: "types" })}">Message types ${icon("arrow")}</a></details>` +
     (!data.bins
       ? `<p class="noData">No messages or alerts recorded in this interval. ${params.has("period") || params.has("start") ? '<a href="#overview">Show all time</a>' : ""}</p>`
       : histogram(data) +
-        `<div class="overviewGrid"><section>${sectionTitle("Recent alerts", linkTo("alerts", pickParams(rangeFields)), "All alerts")}
+        `<div class="overviewGrid"><section>${sectionTitle("Recent alerts", linkTo("alerts", pickParams(RANGE_FIELDS)), "All alerts")}
      ${data.raised.length ? data.raised.map(alertPreview).join("") : '<p class="noData">No alerts recorded in this interval.</p>'}</section>
-     <section>${sectionTitle("Latest messages", messageResults(pickParams(rangeFields)), "All messages")}
+     <section>${sectionTitle("Latest messages", messageResults(pickParams(RANGE_FIELDS)), "All messages")}
     ${recentMessages(data.recent)}</section></div>`)
   );
 }

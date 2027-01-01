@@ -186,11 +186,11 @@ export type StoredEvent<T extends keyof EventTypes> = EventTypes[T] &
  * @category Event store
  */
 export interface Page<T, E = BaseEvent> {
-  entries: readonly T[];
+  readonly entries: readonly T[];
   /** Where the next read resumes, even if this page is empty. */
-  cursor: Cursor<E>;
+  readonly cursor: Cursor<E>;
   /** Whether another matching event is available after this page. */
-  hasMore: boolean;
+  readonly hasMore: boolean;
 }
 
 /**

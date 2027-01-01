@@ -243,7 +243,7 @@ const managementApp = Effect.fn("managementApp")(function* <R>(
 ) {
   const run = yield* FiberSet.makeRuntimePromise<R | SqlClient.SqlClient>();
   const app = express();
-  const expected = Buffer.from("Bearer " + Redacted.value(key));
+  const expected = Buffer.from(`Bearer ${Redacted.value(key)}`);
   app.use((request, response, next) => {
     response.set("Cache-Control", "no-store");
     const auth = Buffer.from(request.headers.authorization ?? "");

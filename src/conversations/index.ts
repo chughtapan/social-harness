@@ -427,7 +427,7 @@ const readEvents = Effect.fn("readEvents")(function* (
     } while (page.hasMore);
   });
   yield* collect(lastCursor);
-  if (!entries.length && wait) {
+  if (entries.length === 0 && wait) {
     const waiting = store.subscribe({ filter, cursor: scanned }).pipe(
       Stream.filter((event) => eventsFor(reader, event).length > 0),
       Stream.runHead,

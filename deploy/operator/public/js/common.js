@@ -1,7 +1,7 @@
 /** @file Formats text, icons and links shared by the operator views. */
 const $ = (selector) => document.querySelector(selector);
 const pad = (n) => String(n).padStart(2, "0");
-const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const escapeHTML = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -21,7 +21,7 @@ function formatText(text, q) {
     for (const item of text.matchAll(terms(q))) {
       chunks.push(
         escapeHTML(text.slice(start, item.index)),
-        "<mark>" + escapeHTML(item[0]) + "</mark>",
+        `<mark>${escapeHTML(item[0])}</mark>`,
       );
       start = item.index + item[0].length;
     }
@@ -32,19 +32,19 @@ function formatText(text, q) {
 }
 function presentMessage(html) {
   // Preserve the original characters for exact text and copying, while rendering emphasis.
-  const hidden = (s) => '<span class="sourceDelimiter">' + s + "</span>";
+  const hidden = (s) => `<span class="sourceDelimiter">${s}</span>`;
   return html
     .replace(
       /\*\*([^*\n]+?)\*\*/g,
-      (_, s) => hidden("**") + "<strong>" + s + "</strong>" + hidden("**"),
+      (_, s) => `${hidden("**")}<strong>${s}</strong>${hidden("**")}`,
     )
     .replace(
       /\x60([^\x60\n]+?)\x60/g,
-      (_, s) => hidden("&#96;") + "<code>" + s + "</code>" + hidden("&#96;"),
+      (_, s) => `${hidden("&#96;")}<code>${s}</code>${hidden("&#96;")}`,
     );
 }
 
-const icons = {
+const ICONS = {
   find: "M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0",
   pulse: "M2 12h5l3-9 4 18 3-9h5",
   arrow: "M5 12h14m-6-6 6 6-6 6",
@@ -64,15 +64,22 @@ const icons = {
   down: "M5 9l7 7 7-7",
 };
 const icon = (n) =>
-  `<svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`;
-let view, params;
+  `<svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[n]}"/></svg>`;
+let view;
+let params;
+function editQuery(query, edits) {
+  for (const [key, val] of Object.entries(edits)) {
+    if (val === null || val === -1 || val === "") {
+      query.delete(key);
+    } else {
+      query.set(key, val);
+    }
+  }
+}
 function path(page, edits = {}, initial = params) {
   const q = new URLSearchParams(initial);
-  for (const [key, val] of Object.entries(edits)) {
-    if (val === null || val === -1 || val === "") q.delete(key);
-    else q.set(key, val);
-  }
-  return "#" + page + (q.size ? "?" + q : "");
+  editQuery(q, edits);
+  return `#${page}${q.size ? `?${q}` : ""}`;
 }
 
 // Preserve whole words in previews. Only escaped text is inserted into markup.
@@ -80,7 +87,5 @@ function excerpt(text, max = 155) {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return escapeHTML(clean);
   const end = clean.lastIndexOf(" ", max);
-  return escapeHTML(
-    (end > 0 ? clean.slice(0, end) : clean.split(" ")[0]) + "…",
-  );
+  return escapeHTML(`${end > 0 ? clean.slice(0, end) : clean.split(" ")[0]}…`);
 }

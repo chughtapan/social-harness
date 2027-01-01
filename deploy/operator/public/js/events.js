@@ -51,7 +51,7 @@ function messageIndex(messages) {
   });
   return index;
 }
-const eventNames = {
+const EVENT_NAMES = {
   "conversation.started": "Started",
   "conversation.closed": "Closed",
   "conversation.message-received": "Received",
@@ -62,8 +62,8 @@ const eventNames = {
   "monitoring.alert": "Alert",
 };
 function eventName(event) {
-  return Object.hasOwn(eventNames, event.type)
-    ? eventNames[event.type]
+  return Object.hasOwn(EVENT_NAMES, event.type)
+    ? EVENT_NAMES[event.type]
     : event.type;
 }
 
@@ -102,7 +102,7 @@ function selectedTime(item) {
 
 function syncEvents(m) {
   if (params.get("panel") !== "events") return;
-  const key = tx.applied + "|" + m;
+  const key = `${tx.applied}|${m}`;
   if (tx.listKey === key) return;
   tx.listKey = key;
   const list = $("#eventList");
@@ -120,8 +120,9 @@ function syncEvents(m) {
       return;
     }
   }
-  if (!visible.some((r) => r.e.position === params.get("origin")))
+  if (!visible.some((r) => r.e.position === params.get("origin"))) {
     params.delete("origin");
+  }
   list.hidden = false;
   list.innerHTML = eventLog(
     { ...tx.trace, events: visible.map((r) => r.e) },
@@ -148,7 +149,7 @@ function drawEventTrack(width) {
   }
   const shown = groups.reduce((n, g) => n + g.length, 0);
   $("#eventCount").textContent =
-    shown === visible.length ? countText(shown) : shown + "/" + visible.length;
+    shown === visible.length ? countText(shown) : `${shown}/${visible.length}`;
   tx.eventGroups = groups;
   fitTrackCounts(marks, groups, width);
   marks.innerHTML = groups
@@ -161,8 +162,8 @@ function drawEventTrack(width) {
       const count = group.length;
       const label =
         count > 1
-          ? countText(count) + " events"
-          : name + (item ? " · M" + item.m : "") + " · " + time + " UTC";
+          ? `${countText(count)} events`
+          : `${name + (item ? ` · M${item.m}` : "")} · ${time} UTC`;
       const next = groups[i + 1];
       const spaceAfter = ((next ? x(next[0]) : 1) - at) * width;
       const spaceBefore = (at - (i ? x(groups[i - 1][0]) : 0)) * width;
@@ -175,7 +176,7 @@ function drawEventTrack(width) {
           e.type === "monitoring.alert" || e.type === "firewall.blocked",
       );
       const tone = hot ? "notable" : count === 1 ? item?.role || "" : "";
-      return `<button type="button" class="eventMark ${tone}" data-group="${i}" style="--x:${pc(at)}" tabindex="${i === 0 ? 0 : -1}" title="${escapeHTML(label)}" aria-label="${escapeHTML(label)}" ${cursor ? 'aria-current="location"' : ""}><i>${count > 1 ? count : ""}</i>${caption ? `<span class="${spaceAfter > 148 ? "right" : "left"}">${item ? "M" + item.m + " · " : ""}${escapeHTML(name)}</span>` : ""}</button>`;
+      return `<button type="button" class="eventMark ${tone}" data-group="${i}" style="--x:${pc(at)}" tabindex="${i === 0 ? 0 : -1}" title="${escapeHTML(label)}" aria-label="${escapeHTML(label)}" ${cursor ? 'aria-current="location"' : ""}><i>${count > 1 ? count : ""}</i>${caption ? `<span class="${spaceAfter > 148 ? "right" : "left"}">${item ? `M${item.m} · ` : ""}${escapeHTML(name)}</span>` : ""}</button>`;
     })
     .join("");
 }
@@ -186,7 +187,7 @@ function eventChoices(control, group) {
   const currentIndex = ordered.findIndex(({ e }) => e.position === selected);
   const choices = ordered.map(
     ({ e, item }, i) =>
-      `<button type="button" data-event="${escapeHTML(e.position)}" tabindex="${i === Math.max(0, currentIndex) ? 0 : -1}" ${i === currentIndex ? 'aria-current="location"' : ""}><b>${item ? "M" + item.m + " · " : ""}${escapeHTML(eventName(e))}</b>${shortTime(e.timestamp, 3)}</button>`,
+      `<button type="button" data-event="${escapeHTML(e.position)}" tabindex="${i === Math.max(0, currentIndex) ? 0 : -1}" ${i === currentIndex ? 'aria-current="location"' : ""}><b>${item ? `M${item.m} · ` : ""}${escapeHTML(eventName(e))}</b>${shortTime(e.timestamp, 3)}</button>`,
   );
   pop(
     "txList",
@@ -241,8 +242,9 @@ function eventLog({ events, messages, chats, index }, selected) {
   const visible = only
     ? events.filter((e) => index.get(e.position) === selected)
     : events;
-  if (!visible.length)
+  if (!visible.length) {
     return '<p class="noData">No events in these tracks.</p>';
+  }
   const origin =
     visible.find((e) => e.position === params.get("origin")) || visible[0];
   const low = visible.reduce((min, e) => Math.min(min, e.timestamp), Infinity);
@@ -252,7 +254,7 @@ function eventLog({ events, messages, chats, index }, selected) {
   );
   const locationOf = (e) => (e.timestamp - low) / Math.max(high - low, 1);
   const ref = locationOf(origin);
-  const label = "event " + escapeHTML(origin.position);
+  const label = `event ${escapeHTML(origin.position)}`;
   const selection = {
     msg: selected || null,
     at: selectedItem?.receipt.position || null,
@@ -262,15 +264,15 @@ function eventLog({ events, messages, chats, index }, selected) {
       ? ""
       : `<a data-clock class="resetClock" href="${path(view, { ...selection, origin: null })}">Reset</a>`;
   const scope = selectedItem
-    ? `<a data-clock class="eventScope" href="${path(view, { ...selection, only: only ? null : "message", origin: null })}">${only ? "Show all" : "M" + selected + " only"}</a>`
+    ? `<a data-clock class="eventScope" href="${path(view, { ...selection, only: only ? null : "message", origin: null })}">${only ? "Show all" : `M${selected} only`}</a>`
     : "";
   const warning = visible.some(
     (e, i) => i > 0 && e.timestamp < visible[i - 1].timestamp,
   );
   const rows = visible
     .map((e) => {
-      const m = index.get(e.position),
-        item = messages[m - 1];
+      const m = index.get(e.position);
+      const item = messages[m - 1];
       const link = path(view, {
         record: e.position,
         msg: m || null,

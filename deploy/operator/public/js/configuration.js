@@ -3,8 +3,8 @@ function configNav(config) {
   const tab = params.get("tab") || "files";
   const views = [
     ["files", "Files"],
-    ["changes", "Changes · " + config.changes.length],
-    ["history", "History · " + config.history.length],
+    ["changes", `Changes · ${config.changes.length}`],
+    ["history", `History · ${config.history.length}`],
   ];
   return `<div class="tabs">
   ${views.map(([key, label]) => `<a href="${path(view, { tab: key, file: null })}" ${tab === key ? 'aria-current="page"' : ""}>${label}</a>`).join("")}
@@ -39,8 +39,8 @@ function signatureFile(file) {
     return "";
   }
   if (!signature?.type) return "";
-  const key = file.name.replace(/\.json$/, ""),
-    type = signature.messageType;
+  const key = file.name.replace(/\.json$/, "");
+  const type = signature.messageType;
   const messages = type
     ? `<a href="${messageResults(typeFilter(type))}">Messages of this type ↗</a>`
     : "";
@@ -58,7 +58,7 @@ function configFiles(config) {
     config[folder].map((file) => ({
       ...file,
       folder,
-      path: folder + "/" + file.name,
+      path: `${folder}/${file.name}`,
     })),
   );
   const selected = params.get("file") || files[0]?.path;
@@ -86,8 +86,9 @@ function configFiles(config) {
   return `<div class="fileBrowser"><aside>${tree}</aside><section class="fileSource">${source}</section></div>`;
 }
 function changes(config) {
-  if (!config.changes.length)
+  if (!config.changes.length) {
     return '<p class="noData">No changes between the selected revisions.</p>';
+  }
   return config.changes
     .map(({ name, status, lines }) => {
       const markup = lines
@@ -108,7 +109,7 @@ function changes(config) {
 }
 function revisionControls(config, compare) {
   const { history, selected } = config;
-  const options = history.map((r) => [r.revision, "Revision " + r.revision]);
+  const options = history.map((r) => [r.revision, `Revision ${r.revision}`]);
   const selection = history.find((r) => r.revision === selected);
   const serving = deployment.serving;
   const current =
@@ -136,7 +137,7 @@ function reloadNotice(message) {
   if (!message) return "";
   const reason = message.split(/: |\n/, 1)[0];
   const summary =
-    reason && reason.length <= 100 ? " · " + escapeHTML(reason) : "";
+    reason && reason.length <= 100 ? ` · ${escapeHTML(reason)}` : "";
   return `<details class="source reloadNotice"><summary><strong>Update failed</strong>${summary}</summary><pre>${escapeHTML(message)}</pre></details>`;
 }
 function configuration(config) {
@@ -144,13 +145,13 @@ function configuration(config) {
   const { mode, revision, serving, reloadFailure: reload } = deployment;
   const revisionState =
     revision && String(revision) === String(serving)
-      ? "Published and serving revision " + escapeHTML(revision)
+      ? `Published and serving revision ${escapeHTML(revision)}`
       : [
           revision
-            ? "Published revision " + escapeHTML(revision)
+            ? `Published revision ${escapeHTML(revision)}`
             : "Published revision unknown",
           serving
-            ? "Serving revision " + escapeHTML(serving)
+            ? `Serving revision ${escapeHTML(serving)}`
             : "Serving status unavailable",
         ].join(" · ");
   const headingLine = heading(
@@ -161,12 +162,13 @@ function configuration(config) {
     ].join(" · "),
   );
   const failure = reloadNotice(reload);
-  if (!config.selected)
+  if (!config.selected) {
     return (
       headingLine +
       failure +
       '<p class="noData">No published configuration available.</p>'
     );
+  }
   const content =
     tab === "history"
       ? configHistory(config)
@@ -201,7 +203,7 @@ function telemetry(data) {
   };
   const spans = data.spans.filter((s) => match(s.name, q));
   const measurements = data.measurements.filter((m) =>
-    match(m.name + " " + m.unit, q),
+    match(`${m.name} ${m.unit}`, q),
   );
   const sort = params.get("sort") || "meanMs";
   if (sort === "name") spans.sort((a, b) => a.name.localeCompare(b.name));
@@ -215,7 +217,7 @@ function telemetry(data) {
     ["name", "Name"],
   ];
   const latest = lastReceived
-    ? "Last received " + stamp(lastReceived)
+    ? `Last received ${stamp(lastReceived)}`
     : "No data received";
   return (
     heading("Telemetry", latest) +

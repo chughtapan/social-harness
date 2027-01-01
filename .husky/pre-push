@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
+# Typechecks the projects a push affects.
 set -e
 
 pnpm exec nx affected -t typecheck

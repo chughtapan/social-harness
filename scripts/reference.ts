@@ -124,9 +124,8 @@ function publish(
   schemas: Map<ts.Type, ts.Symbol>,
 ) {
   const declarations = [];
-  for (const file of context.program
-    .getRootFileNames()
-    .toSorted(Order.string)) {
+  const files = context.program.getRootFileNames().toSorted(Order.string);
+  for (const file of files) {
     const statements = context.program.getSourceFile(file)?.statements ?? [];
     for (const node of statements) {
       const tag = ts

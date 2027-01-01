@@ -1,6 +1,6 @@
 /** @file Raises an alert when a group starts meeting all the signature’s conditions. */
 
-import { type Array as Arr, Number as Num, Schema } from "effect";
+import { type Array as Arrays, Number as Numbers, Schema } from "effect";
 import { isDeepStrictEqual } from "node:util";
 import type { MonitoringAggregate } from "./aggregates.js";
 import type {
@@ -29,7 +29,7 @@ export interface MonitoringSignature {
 
 /** All conditions must hold at the same event to raise an alert. */
 export type MonitoringConditions =
-  Arr.NonEmptyReadonlyArray<MonitoringCondition>;
+  Arrays.NonEmptyReadonlyArray<MonitoringCondition>;
 
 interface MonitoringCondition {
   readonly name: string;
@@ -163,6 +163,6 @@ function describe(
   { name, aggregate, threshold }: MonitoringCondition,
   timestamp: number,
 ) {
-  const value = Num.round(aggregate.valueAt(timestamp), 1);
-  return `The ${name} is ${value}, and its threshold is ${Num.round(threshold, 1)}.`;
+  const value = Numbers.round(aggregate.valueAt(timestamp), 1);
+  return `The ${name} is ${value}, and its threshold is ${Numbers.round(threshold, 1)}.`;
 }

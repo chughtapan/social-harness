@@ -1,7 +1,7 @@
 /** @file Reads deployment rules and tracks the state each rule needs to check messages. */
 
 import {
-  Array as Arr,
+  Array as Arrays,
   Duration,
   Effect,
   Order,
@@ -284,7 +284,7 @@ export const readRuleFiles = Effect.fnUntraced(function* (
     }
     rules.push([RuleName.make(name), ruleType]);
   }
-  const files: RuleFiles = new Map(Arr.sort(rules, byPriority));
+  const files: RuleFiles = new Map(Arrays.sort(rules, byPriority));
   return files;
 });
 
