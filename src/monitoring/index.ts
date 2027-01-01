@@ -69,12 +69,6 @@ export const monitoringEventSchemas = {
   ),
 };
 
-/** Monitoring shares one inference configuration across all signatures. */
-export interface MonitoringConfig {
-  readonly signatures: SignatureConfig;
-  readonly typeInference?: TypeInferenceConfig;
-}
-
 /** Records an alert each time a signature raises one. */
 export interface Monitoring {
   /** Waits until monitoring stops, which happens only if it fails. */
@@ -113,6 +107,12 @@ export const monitoringConfig = Effect.fn("monitoringConfig")(function* (
   };
   return config;
 });
+
+/** Monitoring shares one inference configuration across all signatures. */
+interface MonitoringConfig {
+  readonly signatures: SignatureConfig;
+  readonly typeInference?: TypeInferenceConfig;
+}
 
 /** Monitoring runs until the layer's scope closes. */
 export function monitoringLayer(
