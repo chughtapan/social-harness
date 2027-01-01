@@ -31,7 +31,7 @@ const decodeFailure = Schema.decodeUnknown(
   Schema.Struct({ error: Schema.NonEmptyString }),
 );
 
-const norm = (name: string) => `(norm ${name})
+const norm = (name: string) => `(norm ${name} :description "Send one ${name}.")
 (message ask :sender client (effect (start-instance) (end-instance)))`;
 
 const pingFiles = { "norms/ping.lisp": norm("ping") };
@@ -97,7 +97,7 @@ it(
       const skill = yield* callTool(client, "read_skill", {
         uri: "skill://norms/SKILL.md",
       });
-      expect(skill.text).toContain("## ping");
+      expect(skill.text).toContain("Send one ping.");
       const message = { norm: "ping", type: "ask" };
       yield* send(client, { conversationId, message });
       expect([...(yield* next)]).toMatchObject([
@@ -214,8 +214,8 @@ it(
       const skill = yield* callTool(client, "read_skill", {
         uri: "skill://norms/SKILL.md",
       });
-      expect(skill.text).toContain("## ping");
-      expect(skill.text).not.toContain("## first");
+      expect(skill.text).toContain("Send one ping.");
+      expect(skill.text).not.toContain("Send one first.");
     }).pipe(Effect.provide(FetchHttpClient.layer)),
   ),
   PROCESS_TEST_TIMEOUT_MS,

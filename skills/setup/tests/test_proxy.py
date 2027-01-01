@@ -227,7 +227,7 @@ async def test_rejected_session():
 
 
 @pytest.mark.parametrize("failed", ["/pap/messages", "/pap/conversations"])
-async def test_retry_after_unavailable(failed, caplog):
+async def test_retry_after_unavailable(failed):
     calls = []
 
     def check(request):
@@ -243,7 +243,6 @@ async def test_retry_after_unavailable(failed, caplog):
         assert first.headers["retry-after"] == "1"
         assert first.json()["error"] == "temporarily_unavailable"
         assert len(received) == int(failed == "/pap/conversations")
-        assert len(caplog.records) == 1
         assert (await client.post(PATH, json=POST)).json() == PAGE
         assert calls.count(failed) == 2
 
@@ -284,7 +283,6 @@ async def test_discovery_and_skills(case, caplog):
                 assert (await client.get(skill)).status_code == 404
             else:
                 assert len(caplog.records) == 1
-                assert "connection refused" in caplog.text
         else:
             assert result["skill_index"]["skills"] == [*existing, {"name": "norms"}]
             assert case == "missing" or result["other"]

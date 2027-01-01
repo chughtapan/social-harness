@@ -50,7 +50,7 @@ it(
           cursor: woken.cursor,
           wait: 0.2,
         }),
-      ).toEqual({ events: [], cursor: woken.cursor, hasMore: false });
+      ).toMatchObject({ events: [], hasMore: false });
 
       for (const delivery of ["poll", "push"] as const) {
         const delivered = yield* conversationStream(

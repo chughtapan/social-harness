@@ -113,7 +113,7 @@ it(
         [{ data: REQUEST }, { data: pick(OTHER_SLOT) }, { data: chosen }],
       );
       expect(skills[0]).toBe("skill norms");
-      expect(skills[1]).toContain("## booking");
+      expect(skills[1]).toContain("The client asks for a meeting");
 
       const checked = yield* checkedBy(sharness, 6);
       expect(checked).toMatchObject([

@@ -130,11 +130,9 @@ type Environment = Readonly<Record<string, string>>;
 
 /**
  * Starts the PAP integration against an empty database on its own loopback
- * port, with each of `signatures` and the text of each of `norms` in its
- * directory under its name.
+ * port, with the text of each of `norms` in its directory under its name.
  */
 export const papServer = Effect.fn("papServer")(function* ({
-  signatures = {},
   norms = {},
 }: PapDirectory = {}) {
   const filesystem = yield* FileSystem.FileSystem;
@@ -143,11 +141,6 @@ export const papServer = Effect.fn("papServer")(function* ({
   const endpoint = new URL(`http://${LOOPBACK_HOST}:${port}/pap/messages`);
   const database = yield* openTestDatabase();
   const apiKey = "pap-integration-test";
-  yield* filesystem.makeDirectory(join(directory, "signatures"));
-  for (const [name, signature] of Object.entries(signatures)) {
-    const path = join(directory, "signatures", `${name}.json`);
-    yield* filesystem.writeFileString(path, JSON.stringify(signature));
-  }
   yield* filesystem.makeDirectory(join(directory, "norms"));
   for (const [name, norm] of Object.entries(norms)) {
     const path = join(directory, "norms", `${name}.lisp`);
@@ -167,7 +160,6 @@ export const papServer = Effect.fn("papServer")(function* ({
 
 /** What a test puts in the directory of a PAP integration, each file by its name. */
 interface PapDirectory {
-  readonly signatures?: Readonly<Record<string, object>>;
   /** The text of each norm file. */
   readonly norms?: Readonly<Record<string, string>>;
 }

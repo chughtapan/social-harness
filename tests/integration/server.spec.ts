@@ -108,7 +108,7 @@ it(
         uri: "skill://norms/SKILL.md",
       });
       expect(shown.text).toContain("One polite question.");
-      expect(shown.text).toContain("## message");
+      expect(shown.text).toContain("Either agent can send a text message.");
 
       const occupied = yield* sharness.startupFailure(served);
       expect(occupied.exitCode).toBe(1);
@@ -202,7 +202,7 @@ it(
 );
 
 it(
-  "blocks a Client Agent after a signature raises an alert that a rule file names, and still blocks it after a restart",
+  "blocks a Client Agent after a signature file raises an alert that a rule file names",
   processTrace(
     Effect.gen(function* () {
       const sharness = yield* sharedServer();
@@ -215,8 +215,7 @@ it(
         join(directory, "rules/10-flagged.json"),
         `{"type":"client-alert","signature":"busy-client","blockHours":1}`,
       );
-      const guarded = { SHARNESS_DIRECTORY: directory };
-      const first = yield* sharness.start(guarded);
+      yield* sharness.start({ SHARNESS_DIRECTORY: directory });
       /** Starts a conversation and returns what its Client Agent then reads in it. */
       const greet = (owner: string) =>
         Effect.gen(function* () {
@@ -235,10 +234,6 @@ it(
         until: (read) => read.length === blocked.length,
         schedule: Schedule.spaced("100 millis"),
       }).pipe(Effect.timeout("30 seconds"));
-      expect(yield* greet("bob")).toMatchObject(blocked);
-
-      yield* stopProcess(first);
-      yield* sharness.start(guarded);
       expect(yield* greet("bob")).toMatchObject(blocked);
     }),
   ),

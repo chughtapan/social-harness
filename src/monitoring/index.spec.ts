@@ -648,25 +648,22 @@ const TextContent = Schema.parseJson(
 );
 const RequestState = Schema.parseJson(
   Schema.Struct({
-    conversation: Schema.Array(
-      Schema.Struct({ sender: Schema.String, text: Schema.String }),
-    ),
+    conversation: Schema.Array(Schema.Struct({ text: Schema.String })),
   }),
 );
-type Transcript = (typeof RequestState.Type)["conversation"];
 
 /**
- * The provider reads expected classifications from the text and records the
- * conversation it saw.
+ * The provider reads expected classifications from the text it is asked about
+ * and records that text.
  */
 function textReader() {
-  const asked: Transcript[] = [];
+  const asked: string[] = [];
   const provider = makeDecisionProvider({
     timeoutMilliseconds: 1000,
     answer: Effect.fnUntraced(function* ({ state, questions }) {
       const { conversation } = Schema.decodeSync(RequestState)(state);
-      asked.push(conversation);
       const text = conversation.at(-1)?.text ?? "";
+      asked.push(text);
       const content = Schema.decodeSync(TextContent)(text);
       if (content.fails) {
         return yield* new DecisionProviderError({ transient: false });
@@ -687,13 +684,13 @@ function typedMessage(sender: string) {
   const type = sender === "server" ? "confirm" : "request";
   const fields = { norm: "booking", type };
   const found = { request: 1, confirm: 1 };
-  return { fields, text: JSON.stringify(fields), asks: false, found };
+  return { fields, asked: [], found };
 }
 
 function sayWith(content: typeof TextContent.Type) {
   const text = JSON.stringify(content);
   const found = content.fails ? undefined : content;
-  return { fields: say(text), text, asks: true, found };
+  return { fields: say(text), asked: [text], found };
 }
 
 interface ClientCounts {
@@ -772,7 +769,6 @@ it.prop(
   ],
   ([steps, restart, requests, unfinished]) =>
     Effect.gen(function* () {
-      const transcripts = new Map<string, Transcript>();
       const counts: ClientCounts = {
         requestDays: new Map(),
         active: new Set(),
@@ -783,7 +779,7 @@ it.prop(
       };
       const batches: Array<ReturnType<typeof checked>> = [];
       const expected: Array<{
-        asked: Transcript[];
+        asked: readonly string[];
         inferred: number;
         alerts: object[];
       }> = [];
@@ -797,7 +793,7 @@ it.prop(
         );
         const sender =
           each.fromServer && earlier.length > 0 ? "server" : "client";
-        const { fields, text, asks, found } = each.typed
+        const { fields, asked, found } = each.typed
           ? typedMessage(sender)
           : sayWith(content);
         // Message IDs can repeat within and across conversations.
@@ -812,8 +808,6 @@ it.prop(
           continue;
         }
 
-        const transcript = [...(transcripts.get(id) ?? []), { sender, text }];
-        transcripts.set(id, transcript);
         const reached = found
           ? signaturesReached(counts, {
               id,
@@ -834,8 +828,7 @@ it.prop(
             : { norm: "booking" }),
           reason,
         }));
-        const asked = asks ? [transcript] : [];
-        const inferred = asks && found ? 1 : 0;
+        const inferred = found ? asked.length : 0;
         expected.push({ asked, inferred, alerts });
       }
 
