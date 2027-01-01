@@ -131,7 +131,7 @@ function alertHeader(data) {
     id
       ? `<a class="step" href="${path("alerts", { ...withoutReader, event: id, id: null, pick: null, part: null })}">${title}</a>`
       : "";
-  return `<div class="trail"><a href="${listUrl()}">← Alerts</a><a data-clock href="${path(view, { panel: "events", record: data.event, timeline: "open", only: "event", origin: null, msg: null, at: null })}" title="Open recorded alert on the timeline">Alert ${escapeHTML(data.event)}</a><span class="muted">${stamp(data.ms, 3)}</span>
+  return `<div class="trail"><a href="${listUrl()}">← Alerts</a><a data-clock href="${path(view, { panel: "events", storedEvent: data.event, timeline: "open", only: "event", origin: null, msg: null, at: null })}" title="Open recorded alert on the timeline">Alert ${escapeHTML(data.event)}</a><span class="muted">${stamp(data.ms, 3)}</span>
     <div class="neighbors">${jump(n.previous, "← Earlier")}<a href="${all}">${plural(n.total, "alert")} for this signature</a>${jump(n.next, "Later →")}</div></div>
     <div class="caseTitle"><h1>${escapeHTML(a.signature)}</h1><div class="subline">${subjectOf(a)} · ${a.client ? "One Client Agent" : "All Client Agents"}${a.msgId && data.observation ? " · Firewall · " + resultLabel(data.observation.result) : ""}</div></div>`;
 }
@@ -162,9 +162,9 @@ function matchCard(row, i, data, index) {
           only: "event",
           timeline: "open",
           panel: "events",
-          record: eventOf(row),
+          storedEvent: eventOf(row),
         }
-      : { only: null, panel: null, record: null }),
+      : { only: null, panel: null, storedEvent: null }),
   });
   return `<a class="matchCard${active ? " raisedHere" : ""}" href="${url}" ${logged ? "data-clock" : ""} ${m && !logged ? 'data-jump="' + m + '"' : ""}>
      <span class="sr">Match ${i + data.window.offset + 1}</span><div>

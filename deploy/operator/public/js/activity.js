@@ -210,9 +210,9 @@ function recentMessages(rows) {
           id: r.id,
           event: r.event,
         });
-        const decision =
+        const result =
           r.result === "firewall.allowed" ? "" : resultLabel(r.result);
-        return `<a class="recentMessage" href="${url}"><span>${senderLabel(r.sender)}${decision}</span><span>${textPreview(r, "", 112)}</span>${shortTime(r.ms)}</a>`;
+        return `<a class="recentMessage" href="${url}"><span>${senderLabel(r.sender)}${result}</span><span>${textPreview(r, "", 112)}</span>${shortTime(r.ms)}</a>`;
       })
       .join("") || '<p class="noData">No messages in this interval.</p>'
   );

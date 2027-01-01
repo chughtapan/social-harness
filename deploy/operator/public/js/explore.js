@@ -201,7 +201,7 @@ function messageTable(items) {
     const feedback = r.feedback?.length
       ? `<div class="detail">Feedback · ${textPreview({ body: r.feedback.join(" · ") }, q)}</div>`
       : "";
-    const record = `<div class="ids">${formatText(r.id, q)} · ${formatText(r.mid, q)}</div>${compareLink(r)}`;
+    const ids = `<div class="ids">${formatText(r.id, q)} · ${formatText(r.mid, q)}</div>${compareLink(r)}`;
     const alerts = (r.alert_ids || [])
       .map(
         (id) =>
@@ -211,7 +211,7 @@ function messageTable(items) {
     return [
       shortTime(r.ms, 3),
       senderLabel(r.sender),
-      prompt + feedback + record,
+      prompt + feedback + ids,
       clientLink(r.client),
       messageTypeCell(r),
       resultLabel(r.result) +
@@ -342,7 +342,7 @@ function eventTable(items) {
     items.map((r) => {
       const u = messageUrl(r, {
         panel: "events",
-        record: r.event,
+        storedEvent: r.event,
         only: "event",
       });
       return [
@@ -385,7 +385,7 @@ function investigate(data, before, previous) {
       ? '<div class="tableMeta">Message counts reflect filters · Alerts cover the whole conversation</div>'
       : "") +
     (data.linked
-      ? '<div class="tableMeta">Events linked to matching messages · Time range applies to receipt</div>'
+      ? '<div class="tableMeta">Events linked to matching messages · Time range applies to message events</div>'
       : "") +
     (conflictingFilters() ? "" : renderTable(data.items)) +
     pagination(data)
@@ -399,7 +399,7 @@ function comparing() {
   const id = comparisonPin(),
     event = params.get("pinAt");
   if (!id) return "";
-  const item = event ? "receipt " + escapeHTML(event) + " in " : "";
+  const item = event ? "message event " + escapeHTML(event) + " in " : "";
   return `<div class="pinned" role="status">Comparing with ${item}<b>${escapeHTML(id)}</b>
     · Choose Compare on another ${event ? "message" : "conversation"}.
     <a href="${path(view, { pin: null, pinAt: null })}">Cancel</a></div>`;
@@ -420,5 +420,5 @@ function compareLink(r) {
       })
     : path(view, { pin: r.id, pinAt: candidate });
   const label = pin ? "Compare →" : "Compare…";
-  return `<a class="compareLink" href="${u}" aria-label="Compare ${candidate ? "receipt " + candidate : "conversation " + escapeHTML(r.id)}">${icon("compare")} ${label}</a>`;
+  return `<a class="compareLink" href="${u}" aria-label="Compare ${candidate ? "message event " + candidate : "conversation " + escapeHTML(r.id)}">${icon("compare")} ${label}</a>`;
 }

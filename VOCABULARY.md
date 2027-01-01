@@ -10,7 +10,7 @@ defines the types and fields agents and operators see.
 | --- | --- | --- |
 | stored event | One event in the store’s ordered list | record, row, entry |
 | conversation event | A message or closure visible to a participant. One stored event can produce several conversation events | |
-| message event | The `conversation.message-received` event, saved when a message arrives | sent, stored message |
+| message event | The `conversation.message-received` event, saved when a message arrives | receipt, sent, stored message |
 | firewall event | The `firewall.allowed` or `firewall.blocked` event saved when a message's check completes | result event, decision, verdict |
 | delivered event | The `conversation.message-delivered` event, saved when the firewall allows a message | allowed message, sent |
 | started event | The `conversation.started` event, saved before a conversation's first message event | opened, created |

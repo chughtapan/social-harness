@@ -114,7 +114,7 @@ function timeline(i, important, trace) {
     <p><b>Number</b> · These messages overlap at this zoom level. Select the number to choose a message.</p>
     <p>The overview shows the entire trace. Drag across the full overview to zoom. Drag the frame to pan, or either edge to resize. Fit all restores the full range and keeps the filters. With the frame focused, use left and right arrows to pan, + and − to zoom, or 0 to fit.</p>
     <p>Expand Conversations to see separate tracks. C1 means Conversation 1. Expand a track to see its speakers. Use Tracks to filter both panes.</p>
-    <p>${deployment.mode === "shadow" ? "Times are recorded on the shadow copy." : "Message marks use the recorded receipt time."} Elapsed time starts at the earliest event. Switch the ruler to UTC or message order.</p>
+    <p>${deployment.mode === "shadow" ? "Times are recorded on the shadow copy." : "Message marks use the time of the message event."} Elapsed time starts at the earliest event. Switch the ruler to UTC or message order.</p>
     <p>Choose an event to see its stored position and message. Close marks share a number. In message order, linked events sit with their message. Select a time difference in the event list to set a new reference.</p>
     <p>Drag to zoom or Shift-drag to pan. W and S zoom, A and D pan. F fits the current conversation. Choose Preview messages after Help. Left and right preview visible marks in message order. Home and End jump to the first and last. Enter selects a message or opens a group. In a group, use up and down, then Enter. Escape closes the card, then returns to Preview messages. Use left and right to move between conversation bands. Outside the timeline, arrows step through messages.</p>
   </div>
@@ -162,7 +162,7 @@ function txInit(trace) {
     m: k + 1,
     el,
     key: el.dataset.key,
-    receipt: trace.messages[k].receipt.position,
+    messagePosition: trace.messages[k].messageEvent.position,
   }));
   const groups = new Map();
   for (const t of data) {
@@ -645,11 +645,11 @@ function syncPoint(m) {
   current = m;
   const end = $("#endComparison");
   if (end) {
-    const receipt = tx.trace.messages[m - 1].receipt;
+    const messageEvent = tx.trace.messages[m - 1].messageEvent;
     end.href = path(view, {
       ...withoutReader,
-      id: receipt.conversationId,
-      event: receipt.position,
+      id: messageEvent.conversationId,
+      event: messageEvent.position,
       pair: null,
     });
   }
@@ -1085,8 +1085,8 @@ function restoreView() {
   syncOptions();
 }
 function previewText(m) {
-  const { receipt, text } = tx.trace.messages[m - 1];
-  const { fields } = receipt.message;
+  const { messageEvent, text } = tx.trace.messages[m - 1];
+  const { fields } = messageEvent.message;
   return isSay(fields) ? text : structuredText(fields, true);
 }
 function dotChooser(node, ids) {
@@ -1566,7 +1566,7 @@ function syncSessions() {
   const stamp = [...tx.selected].join(",") + "|" + [...tx.roles].join(",");
   if (tx.applied === stamp) return;
   tx.applied = stamp;
-  tx.visibleRecords = tx.records.filter((r) =>
+  tx.visibleEvents = tx.storedEvents.filter((r) =>
     r.item ? visiblePoint(r.item) : tx.selected.has(r.s),
   );
   const paper = $(".paper");

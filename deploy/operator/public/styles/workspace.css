@@ -368,7 +368,7 @@ button.go:enabled:hover{background:#fff}
  .fileLinks{gap:6px}
 }
 /* One recorded turn */
-.paper .outcome{color:var(--muted);font:400 13px/1.4 var(--font)}
+.paper .firewallResult{color:var(--muted);font:400 13px/1.4 var(--font)}
 .annotation{display:flex;flex-wrap:wrap;gap:3px 16px;margin-top:6px;color:var(--muted);font-size:13px}
 .annotation .alertBadge{color:var(--gold)}
 .paper .lifecycle{margin-top:0}

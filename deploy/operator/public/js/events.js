@@ -1,6 +1,6 @@
-/** @file Compares event timestamps without changing the order in which records were stored. */
-function attachRecords(events) {
-  const records = new Map(events.map((event) => [event.position, event]));
+/** @file Compares event timestamps without changing the order of the stored events. */
+function attachStoredEvents(events) {
+  const storedEvents = new Map(events.map((event) => [event.position, event]));
   $(".reading").addEventListener(
     "toggle",
     ({ target }) => {
@@ -9,7 +9,7 @@ function attachRecords(events) {
         target.scrollIntoView({ block: "nearest" });
         return;
       }
-      const event = records.get(target.dataset.position);
+      const event = storedEvents.get(target.dataset.position);
       if (!event || target.querySelector("pre")) return;
       const pre = document.createElement("pre");
       pre.textContent = JSON.stringify(event, null, 2);
@@ -18,7 +18,7 @@ function attachRecords(events) {
     true,
   );
 }
-function record(event) {
+function eventDetails(event) {
   return `<details data-position="${escapeHTML(event.position)}" data-type="${escapeHTML(event.type)}"><summary title="${escapeHTML(event.type)}">${escapeHTML(eventName(event))}</summary></details>`;
 }
 function eventSummary(e) {
@@ -40,9 +40,13 @@ function eventSummary(e) {
   }
 }
 function linkedEvents(m) {
-  return [m.receipt, m.decision, m.delivery, ...m.runs, ...m.alerts].filter(
-    Boolean,
-  );
+  return [
+    m.messageEvent,
+    m.firewallEvent,
+    m.delivery,
+    ...m.runs,
+    ...m.alerts,
+  ].filter(Boolean);
 }
 function messageIndex(messages) {
   const index = new Map();
@@ -72,7 +76,7 @@ function eventTrack({ events, chats, index }, messages) {
   const epoch = messages[0].epoch;
   let duration = 1;
   let preceding = 0;
-  const records = events.map((e) => {
+  const storedEvents = events.map((e) => {
     const m = index.get(e.position);
     const item = messages[m - 1];
     const at = e.timestamp - epoch;
@@ -90,13 +94,14 @@ function eventTrack({ events, chats, index }, messages) {
       s: sessions.get(e.conversationId),
     };
   });
-  return { records, duration };
+  return { storedEvents, duration };
 }
 
 function selectedTime(item) {
   if (isOrder()) return shownAt(item);
-  const record = params.get("record");
-  const active = record && tx.records.find((r) => r.e.position === record);
+  const storedEvent = params.get("storedEvent");
+  const active =
+    storedEvent && tx.storedEvents.find((r) => r.e.position === storedEvent);
   return active?.item === item ? active.at : item.at;
 }
 
@@ -106,11 +111,12 @@ function syncEvents(m) {
   if (tx.listKey === key) return;
   tx.listKey = key;
   const list = $("#eventList");
-  const visible = tx.visibleRecords;
-  const record = params.get("record");
-  const active = record && visible.find((r) => r.e.position === record);
-  if (record && (!active || (active.item && active.item.m !== m))) {
-    params.delete("record");
+  const visible = tx.visibleEvents;
+  const storedEvent = params.get("storedEvent");
+  const active =
+    storedEvent && visible.find((r) => r.e.position === storedEvent);
+  if (storedEvent && (!active || (active.item && active.item.m !== m))) {
+    params.delete("storedEvent");
     $("#eventMarks [aria-current]")?.removeAttribute("aria-current");
     if (params.get("only") === "event") {
       for (const k of ["panel", "only", "origin"]) params.delete(k);
@@ -131,13 +137,13 @@ function syncEvents(m) {
 }
 
 function drawEventTrack(width) {
-  const active = params.get("record");
+  const active = params.get("storedEvent");
   const marks = $("#eventMarks");
   const key = [tx.mode, tx.applied, tx.left, tx.span, width, active].join(":");
   if (marks.dataset.view === key) return;
   marks.dataset.view = key;
   const x = (r) => localX(isOrder() ? r.order : r.at);
-  const visible = tx.visibleRecords;
+  const visible = tx.visibleEvents;
   const groups = [];
   for (const r of visible
     .filter((r) => x(r) >= 0 && x(r) <= 1)
@@ -181,7 +187,7 @@ function drawEventTrack(width) {
 }
 
 function eventChoices(control, group) {
-  const selected = params.get("record");
+  const selected = params.get("storedEvent");
   const ordered = [...group].sort((a, b) => firstStored(a.e, b.e));
   const currentIndex = ordered.findIndex(({ e }) => e.position === selected);
   const choices = ordered.map(
@@ -201,20 +207,21 @@ document.addEventListener("click", (e) => {
   if (group?.length > 1) return eventChoices(control, group);
   const close =
     control.id === "eventToggle" && params.get("panel") === "events";
-  const record = control.dataset.event || group?.[0].e.position;
+  const storedEvent = control.dataset.event || group?.[0].e.position;
   const message =
-    record && tx.records.find((r) => r.e.position === record)?.item;
+    storedEvent &&
+    tx.storedEvents.find((r) => r.e.position === storedEvent)?.item;
   rememberReader();
   rememberPlace();
   go(
     path(view, {
       panel: close ? null : "events",
       timeline: "open",
-      only: record ? "event" : null,
+      only: storedEvent ? "event" : null,
       origin: null,
-      record: record || null,
-      ...(record
-        ? { msg: message?.m || null, at: message?.receipt || null }
+      storedEvent: storedEvent || null,
+      ...(storedEvent
+        ? { msg: message?.m || null, at: message?.messagePosition || null }
         : {}),
     }),
   );
@@ -224,7 +231,7 @@ function selectedEvent(e, m) {
   const all = path(view, { only: null });
   const detail = eventSummary(e);
   return `<div class="selectedEvent" tabindex="-1">
-    <span class="eventId">Event ${escapeHTML(e.position)}</span>${record(e)}
+    <span class="eventId">Event ${escapeHTML(e.position)}</span>${eventDetails(e)}
     ${m ? `<a class="mTag" href="${path(view, selectionFor(m))}" data-jump="${m}">M${m}</a>` : ""}
     ${detail ? `<div class="eventFact">${detail}</div>` : ""}
     ${stamp(e.timestamp, 3)}<a data-clock href="${all}" class="eventScope">All events ${icon("arrow")}</a>
@@ -234,7 +241,7 @@ function selectedEvent(e, m) {
 function eventLog({ events, messages, chats, index }, selected) {
   const selectedItem = messages[selected - 1];
   if (params.get("only") === "event") {
-    const event = events.find((e) => e.position === params.get("record"));
+    const event = events.find((e) => e.position === params.get("storedEvent"));
     if (event) return selectedEvent(event, index.get(event.position));
   }
   const only = selectedItem && params.get("only") === "message";
@@ -255,7 +262,7 @@ function eventLog({ events, messages, chats, index }, selected) {
   const label = "event " + escapeHTML(origin.position);
   const selection = {
     msg: selected || null,
-    at: selectedItem?.receipt.position || null,
+    at: selectedItem?.messageEvent.position || null,
   };
   const reset =
     origin === visible[0]
@@ -272,9 +279,9 @@ function eventLog({ events, messages, chats, index }, selected) {
       const m = index.get(e.position),
         item = messages[m - 1];
       const link = path(view, {
-        record: e.position,
+        storedEvent: e.position,
         msg: m || null,
-        at: item?.receipt.position || null,
+        at: item?.messageEvent.position || null,
       });
       const tag =
         chats.length > 1
@@ -286,10 +293,10 @@ function eventLog({ events, messages, chats, index }, selected) {
         params.has("pair") &&
         params.get("id") === params.get("pair") &&
         ![params.get("target"), params.get("versus")].includes(
-          item?.receipt.position,
+          item?.messageEvent.position,
         );
       const back = m
-        ? `<a data-clock class="mTag" href="${path(view, { msg: m, at: item.receipt.position, record: e.position, only: "event", timeline: "open", layout: outsidePair ? "time" : params.get("layout"), reveal: 1 })}">${tag} M${m}</a>`
+        ? `<a data-clock class="mTag" href="${path(view, { msg: m, at: item.messageEvent.position, storedEvent: e.position, only: "event", timeline: "open", layout: outsidePair ? "time" : params.get("layout"), reveal: 1 })}">${tag} M${m}</a>`
         : tag || "—";
       const note =
         e === origin ? "Reference" : duration(e.timestamp - origin.timestamp);
@@ -301,7 +308,7 @@ function eventLog({ events, messages, chats, index }, selected) {
       <a data-clock href="${link}" class="logNumber">${escapeHTML(e.position)}</a>${shortTime(e.timestamp, 3)}
       <a data-clock class="relative" href="${path(view, { ...selection, origin: e.position })}" title="Set event ${escapeHTML(e.position)} as the time reference" ${e === origin ? 'aria-current="true"' : ""} aria-label="${note} from ${label}. Set event ${escapeHTML(e.position)} as reference">${note}</a>
       <span class="eventScale" aria-hidden="true" style="--place:${pc(x)};--since:${pc(Math.min(x, ref))};--distance:${pc(Math.abs(x - ref))}"><i></i></span>
-      <div class="eventDetail">${record(e)}${detail ? `<div class="eventFact">${detail}</div>` : ""}</div>
+      <div class="eventDetail">${eventDetails(e)}${detail ? `<div class="eventFact">${detail}</div>` : ""}</div>
       <span class="atMessage" title="${escapeHTML(e.conversationId)}">${back}</span></div>`;
     })
     .join("");
