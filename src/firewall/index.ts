@@ -16,7 +16,7 @@ import {
 } from "../norms/index.js";
 import {
   ALLOWED,
-  type FirewallCtx,
+  type FirewallContext,
   type FirewallRule,
   readRuleFiles,
   type RuleFiles,
@@ -168,7 +168,7 @@ const createFirewall = Effect.fn("createFirewall")(function* (
 function firstBlock(
   rules: ReadonlyMap<RuleName, FirewallRule>,
   message: ParsedMessage,
-  context: FirewallCtx,
+  context: FirewallContext,
 ) {
   return Effect.gen(function* () {
     for (const [name, rule] of rules) {

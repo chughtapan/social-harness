@@ -43,7 +43,7 @@ The firewall runs its rules in order until one blocks.
 
 ##### check()
 
-> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `ctx`: [`FirewallCtx`](/reference/firewall/service#firewallctx)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall/service#firewallresult), `unknown`&gt;
+> **check**(`message`: [`ParsedMessage`](/reference/norm-evaluation#parsedmessage), `context`: [`FirewallContext`](/reference/firewall/service#firewallcontext)): `Effect.Effect`&lt;[`FirewallResult`](/reference/firewall/service#firewallresult), `unknown`&gt;
 
 Fail the effect if the check cannot finish. The sender can retry.
 
@@ -52,7 +52,7 @@ Fail the effect if the check cannot finish. The sender can retry.
 | Parameter | Type |
 | ------ | ------ |
 | `message` | [`ParsedMessage`](/reference/norm-evaluation#parsedmessage) |
-| `ctx` | [`FirewallCtx`](/reference/firewall/service#firewallctx) |
+| `context` | [`FirewallContext`](/reference/firewall/service#firewallcontext) |
 
 ###### Returns
 
@@ -60,7 +60,7 @@ Fail the effect if the check cannot finish. The sender can retry.
 
 ***
 
-### FirewallCtx
+### FirewallContext
 
 Rules see the conversation’s active instances before this message takes effect.
 

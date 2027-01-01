@@ -9,7 +9,7 @@ import {
 } from "../decision-provider.js";
 import {
   ALLOWED,
-  type FirewallCtx,
+  type FirewallContext,
   type FirewallResult,
   type FirewallRule,
 } from "./rules.js";
@@ -57,7 +57,7 @@ export const createTextFirewallRule = Effect.fn("createTextFirewallRule")(
     );
     const check = Effect.fn("checkTextRules")(function* (
       message: ParsedMessage,
-      { instance }: FirewallCtx,
+      { instance }: FirewallContext,
     ): Effect.fn.Return<FirewallResult, DecisionProviderError> {
       const textRules = textRulesFor(message);
       if (textRules.length === 0) {
