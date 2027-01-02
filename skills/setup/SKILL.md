@@ -130,11 +130,11 @@ Do not offer a stand-in for the agent, model or interface.
 ### 3. Run `sharness` and the operator portal
 
 For approved plain text in shadow mode, configure the
-[decision provider](../../docs/reference/configuration.mdx#decision-provider-variables)
+[decision provider](../../docs/reference/configuration.mdx#decisionprovidervariables)
 separately from the Server Agent’s model provider. Enable
-[message type inference](../../docs/reference/configuration.mdx#monitoring-variables)
+[message type inference](../../docs/reference/configuration.mdx#monitoringvariables)
 at startup, even before signatures are available. Preserve
-[structured-only deployments](../../docs/reference/configuration.mdx#norm-variables).
+[structured-only deployments](../../docs/reference/configuration.mdx#normvariables).
 
 Follow [Run Social Harness](sections/run-sharness.md). Connect the
 [portal and any agreed destinations](sections/telemetry.md).
