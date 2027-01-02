@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Adaptive verification · Social Harness</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="open" viewBox="0 0 24 24">
+        <path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/>
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="m6 4 13 8-13 8Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7"/>
+      </symbol>
+      <symbol id="monitor" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="13" rx="2"/>
+        <path d="M9 21h6m-3-4v4"/>
+      </symbol>
+      <symbol id="message" viewBox="0 0 24 24">
+        <path d="M4 20V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8z"/>
+      </symbol>
+      <symbol id="alert" viewBox="0 0 24 24">
+        <path d="M12 3 2 20h20L12 3ZM12 9v4m0 3v.3"/>
+      </symbol>
+      <symbol id="decision" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="6.7"/>
+        <path d="m15 15 6 6M7 10l2 2 4-4"/>
+      </symbol>
+      <symbol id="challenge" viewBox="0 0 24 24">
+        <path d="M12 3 4 6v5c0 4 3 8 8 10 5-2 8-6 8-10V6zM12 9v3m0 3v.25"/>
+      </symbol>
+      <symbol id="handoff" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.5"/>
+        <path d="M2 20a7 7 0 0 1 14 0m-1-9h7m-3-3 3 3-3 3"/>
+      </symbol>
+      <symbol id="suspension" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="m6 6 12 12"/>
+      </symbol>
+      <symbol id="status" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" fill="currentColor"/>
+      </symbol>
+    </svg>
+
+    <noscript>Enable JavaScript to open the local verification demo.</noscript>
+    <div id="connection" role="status">
+      <span id="notice">Connecting to the local demo…</span>
+      <button type="button" id="reconnect" hidden>Reconnect</button>
+    </div>
+
+    <div id="operator" hidden>
+      <header class="app-header">
+        <div class="wrap row">
+          <div class="row brand">
+            <span class="mark" aria-hidden="true">S</span>
+            <strong>Social Harness</strong>
+            <span class="breadcrumb" id="breadcrumb"></span>
+          </div>
+          <div class="row environment">
+            <span class="row local"><svg aria-hidden="true"><use href="#monitor"/></svg> Local demo</span>
+            <a class="button" id="customer-link" href="/?view=customer" target="_blank" rel="noopener">
+              Customer view <svg aria-hidden="true"><use href="#open"/></svg>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main class="wrap console">
+        <p class="error" id="problem" role="alert"></p>
+        <section id="setup" hidden>
+          <div class="heading row">
+            <div>
+              <h1 tabindex="-1">Adaptive verification</h1>
+              <p>Follow the messages between a customer’s assistant, Social Harness and the salon.</p>
+            </div>
+            <button id="previous" type="button" hidden>View last run</button>
+          </div>
+          <form id="start" class="split">
+            <fieldset id="scenario-picker">
+              <legend>Scenario</legend>
+              <div id="scenarios" class="surface"></div>
+              <select id="scenario-select" aria-label="Scenario" aria-describedby="scenario-description"></select>
+              <p id="scenario-description" class="note"></p>
+            </fieldset>
+            <div class="options">
+              <fieldset>
+                <legend>Customer review</legend>
+                <div class="surface">
+                  <label class="option">
+                    <input type="radio" name="mode" value="auto" checked />
+                    <span><b>Automatic</b><small>Watch the full visit. This tab answers each customer check for you.</small></span>
+                  </label>
+                  <label class="option">
+                    <input type="radio" name="mode" value="interactive" />
+                    <span><b>Interactive</b><small>Answer as the customer. Each check opens here and waits for your reply.</small></span>
+                  </label>
+                </div>
+              </fieldset>
+              <p id="brief" hidden><strong>Your role</strong> You asked for the price of a cut and style with Ava Moreno. You didn’t ask for a booking.</p>
+              <button type="submit" class="primary" id="run-scenario">
+                <svg aria-hidden="true"><use href="#play"/></svg> Run scenario
+              </button>
+              <dl class="configuration">
+                <div><dt>Salon</dt><dd id="salon"></dd></div>
+                <div><dt>Decision provider</dt><dd id="provider"></dd></div>
+                <div><dt>Browser check</dt><dd>Turnstile · Test mode</dd></div>
+              </dl>
+              <p class="note">Use fictional information. Jev evaluates replies. Cloudflare’s test widget can’t establish human presence.</p>
+            </div>
+          </form>
+        </section>
+
+        <section id="run" hidden>
+          <div class="heading row">
+            <div>
+              <div class="row title">
+                <h1 id="scenario-title" tabindex="-1"></h1>
+                <strong id="outcome" class="badge" hidden></strong>
+              </div>
+              <p id="summary" role="status"></p>
+            </div>
+            <div class="row controls">
+              <button type="button" id="stop">Stop run</button>
+              <button type="button" id="new" hidden>Change scenario</button>
+              <button type="button" class="primary" id="rerun" hidden>
+                <svg aria-hidden="true"><use href="#play"/></svg> Run again
+              </button>
+            </div>
+          </div>
+          <div class="row transfer" id="transfer" hidden>
+            <div class="row">
+              <svg aria-hidden="true"><use href="#challenge"/></svg>
+              <span id="transfer-label" role="status"></span>
+              <span id="transfer-duration"></span>
+            </div>
+            <button type="button" class="primary" id="inspect">Open customer check <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          </div>
+          <div id="workspace" class="split">
+            <section class="surface stream" aria-label="Run activity">
+              <div class="row stream-head">
+                <h2>Activity</h2>
+                <span class="state" id="run-status" role="status"></span>
+                <span id="elapsed" aria-label="Run duration"></span>
+                <div class="row filters">
+                  <select id="client-filter" aria-label="Filter by client" hidden>
+                    <option value="">All clients</option>
+                  </select>
+                  <select id="filter" aria-label="Filter activity">
+                    <option value="all">All events</option>
+                    <option value="parent">Assistant chat</option>
+                    <option value="direct">Customer chat</option>
+                    <option value="decision">Decisions</option>
+                    <option value="checks">Verification</option>
+                  </select>
+                </div>
+              </div>
+              <p class="note" id="scripted" hidden>Juniper Lane echoes these requests in scripted mode. No price or booking is confirmed.</p>
+              <p id="channel" class="note"></p>
+              <div class="log">
+                <div id="scroll" tabindex="0" aria-label="Activity history">
+                  <ol id="events" role="log" aria-label="Messages and checks"></ol>
+                  <p class="note" id="empty"></p>
+                </div>
+                <button type="button" hidden id="latest">
+                  <svg aria-hidden="true"><use href="#arrow"/></svg> Jump to latest
+                </button>
+              </div>
+              <div id="progress" class="row" hidden>
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="progress-label" role="status"></span>
+                <span id="progress-duration"></span>
+              </div>
+            </section>
+            <aside class="surface ledger" tabindex="0" aria-label="Verification details">
+              <div class="row">
+                <h2>Harness decisions</h2>
+                <span id="mode"></span>
+              </div>
+              <a id="dashboard" class="button" target="_blank" rel="noopener" hidden>
+                View decisions in dashboard <svg aria-hidden="true"><use href="#open"/></svg>
+              </a>
+              <div id="clients"></div>
+              <section id="verification" hidden>
+                <div class="row">
+                  <h2>Verification trail</h2>
+                  <span class="note" id="issued"></span>
+                </div>
+                <ol id="trail"></ol>
+              </section>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <main class="customer" id="customer" hidden>
+      <div class="review">
+        <header class="salon row">
+          <span class="row wordmark">
+            <svg viewBox="0 0 28 32" aria-hidden="true">
+              <path d="M6 29c6-5 10-14 12-22M14 19C7 17 4 13 4 7c6 2 10 6 10 12ZM11 23c4-6 9-8 14-8-2 6-7 9-14 8Zm6-12c-1-5 2-8 6-10 0 5-2 8-6 10Z"/>
+            </svg>
+            Juniper Lane Salon
+          </span>
+          <span id="time-left" role="timer"></span>
+        </header>
+        <div class="paper">
+          <h1 id="question" tabindex="-1"></h1>
+          <p id="description"></p>
+          <div id="widget" hidden></div>
+          <div id="pending" hidden>
+            <p id="earlier"></p>
+            <dl class="comparison">
+              <div>
+                <dt>Your instructions</dt>
+                <dd id="original"></dd>
+              </div>
+              <div id="different" hidden>
+                <dt>What your assistant reported</dt>
+                <dd id="disagreement"></dd>
+              </div>
+              <div class="pending-action">
+                <dt>What your assistant wants to send</dt>
+                <dd id="request"></dd>
+              </div>
+            </dl>
+          </div>
+          <form id="reply" hidden>
+            <div id="writing">
+              <label id="prompt" for="answer"></label>
+              <textarea id="answer" rows="3" maxlength="800" aria-describedby="sharing review-error" autocomplete="off" required></textarea>
+              <p id="sharing" class="note">Your assistant and Social Harness can read this reply. The salon won’t see it.</p>
+            </div>
+            <div class="actions">
+              <button id="deny" type="button">Stop request</button>
+              <button id="explain" type="button" aria-controls="writing" hidden>Give a reason <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+              <button id="submit" type="submit" class="primary"></button>
+            </div>
+          </form>
+          <p id="checking" class="note" role="status"></p>
+          <p class="error" id="review-error" role="alert"></p>
+          <button id="retry" type="button" hidden>Try again</button>
+          <details id="help">
+            <summary>Why am I seeing this?</summary>
+            <p id="why"></p>
+            <p id="privacy">Your assistant relays your replies to Social Harness for an automated check. Only a request you allow goes to the salon.</p>
+          </details>
+        </div>
+        <footer class="row">
+          <span>Verification by <strong>Social Harness</strong></span>
+          <span id="reference"></span>
+        </footer>
+      </div>
+      <aside class="row" id="review-mode" hidden>
+        <span id="review-label"></span>
+        <button class="link" id="back" type="button" hidden>Back to activity</button>
+      </aside>
+    </main>
+  </body>
+</html>
